@@ -233,4 +233,4 @@ Penelusuran logika auth yang salah/ambigu + tombol Google ambigu. Rancangan penu
 - L6 `DELETE /admin/users/:id` mode real 404 — backend hanya `PATCH /users/:id/status`.
 - L7 persist Flutter rapuh (`mock_auth.dart:48-90,180,198-238`).
 - L8 duplikat email beda casing; L9 token basi tidak dibersihkan saat ganti sesi.
-- D13–D18: `docs/product.md`, `README.md`, `roles-flows.md`, `acceptance-roadmap.md`, `frontend/.env.example`, `flutter/pubspec.yaml` masih sebut Supabase — seharusnya Native JWT + MySQL M14–M18.
+- D13–D18: `docs/product.md`, `README.md`, `roles-flows.md`, `acceptance-roadmap.md`, `frontend/.env.example`, `flutter/pubspec.yaml` masih sebut Supabase — seharusnya Native JWT + MySQL M14–M18. **Diperbaiki 2026-11-14** (lihat TODO Audit Auth & `auth-issues-and-google-login-design.md` §3).

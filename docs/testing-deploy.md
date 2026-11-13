@@ -66,8 +66,9 @@ Aturan:
 ## 10.4 Env backend (nanti)
 
 ```text
-NODE_ENV, PORT=3000, DATABASE_URL, SUPABASE_URL, SUPABASE_ANON_KEY,
-SUPABASE_SERVICE_ROLE_KEY (server only), WEB_ORIGIN,
+NODE_ENV, PORT=3000, DATABASE_URL, JWT_SECRET,
+JWT_ACCESS_EXPIRES_IN=15m, JWT_REFRESH_EXPIRES_IN=30d,
+STORAGE_DRIVER=local|s3 (+ S3_* bila s3), CORS_ORIGIN,
 MOBILE_DEEP_LINK_SCHEME=souqna
 ```
 
@@ -77,24 +78,23 @@ Jangan commit `.env`.
 
 ```text
 VITE_API_BASE_URL=http://localhost:3000/api/v1
-VITE_SUPABASE_URL
-VITE_SUPABASE_PUBLISHABLE_KEY
+VITE_USE_MOCK=true
 ```
 
-Dilarang `VITE_*` secret server. Saat mock, env ini belum dipakai untuk HTTP.
+Dilarang `VITE_*` secret server. `VITE_USE_MOCK=false` mengarahkan web ke API real.
 
 ## 10.6 Flutter
 
-API URL + Supabase publik via env/flavor. Deep-link OAuth/recovery terdaftar.
+API URL via `--dart-define` / flavor (`useMock=false` untuk API real). Deep-link OAuth/recovery terdaftar.
 Tanpa secret server di klien. Flutter SDK belum ada di mesin dev; jalankan
 `flutter analyze`/`flutter test` di mesin/CI yang memilikinya.
 
 ## 10.7 Migrasi & seed (nanti)
 
-Drizzle sumber perubahan; jangan edit prod manual tanpa migration. Seed
+Prisma sumber perubahan; jangan edit prod manual tanpa migration. Seed
 kategori+demo idempotent. Admin awal via prosedur terkontrol, tanpa hardcode.
 Perintah via Bun: `bun install`, `bun run dev`,
-`bunx drizzle-kit generate/migrate`, `bun run seed`.
+`bunx prisma migrate`, `bun run seed`.
 
 ## 10.8 Deployment Web Statis & Panduan Rilis
 
@@ -151,5 +151,6 @@ Setelah Flutter SDK terpasang di workstation:
 
 ## 10.10 Referensi
 
-Supabase Auth overview/Google/recovery, JS reset-password/admin-delete-user,
-Drizzle Supabase connection/existing-project (URL di §20 MVP).
+Native JWT + recovery: `docs/auth-security-spec.md`; skema MySQL/Prisma:
+`docs/database-mysql-prisma.md`; Google OAuth (target M19):
+`docs/auth-issues-and-google-login-design.md`.

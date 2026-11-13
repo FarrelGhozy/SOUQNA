@@ -25,7 +25,7 @@
 | Kapabilitas | Web mock | Flutter mock | Backend target |
 |---|---|---|---|
 | Katalog/search/detail/toko | Ada | Ada | Perlu |
-| Auth email/password | Mock | Mock | Supabase |
+| Auth email/password | Mock | Mock | Native JWT (aktif M16) |
 | Google login | Belum | Belum | Target |
 | Reset password | Belum | Belum | Target |
 | Profil | Mock | Mock | Perlu |
@@ -62,7 +62,7 @@ sebagai selesai hanya karena mock sudah ada.
 | M10 | Correctness + web UI | scoping data, fondasi UI, halaman web |
 | M11 | Flutter parity & UX | tema, komponen, persistensi, state |
 | M12 | Quality & release | a11y, test, CI, performa, UAT |
-| Backend | Express/Drizzle/Supabase | setelah M12 stabil |
+| M14–M18 | Backend Bun + Elysia + Prisma + MySQL (selesai) | Native JWT, dual-mode mock/real, Google = target M19 |
 
 ## 9.5 Prioritas
 

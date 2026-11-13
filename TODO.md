@@ -166,8 +166,9 @@ Lihat `docs/implementation-audit.md` untuk gap yang masih ada.
 - [ ] L4–L5: Rancang + implementasi recovery real (`POST /auth/forgot-password`, `POST /auth/reset-password`, tabel token 1 jam + rate limit); mock hanya simulasi tanpa klaim email terkirim.
 - [ ] L6: Tambah `DELETE /admin/users/:id` backend agar `api.deleteAdminUser` mode real tidak 404; samakan aturan tolak order aktif + anonimisasi.
 - [ ] L7–L9: Perbaiki persist Flutter (`_extras`, regex session, `loginAs`, `attachStore`), normalisasi email lower-case, bersihkan token saat ganti sesi.
-- [ ] D13–D18: Luruskan `docs/product.md`, `README.md`, `docs/roles-flows.md`, `docs/acceptance-roadmap.md`, `frontend/.env.example`, `flutter/pubspec.yaml` dari Supabase ke Native JWT + MySQL M14–M18.
-- [ ] Eksekusi M19: migrasi `google_sub`/`password_reset_tokens`, `POST /auth/google` via verifikasi ID-token, flow web+Flutter, hapus `supabase_flutter` + env dummy.
+- [x] D13–D18: Luruskan `docs/product.md`, `README.md`, `docs/roles-flows.md`, `docs/acceptance-roadmap.md`, `frontend/.env.example`, `flutter/pubspec.yaml` dari Supabase ke Native JWT + MySQL M14–M18.
+  Bukti 2026-11-14: `supabase_flutter` dihapus dari `flutter/pubspec.yaml`, env Supabase dummy dihapus dari `frontend/.env.example`, tidak ada lagi referensi Supabase/Drizzle/Express di luar `SOUQNA_MVP.md` (baseline terkunci) dan riwayat audit.
+- [ ] Eksekusi M19: migrasi `google_sub`/`password_reset_tokens`, `POST /auth/google` via verifikasi ID-token, flow web+Flutter.
 
 ## Definition of Done demo akhir
 

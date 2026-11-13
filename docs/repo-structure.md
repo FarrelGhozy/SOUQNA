@@ -1,8 +1,10 @@
 # 4. Struktur Repo
 
-> Disarikan dari §7. `frontend/` dan `flutter/` dikerjakan sekarang dengan mock;
-> `backend/` + `db/` stub. Struktur di bawah dibagi menjadi **aktual** dan
-> **target refactor** agar dokumen tidak mengklaim file yang belum ada.
+> Disarikan dari §7. `frontend/` dan `flutter/` dual-mode mock/real (mock
+> default); `backend/` Bun + Elysia + Prisma + MySQL aktif M16–M18; `db/`
+> hanya pointer ke `backend/prisma`. Struktur di bawah dibagi menjadi
+> **aktual** dan **target refactor** agar dokumen tidak mengklaim file yang
+> belum ada.
 
 ## 4.1 Struktur root aktual
 
@@ -10,8 +12,8 @@
 SOUQNA/
 ├── frontend/        # React + Vite + Router (Bun) — demo mock
 ├── flutter/         # Flutter Android — demo mock
-├── backend/         # stub Bun + Express (deferred)
-├── db/              # stub Drizzle/schema (deferred)
+├── backend/         # Bun + Elysia + Prisma + MySQL (aktif M16–M18)
+├── db/              # pointer MySQL/Prisma (lihat backend/prisma)
 ├── docs/
 │   ├── proposal/    # dokumen proposal lama
 │   ├── *.md         # modularisasi MVP + design system + audit
@@ -111,17 +113,17 @@ shared/
 └── widgets/                  # AppButton, AppCard, StatusBadge, EmptyState, dll.
 ```
 
-## 4.6 `backend/` dan `db/` (deferred)
+## 4.6 `backend/` dan `db/` (aktif M16–M18)
 
 ```text
-backend/                     # Bun + Express, /api/v1
-db/
-├── schema/*.ts              # profiles, stores, products, orders, dst.
-├── migrations/
-├── seed/categories.seed.ts
-├── seed/demo.seed.ts
-└── drizzle.config.ts
+backend/                     # Bun + Elysia.js + Prisma, /api/v1
+├── prisma/
+│   ├── schema.prisma        # profiles, stores, products, orders, dst.
+│   ├── migrations/
+│   └── seed.ts
+└── src/modules/             # auth, catalog, cart-checkout, order, merchant, admin
+db/                          # README pointer MySQL/Prisma (lihat backend/prisma)
 ```
 
-Backend/DB/Auth real tidak dikerjakan sebelum M9–M12 stabil. Kontrak interface
+Backend/DB/Auth real aktif M16–M18 (Native JWT + MySQL 8.0). Kontrak interface
 tetap mengikuti `docs/api-contract.md`.

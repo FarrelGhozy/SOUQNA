@@ -2,9 +2,9 @@
 
 ## Stack
 
-Flutter Android + Dio. `api_client.dart` masih mock-first (`const useMock = true`);
-Dio belum benar-benar dipakai untuk HTTP. Supabase/Dio real menyusul setelah
-backend siap.
+Flutter Android + Dio (dual-mode mock/real via `useMock`; mock tetap default).
+Backend real: Bun + Elysia + Prisma + MySQL, Native JWT (aktif M16–M18).
+Tanpa dependensi Supabase.
 
 ## Perintah (setelah SDK ada)
 

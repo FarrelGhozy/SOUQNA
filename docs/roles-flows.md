@@ -76,7 +76,7 @@ detail + pilih variasi → login jika mau wishlist/chat/checkout.
 
 ### Auth
 
-Supabase email/Google → Bearer token ke API → API validasi. Role admin tidak
+Native JWT (access 15 mnt + refresh 30 hari, rotation + reuse detection) → Bearer token ke API → API validasi. Role admin tidak
 dari registrasi publik. Reset password/Google login belum ada di mock.
 
 ### Jadi merchant

@@ -10,9 +10,9 @@ alur jelas, data konsisten, UI rapi, dan kualitas terukur.
 
 - Web: React + Vite + React Router (runtime Bun), HTTP: Axios
 - Android: Flutter, HTTP: Dio
-- Backend (ditunda): Bun + Express + Drizzle ORM + Supabase PostgreSQL
-- Auth: Supabase Auth (email/password + Google)
-- File: Supabase Storage. Scheduler: cleanup chat 7 hari.
+- Backend: Bun + Elysia.js + Prisma ORM + MySQL 8.0 (aktif M16–M18)
+- Auth: Native JWT (access 15 mnt + refresh 30 hari, rotation + reuse detection); Google = target M19
+- File: Local disk / S3-compatible (`STORAGE_DRIVER`). Scheduler: cleanup chat 7 hari.
 - Tema: Biru UNIDA Gontor (`docs/design-system.md`).
 
 Tanpa payment gateway. COD: bayar tunai saat serah terima, merchant menandai
@@ -51,7 +51,7 @@ AI/rekomendasi/iklan/flash-sale/loyalty, iOS wajib, moderasi AI, dark mode.
 | Topik | Keputusan |
 |---|---|
 | Pendaftaran | Terbuka, tanpa pre-input admin |
-| Login | Email/password + Google via Supabase |
+| Login | Email/password Native JWT; Google = target M19 |
 | Browsing | Tanpa login boleh |
 | Transaksi | Wajib login |
 | Peran | 1 akun = pembeli + merchant |

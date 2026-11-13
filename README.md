@@ -13,8 +13,8 @@ gate — bukan menambah fitur di luar MVP.
 |---|---|
 | Web React + Vite + React Router | **Stabil v1.0.0-demo** — M0 s/d M12 selesai |
 | Flutter Android | Struktur + layar mock M1–M6; SDK siap di CI & workstation |
-| Backend Express + Drizzle + Supabase | **Deferred** — stub (mock-first prototype) |
-| Auth/DB/Storage real | **Deferred** |
+| Backend Bun + Elysia + Prisma + MySQL 8.0 | **Aktif M16–M18** — Native JWT, dual-mode mock/real |
+| Auth/DB/Storage real | **Aktif M16–M18** (Google OAuth + recovery email masih target M19) |
 | Tema Biru UNIDA Gontor | Selesai & aktif di web & Flutter (`docs/design-system.md`) |
 | Quality Gates & Test Suite | **18 unit tests lolos**, typecheck 0 errors, CI GitHub Actions aktif |
 
@@ -41,11 +41,11 @@ Versi aktual mengikuti lockfile `frontend/bun.lock` dan `flutter/pubspec.yaml`.
 | React Router DOM | 7.18.5 |
 | TypeScript | 7.0.2 |
 | Flutter / Dart | target 3.47.8 / 3.13.7 (belum terpasang di mesin ini) |
-| Dio / intl / shared_preferences / supabase_flutter | 5.11.1 / 0.20.3 / 2.5.6 / 2.18.3 |
-| Backend (nanti) | Bun + Express + Drizzle + Supabase |
+| Dio / intl / shared_preferences | 5.11.1 / 0.20.3 / 2.5.6 |
+| Backend | Bun + Elysia.js + Prisma ORM + MySQL 8.0 (aktif M15–M18) |
 
-Axios dan Dio sudah dideklarasikan sebagai transport cadangan, tetapi
-`api-client` saat ini masih mock murni. Jangan menganggap HTTP nyata sudah aktif.
+Axios (web) dan Dio (Flutter) adalah transport HTTP real; mode mock vs real
+via `VITE_USE_MOCK` / `useMock` (mock tetap default untuk demo).
 
 ## Jalan cepat
 

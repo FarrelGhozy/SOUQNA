@@ -3,8 +3,8 @@
 ## Stack
 
 React 19 + Vite + React Router + TypeScript. Runtime Bun.
-Axios dideklarasikan sebagai transport cadangan; `src/lib/api-client.ts` saat ini
-masih mock murni.
+Axios adalah transport HTTP real dengan mode mock vs real via `VITE_USE_MOCK`
+(mock tetap default untuk demo).
 
 ## Perintah
 

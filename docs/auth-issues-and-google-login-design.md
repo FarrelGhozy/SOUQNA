@@ -1,6 +1,8 @@
 # Audit Auth & Rancangan Google Login / Recovery — SOUQNA
 
 > Hasil penelusuran 2026-11-14. Fokus: logika auth yang salah/ambigu + tombol Google yang ambigu. Backend/Auth real tetap deferred kecuali user minta eksplisit (lihat `AGENTS.md` §2). Dokumen ini rancangan saja, tanpa perubahan `backend/src`, `db/`, atau flow login real.
+>
+> **Status D13–D18: diperbaiki 2026-11-14** — `docs/product.md`, `README.md`, `docs/roles-flows.md`, `docs/acceptance-roadmap.md`, `docs/testing-deploy.md`, `docs/repo-structure.md`, `frontend/.env.example`, `flutter/pubspec.yaml` kini merujuk Native JWT + MySQL M14–M18. `SOUQNA_MVP.md` tidak diubah (baseline terkunci).
 
 ## 1. Status saat ini (fakta)
 
@@ -83,7 +85,7 @@ POST /api/v1/auth/reset-password    { token, new_password } -> sukses + revoke s
 - [ ] Migrasi Prisma + seed kolom baru, tanpa hapus data.
 - [ ] Implementasi 3 endpoint + test Bun (`auth.api.test.ts` tambah: google baru, google linking, forgot generik, reset sekali pakai, delete tolak order aktif).
 - [ ] Web + Flutter: flow Google, forgot/reset real, hapus dummy maintenance.
-- [ ] Hapus `supabase_flutter` + env Supabase dummy; update `docs/*`, `README.md`, `TODO.md`.
+- [x] Hapus `supabase_flutter` + env Supabase dummy; update `docs/*`, `README.md`, `TODO.md`. (Selesai 2026-11-14.)
 - [ ] Verifikasi: `cd backend && bun run verify`, `cd frontend && bun run verify`, `./scripts/demo-e2e.sh`, coba login Google + recovery + hapus user dari mode real.
 
 ## 6. Verifikasi audit ini
