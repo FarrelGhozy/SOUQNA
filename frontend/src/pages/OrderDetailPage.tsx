@@ -10,11 +10,13 @@ import { Alert } from '../components/ui/Alert.js';
 import { useToast } from '../components/ui/ToastContext.js';
 import { CheckIcon, ChatIcon, MapPinIcon, TruckIcon, StoreIcon } from '../components/ui/Icons.js';
 import { OrderTrackingStepper } from '../components/ui/OrderTrackingStepper.js';
+import { useChat } from '../components/chat/ChatContext.js';
 
 export function OrderDetailPage() {
   const { orderId } = useParams();
   const toast = useToast();
   const nav = useNavigate();
+  const { openChat } = useChat();
 
   const [order, setOrder] = useState<Order | null>(null);
   const [items, setItems] = useState<OrderItem[]>([]);
@@ -68,8 +70,7 @@ export function OrderDetailPage() {
   const handleChatStore = async () => {
     if (!order) return;
     try {
-      const conv = await api.getOrCreateConversation(order.store_id);
-      nav(`/chat?thread=${conv.id}`);
+      await openChat({ storeId: order.store_id });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Gagal membuka percakapan toko.');
     }

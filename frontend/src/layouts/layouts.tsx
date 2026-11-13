@@ -437,35 +437,6 @@ function MobileBottomNav() {
   );
 }
 
-function FloatingChatButton() {
-  const s = currentSession();
-  const location = useLocation();
-
-  // Sembunyikan bila belum login, di panel admin, di obrolan, di checkout, atau detail produk/toko (yang sudah punya tombol chat)
-  if (
-    !s ||
-    location.pathname.startsWith('/admin') ||
-    location.pathname.startsWith('/chat') ||
-    location.pathname.startsWith('/checkout') ||
-    location.pathname.startsWith('/products/') ||
-    location.pathname.startsWith('/stores/')
-  ) {
-    return null;
-  }
-
-  return (
-    <Link
-      to="/chat"
-      className="floating-chat-btn"
-      aria-label="Buka Chat Obrolan"
-      title="Buka Chat Obrolan"
-    >
-      <ChatIcon size={18} />
-      <span>Chat</span>
-    </Link>
-  );
-}
-
 export function PublicLayout() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
@@ -475,7 +446,6 @@ export function PublicLayout() {
         <Outlet />
       </main>
       <Footer />
-      <FloatingChatButton />
       <MobileBottomNav />
     </div>
   );
@@ -490,7 +460,6 @@ export function AccountLayout() {
         <Outlet />
       </main>
       <Footer />
-      <FloatingChatButton />
       <MobileBottomNav />
     </div>
   );
@@ -515,7 +484,6 @@ export function MerchantLayout() {
         </main>
       </div>
       <Footer />
-      <FloatingChatButton />
       <MobileBottomNav />
     </div>
   );

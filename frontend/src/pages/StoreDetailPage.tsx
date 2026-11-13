@@ -11,11 +11,13 @@ import { Alert } from '../components/ui/Alert.js';
 import { EmptyState } from '../components/ui/EmptyState.js';
 import { useToast } from '../components/ui/ToastContext.js';
 import { ChatIcon } from '../components/ui/Icons.js';
+import { useChat } from '../components/chat/ChatContext.js';
 
 export function StoreDetailPage() {
   const { storeId } = useParams();
   const nav = useNavigate();
   const toast = useToast();
+  const { openChat } = useChat();
 
   const [store, setStore] = useState<Store | null>(null);
   const [prods, setProds] = useState<Product[]>([]);
@@ -75,8 +77,7 @@ export function StoreDetailPage() {
 
   const handleChat = async () => {
     try {
-      const c = await api.getOrCreateConversation(store.id);
-      nav(`/chat?thread=${c.id}`);
+      await openChat({ storeId: store.id });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Gagal membuka obrolan toko.');
     }

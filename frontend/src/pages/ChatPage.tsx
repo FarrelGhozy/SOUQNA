@@ -42,6 +42,7 @@ export function ChatPage() {
       const r = await api.getMessages(id);
       setMsgs(r.messages);
       setHidden(r.hidden);
+      api.markConversationAsRead(id);
     } catch (e) {
       toast.error('Gagal memuat pesan obrolan.');
     }

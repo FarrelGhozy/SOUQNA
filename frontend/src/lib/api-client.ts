@@ -1142,6 +1142,67 @@ export const api = {
     return m;
   },
 
+  markConversationAsRead(convId: string): void {
+    const me = currentSession();
+    if (!me) return;
+    try {
+      localStorage.setItem(`souqna:chat_read:${convId}:${me.id}`, new Date().toISOString());
+    } catch {}
+  },
+
+  async getChatOverview(): Promise<{
+    conversations: Conversation[];
+    stores: Record<string, Store>;
+    lastMessages: Record<string, Message>;
+    unreadCounts: Record<string, number>;
+    totalUnread: number;
+  }> {
+    const me = currentSession();
+    if (!me) {
+      return { conversations: [], stores: {}, lastMessages: {}, unreadCounts: {}, totalUnread: 0 };
+    }
+    const convs = await this.getConversations();
+    const storesMap: Record<string, Store> = {};
+    const lastMsgMap: Record<string, Message> = {};
+    const unreadMap: Record<string, number> = {};
+    let totalUnread = 0;
+
+    const allStoresList = allStores();
+    const allMsgsList = allMessages();
+    const cutoff = Date.now() - 7 * 86400000;
+
+    for (const c of convs) {
+      const st = allStoresList.find((s) => s.id === c.store_id);
+      if (st) storesMap[c.store_id] = st;
+
+      const msgs = allMsgsList
+        .filter((m) => m.conversation_id === c.id && new Date(m.created_at).getTime() >= cutoff)
+        .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+
+      if (msgs.length > 0) {
+        lastMsgMap[c.id] = msgs[msgs.length - 1];
+      }
+
+      let lastReadTime = 0;
+      try {
+        const lr = localStorage.getItem(`souqna:chat_read:${c.id}:${me.id}`);
+        if (lr) lastReadTime = new Date(lr).getTime();
+      } catch {}
+
+      const unreadForThis = msgs.filter((m) => m.sender_id !== me.id && new Date(m.created_at).getTime() > lastReadTime).length;
+      unreadMap[c.id] = unreadForThis;
+      totalUnread += unreadForThis;
+    }
+
+    return {
+      conversations: convs,
+      stores: storesMap,
+      lastMessages: lastMsgMap,
+      unreadCounts: unreadMap,
+      totalUnread,
+    };
+  },
+
   // --- Ulasan: hanya order-item completed milik sendiri, 1 per item ---
   async getReviews(productId: string) {
     await delay();
