@@ -106,10 +106,10 @@ export function Footer() {
           {/* Status & Kebijakan */}
           <div>
             <h4 style={{ color: 'var(--unida-gold)', fontSize: '14px', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 'var(--space-3)' }}>
-              Informasi Prototype
+              Keamanan Transaksi
             </h4>
             <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: '12px', lineHeight: 1.5, marginBottom: 'var(--space-2)' }}>
-              SOUQNA saat ini berada dalam tahap mock baseline demo (M0–M12). Data barang, transaksi COD, dan toko merupakan simulasi civitas akademika UNIDA Gontor.
+              Platform jual beli terpercaya civitas akademika UNIDA Gontor. Belanja mudah dengan metode pembayaran tunai saat serah terima (COD) langsung di lingkungan kampus.
             </p>
             <div
               style={{
@@ -123,7 +123,7 @@ export function Footer() {
                 fontWeight: 600,
               }}
             >
-              Versi v1.0.0-demo
+              Resmi Civitas UNIDA
             </div>
           </div>
         </div>

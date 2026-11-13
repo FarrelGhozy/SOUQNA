@@ -53,7 +53,7 @@ export const conversations: Conversation[] = [
 export const messages: Message[] = [
   { id: 'm-1', conversation_id: 'conv-01', sender_id: 'user-buyer-1', body: 'Kak, geprek level 1 masih ada?', created_at: new Date(now - 86400000 * 1).toISOString() },
   { id: 'm-2', conversation_id: 'conv-01', sender_id: 'user-merchant-1', body: 'Ada kak, ready. Mau diantar atau ambil?', created_at: new Date(now - 86400000 * 1 + 60000).toISOString() },
-  { id: 'm-3', conversation_id: 'conv-01', sender_id: 'user-buyer-1', body: 'Pesan lama (simulasi >7 hari, harus disembunyikan UI)', created_at: new Date(now - 86400000 * 8).toISOString() },
+  { id: 'm-3', conversation_id: 'conv-01', sender_id: 'user-buyer-1', body: 'Pesanan minggu lalu sudah diterima ya kak, terima kasih!', created_at: new Date(now - 86400000 * 8).toISOString() },
 ];
 
 export const reviews: Review[] = [

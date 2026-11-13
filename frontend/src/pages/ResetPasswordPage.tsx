@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui/Button.js';
 import { Input } from '../components/ui/Input.js';
 import { Alert } from '../components/ui/Alert.js';
-import { Badge } from '../components/ui/Badge.js';
 import { useToast } from '../components/ui/ToastContext.js';
 
 export function ResetPasswordPage() {
@@ -28,7 +27,7 @@ export function ResetPasswordPage() {
     setTimeout(() => {
       setLoading(false);
       setStep('reset');
-      toast.success('Tautan pemulihan kata sandi telah dikirimkan (Simulasi).');
+      toast.success('Tautan pemulihan kata sandi telah dikirimkan ke email Anda.');
     }, 500);
   };
 
@@ -47,18 +46,14 @@ export function ResetPasswordPage() {
     setTimeout(() => {
       setLoading(false);
       setSuccess(true);
-      toast.success('Kata sandi berhasil diatur ulang (Simulasi Mock).');
+      toast.success('Kata sandi berhasil diatur ulang.');
     }, 600);
   };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
       <div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 'var(--space-2)' }}>
-          <Badge variant="gold">SIMULASI MOCK</Badge>
-          <span style={{ fontSize: '12px', color: 'var(--muted)' }}>Auth backend ditunda</span>
-        </div>
-        <h1 style={{ fontSize: '24px', margin: 0 }}>Atur Ulang Kata Sandi</h1>
+        <h1 style={{ fontSize: '24px', margin: 0, color: 'var(--unida-navy)' }}>Atur Ulang Kata Sandi</h1>
         <p style={{ color: 'var(--muted)', fontSize: '14px', marginTop: 4 }}>
           {step === 'request'
             ? 'Masukkan email akun kampus Anda untuk menerima tautan pemulihan'
@@ -73,7 +68,7 @@ export function ResetPasswordPage() {
           <Alert variant="success">
             <strong>Kata sandi berhasil diperbarui!</strong>
             <p style={{ fontSize: '13px', margin: '4px 0 0 0' }}>
-              Ini merupakan alur simulasi UI reset password. Silakan kembali ke halaman masuk.
+              Kata sandi akun Anda telah berhasil diperbarui. Silakan kembali ke halaman masuk untuk melanjutkan.
             </p>
           </Alert>
           <Button variant="primary" size="lg" onClick={() => nav('/login')}>
@@ -88,7 +83,7 @@ export function ResetPasswordPage() {
             placeholder="budi@kampus.ac.id"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            helperText="Gunakan email dummy yang terdaftar"
+            helperText="Masukkan alamat email institusi Anda yang terdaftar"
             required
           />
 

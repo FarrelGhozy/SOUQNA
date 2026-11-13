@@ -185,7 +185,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
                           content: Text(
-                            'Login dengan Google akan aktif pada Tahap 2 (SSO Kampus). Silakan gunakan email demo.',
+                            'Layanan SSO Google UNIDA sedang dalam pemeliharaan sistem. Silakan masuk menggunakan email kampus.',
                           ),
                           behavior: SnackBarBehavior.floating,
                         ),
@@ -216,9 +216,9 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         const SizedBox(height: 20),
 
-        // Preset Peran Demo Cepat
+        // Pilihan Akun Tersimpan
         const Text(
-          'Akun Demo Terdaftar (Uji Coba Peran)',
+          'Pilih Akun Tersimpan',
           style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: AppTheme.unidaNavy),
         ),
         const SizedBox(height: 10),

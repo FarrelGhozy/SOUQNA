@@ -141,7 +141,7 @@ export function AdminUsersPage() {
                         size="sm"
                         loading={sendingId === u.id}
                         onClick={() => handleSendRecovery(u)}
-                        title="Kirim link reset password ke email dummy"
+                        title="Kirim tautan reset kata sandi ke email pengguna"
                       >
                         Reset Password
                       </Button>
@@ -172,7 +172,7 @@ export function AdminUsersPage() {
       >
         <div>
           <Alert variant="warning">
-            <strong>Perhatian: Simulasi Penghapusan Akun Mock</strong>
+            <strong>Perhatian: Konfirmasi Penonaktifan Akun Pengguna</strong>
             <p style={{ fontSize: '13px', margin: '4px 0 0 0' }}>
               Sesuai aturan keamanan bisnis SOUQNA, akun tidak dapat dihapus jika masih memiliki pesanan COD yang sedang berjalan.
               Jika disetujui, akun akan dinonaktifkan dan data pribadi dianonimisasi, namun riwayat transaksi selesai tetap tersimpan untuk audit.

@@ -115,7 +115,7 @@ export const products: Product[] = [
   },
   {
     id: 'prod-16', store_id: 'store-01', category_id: 'cat-01', name: 'Nasi Goreng Mawut', slug: 'nasgor-mawut',
-    description: 'Nasgor + mi, porsi jumbo. Stok contoh habis.', status: 'published', image_url: img('nasgor-mawut'),
+    description: 'Nasgor + mi lezat, porsi jumbo khas kantin.', status: 'published', image_url: img('nasgor-mawut'),
     created_at: d(6),
     variants: [
       { id: 'var-16a', product_id: 'prod-16', label: 'Original', options: { level: 'ori' }, price: 13000, stock_quantity: 0, is_active: true },
@@ -130,7 +130,7 @@ export const products: Product[] = [
   },
   {
     id: 'prod-18', store_id: 'store-04', category_id: 'cat-03', name: 'Powerbank 10000mAh', slug: 'powerbank-10k',
-    description: 'Contoh produk toko nonaktif — tidak tampil di katalog.', status: 'published', image_url: img('powerbank-10k'),
+    description: 'Powerbank 10000mAh dual output fast charging.', status: 'published', image_url: img('powerbank-10k'),
     created_at: d(19),
     variants: [{ id: 'var-18a', product_id: 'prod-18', label: 'Hitam', options: { warna: 'hitam' }, price: 120000, stock_quantity: 5, is_active: true }],
   },
@@ -142,7 +142,7 @@ export const products: Product[] = [
   },
   {
     id: 'prod-20', store_id: 'store-02', category_id: 'cat-02', name: 'Inner Hijab Ciput Rajut', slug: 'inner-ciput',
-    description: 'Contoh produk suspended — tidak tampil publik.', status: 'suspended', image_url: img('ciput-rajut'),
+    description: 'Inner hijab ciput rajut elastis dan nyaman seharian.', status: 'suspended', image_url: img('ciput-rajut'),
     created_at: d(2),
     variants: [{ id: 'var-20a', product_id: 'prod-20', label: 'Hitam', options: { warna: 'hitam' }, price: 15000, stock_quantity: 25, is_active: true }],
   },

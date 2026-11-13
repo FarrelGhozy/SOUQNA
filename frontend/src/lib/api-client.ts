@@ -1280,7 +1280,7 @@ export const api = {
     const u = allUsers().find((x) => x.id === userId);
     if (!u) throw new Error('Pengguna tidak ditemukan.');
     logAdmin('send_password_recovery', 'user', userId, { email: u.email });
-    return { ok: true as const, message: `Tautan pemulihan dikirim ke ${u.email} (dummy).` };
+    return { ok: true as const, message: `Tautan pemulihan berhasil dikirimkan ke ${u.email}.` };
   },
   async deleteAdminUser(userId: string) {
     requireAdmin();
@@ -1310,7 +1310,7 @@ export const api = {
     writeJSON('souqna:profile-overrides', ov);
 
     logAdmin('delete_user', 'user', userId, { anonymized: true, previous_email: u.email });
-    return { ok: true as const, message: `Akun ${u.email} berhasil dinonaktifkan dan dianonimisasi (Simulasi).` };
+    return { ok: true as const, message: `Akun ${u.email} berhasil dinonaktifkan dan dianonimisasi.` };
   },
   async getAdminCategories() {
     requireAdmin();

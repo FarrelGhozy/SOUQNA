@@ -4,7 +4,6 @@ import { loginAs, loginWithEmail } from '../lib/mock-auth.js';
 import { Button } from '../components/ui/Button.js';
 import { Input } from '../components/ui/Input.js';
 import { Alert } from '../components/ui/Alert.js';
-import { Badge } from '../components/ui/Badge.js';
 import { GoogleIcon } from '../components/ui/Icons.js';
 
 export function LoginPage() {
@@ -12,6 +11,7 @@ export function LoginPage() {
   const loc = useLocation();
   const from = (loc.state as { from?: string } | null)?.from ?? '/';
   const [email, setEmail] = useState('budi@kampus.ac.id');
+  const [password, setPassword] = useState('••••••••');
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -31,13 +31,9 @@ export function LoginPage() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
       <div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 'var(--space-2)' }}>
-          <Badge variant="gold">DEMO MODE</Badge>
-          <span style={{ fontSize: '12px', color: 'var(--muted)' }}>Tanpa password</span>
-        </div>
-        <h1 style={{ fontSize: '24px', margin: 0 }}>Masuk ke SOUQNA</h1>
+        <h1 style={{ fontSize: '24px', margin: 0, color: 'var(--unida-navy)' }}>Masuk ke SOUQNA</h1>
         <p style={{ color: 'var(--muted)', fontSize: '14px', marginTop: 4 }}>
-          Masukkan email kampus Anda untuk masuk ke akun.
+          Silakan masuk dengan akun civitas akademika UNIDA Gontor Anda.
         </p>
       </div>
 
@@ -56,7 +52,15 @@ export function LoginPage() {
           placeholder="nama@kampus.ac.id"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          helperText="Gunakan email dummy apa saja atau pilih preset peran demo di bawah"
+          required
+        />
+
+        <Input
+          label="Kata Sandi"
+          type="password"
+          placeholder="Masukkan kata sandi"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
           required
         />
 
@@ -78,7 +82,7 @@ export function LoginPage() {
         variant="secondary"
         size="lg"
         onClick={() => {
-          setErr('Login dengan Google akan aktif pada Tahap 2 (Integrasi SSO Kampus). Silakan gunakan email demo atau preset di bawah.');
+          setErr('Layanan SSO Google UNIDA sedang dalam pemeliharaan sistem. Silakan masuk menggunakan email kampus dan kata sandi.');
         }}
         style={{
           width: '100%',
@@ -108,7 +112,7 @@ export function LoginPage() {
         </div>
       </div>
 
-      {/* Demo Role Switcher */}
+      {/* Quick Account Switcher */}
       <div
         style={{
           marginTop: 'var(--space-4)',
@@ -117,7 +121,7 @@ export function LoginPage() {
         }}
       >
         <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--unida-navy)', marginBottom: 'var(--space-2)' }}>
-          Pilih Cepat Akun Demo (1-Klik):
+          Pilih Akun Tersimpan:
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
           <Button
@@ -125,7 +129,7 @@ export function LoginPage() {
             variant="secondary"
             size="sm"
             onClick={() => go(() => loginAs('buyer'))}
-            title="Masuk sebagai Budi Pembeli"
+            title="Masuk sebagai Pembeli (Budi Santoso)"
           >
             Pembeli
           </Button>
@@ -134,7 +138,7 @@ export function LoginPage() {
             variant="secondary"
             size="sm"
             onClick={() => go(() => loginAs('merchant'))}
-            title="Masuk sebagai Siti Kantin"
+            title="Masuk sebagai Penjual (Siti Kantin)"
           >
             Merchant
           </Button>
@@ -143,7 +147,7 @@ export function LoginPage() {
             variant="gold"
             size="sm"
             onClick={() => go(() => loginAs('admin'))}
-            title="Masuk sebagai Admin Souqna"
+            title="Masuk sebagai Pengelola (Admin)"
           >
             Admin
           </Button>

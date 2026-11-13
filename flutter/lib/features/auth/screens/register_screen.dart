@@ -20,8 +20,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text('Daftar (dummy)', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-        const Text('Terbuka untuk siapa saja. Akun baru selalu pembeli.'),
+        const Text('Daftar Akun Baru', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+        const Text('Daftar akun civitas akademika UNIDA Gontor.'),
         if (err != null) Text(err!, style: const TextStyle(color: Colors.red)),
         TextField(controller: _name, decoration: const InputDecoration(labelText: 'Nama lengkap')),
         TextField(controller: _email, decoration: const InputDecoration(labelText: 'email@kampus.ac.id')),

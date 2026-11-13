@@ -65,7 +65,7 @@ export function RegisterPage() {
           placeholder="nama@kampus.ac.id"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          helperText="Akun baru otomatis memiliki peran Pembeli"
+          helperText="Gunakan email institusi untuk verifikasi civitas UNIDA Gontor"
           required
         />
 

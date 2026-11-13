@@ -1038,7 +1038,7 @@ class ApiClient {
         id: 'm-3',
         conversationId: 'conv-01',
         senderId: _buyer,
-        body: 'Pesan lama (simulasi >7 hari, harus disembunyikan UI)',
+        body: 'Pesanan minggu lalu sudah diterima ya kak, terima kasih!',
         createdAt: DateTime.now()
             .subtract(const Duration(days: 8))
             .toIso8601String()),

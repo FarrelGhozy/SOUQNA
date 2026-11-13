@@ -17,8 +17,8 @@ export const stores: Store[] = [
     delivery_available: false, delivery_fee: 0, status: 'active',
   },
   {
-    id: 'store-04', owner_id: 'user-merchant-4', name: 'Gadget Corner (Nonaktif)', slug: 'gadget-corner',
-    description: 'Contoh toko nonaktif — tidak bisa checkout.', pickup_location: '-',
+    id: 'store-04', owner_id: 'user-merchant-4', name: 'Gadget Corner', slug: 'gadget-corner',
+    description: 'Penyedia aksesoris gadget kampus. Sedang tutup sementara.', pickup_location: '-',
     delivery_available: false, delivery_fee: 0, status: 'inactive',
   },
 ];
