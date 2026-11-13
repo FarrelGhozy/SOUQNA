@@ -11,9 +11,14 @@ export '../../mocks/products_mock.dart' show ProductMock, VariantMock;
 export '../../mocks/stores_mock.dart' show StoreMock;
 export '../../mocks/users_mock.dart' show UserMock;
 
-// Mock-first: Dio terpasang, tapi USE_MOCK=true → kembalikan dummy lokal.
+// Mock-first: Dio terpasang, tapi useMock=true → kembalikan dummy lokal.
 // Saat backend siap: flip ke false + set baseUrl ke /api/v1.
-const useMock = true;
+bool useMock = true;
+String apiBaseUrl = 'http://localhost:3000/api/v1';
+
+void setMockMode(bool mock) {
+  useMock = mock;
+}
 
 enum ProductSort { terbaru, termurah, termahal, nama }
 
@@ -176,7 +181,78 @@ class MessageMock {
 }
 
 class ApiClient {
-  final Dio dio = Dio(BaseOptions(baseUrl: 'http://localhost:3000/api/v1'));
+  static final ApiClient instance = ApiClient();
+
+  late final Dio dio;
+
+  ApiClient({Dio? customDio}) {
+    dio = customDio ??
+        Dio(
+          BaseOptions(
+            baseUrl: apiBaseUrl,
+            connectTimeout: const Duration(seconds: 10),
+            receiveTimeout: const Duration(seconds: 10),
+            headers: {'Content-Type': 'application/json'},
+          ),
+        );
+    _setupInterceptors();
+  }
+
+  void _setupInterceptors() {
+    dio.interceptors.add(
+      QueuedInterceptorsWrapper(
+        onRequest: (options, handler) {
+          final token = MockAuth.instance.accessToken;
+          if (token != null && token.isNotEmpty) {
+            options.headers['Authorization'] = 'Bearer $token';
+          }
+          return handler.next(options);
+        },
+        onError: (DioException error, handler) async {
+          if (error.response?.statusCode == 401 &&
+              !error.requestOptions.path.contains('/auth/login') &&
+              !error.requestOptions.path.contains('/auth/register') &&
+              !error.requestOptions.path.contains('/auth/refresh')) {
+            final refreshToken = MockAuth.instance.refreshToken;
+            if (refreshToken == null || refreshToken.isEmpty) {
+              await MockAuth.instance.clearTokens();
+              return handler.next(error);
+            }
+
+            try {
+              final refreshDio = Dio(BaseOptions(baseUrl: apiBaseUrl));
+              final res = await refreshDio.post('/auth/refresh', data: {
+                'refresh_token': refreshToken,
+              });
+
+              final data = res.data['data'] as Map<String, dynamic>;
+              final newAccessToken = data['access_token'] as String;
+              final newRefreshToken = data['refresh_token'] as String;
+              await MockAuth.instance.saveTokens(newAccessToken, newRefreshToken);
+
+              final opts = error.requestOptions;
+              opts.headers['Authorization'] = 'Bearer $newAccessToken';
+
+              final cloneReq = await dio.request(
+                opts.path,
+                options: Options(
+                  method: opts.method,
+                  headers: opts.headers,
+                ),
+                data: opts.data,
+                queryParameters: opts.queryParameters,
+              );
+              return handler.resolve(cloneReq);
+            } catch (refreshErr) {
+              await MockAuth.instance.clearTokens();
+              return handler.next(error);
+            }
+          }
+          return handler.next(error);
+        },
+      ),
+    );
+  }
 
   Future<void> _delay([int ms = 40]) =>
       Future<void>.delayed(Duration(milliseconds: ms));
@@ -462,11 +538,34 @@ class ApiClient {
   }
 
   Future<List<Category>> getCategories() async {
+    if (!useMock) {
+      final res = await dio.get('/categories');
+      final list = res.data['data'] as List;
+      return list.map((c) => Category(
+        c['id'] as String,
+        c['name'] as String,
+        c['slug'] as String,
+      )).toList();
+    }
     await _delay(60);
     return categoriesMock;
   }
 
   Future<List<StoreMock>> getStores() async {
+    if (!useMock) {
+      final res = await dio.get('/stores');
+      final list = res.data['data'] as List;
+      return list.map((s) => StoreMock(
+        id: s['id'] as String,
+        name: s['name'] as String,
+        pickupLocation: (s['pickup_location'] ?? s['pickupLocation'] ?? '') as String,
+        deliveryAvailable: (s['delivery_available'] ?? s['deliveryAvailable'] ?? false) as bool,
+        deliveryFee: (s['delivery_fee'] is num ? (s['delivery_fee'] as num).toInt() : (s['deliveryFee'] is num ? (s['deliveryFee'] as num).toInt() : 0)),
+        status: ((s['status'] ?? 'active') as String).toLowerCase(),
+        ownerId: (s['owner_id'] ?? s['ownerId'] ?? '') as String,
+        description: (s['description'] ?? '') as String,
+      )).toList();
+    }
     await _delay(60);
     return _allStores().where((s) => s.status == 'active').toList();
   }
@@ -481,6 +580,48 @@ class ApiClient {
     int page = 1,
     int limit = 12,
   }) async {
+    if (!useMock) {
+      String sortParam = 'created_desc';
+      if (sort == ProductSort.termurah) sortParam = 'price_asc';
+      else if (sort == ProductSort.termahal) sortParam = 'price_desc';
+      else if (sort == ProductSort.nama) sortParam = 'name_asc';
+
+      final res = await dio.get('/products', queryParameters: {
+        if (q != null && q.isNotEmpty) 'q': q,
+        if (categoryId != null && categoryId.isNotEmpty) 'category_id': categoryId,
+        if (storeId != null && storeId.isNotEmpty) 'store_id': storeId,
+        if (minPrice != null) 'min_price': minPrice,
+        if (maxPrice != null) 'max_price': maxPrice,
+        'sort': sortParam,
+        'page': page,
+        'limit': limit,
+      });
+
+      final items = (res.data['data'] as List).map((p) {
+        final variants = ((p['variants'] ?? []) as List).map((v) => VariantMock(
+          v['id'] as String,
+          (v['name'] ?? v['label'] ?? 'Standar') as String,
+          (v['price'] is num ? (v['price'] as num).toInt() : int.parse(v['price'].toString())),
+          (v['stock_quantity'] ?? v['stockQuantity'] ?? 0) as int,
+        )).toList();
+
+        return ProductMock(
+          id: p['id'] as String,
+          storeId: (p['store_id'] ?? p['storeId'] ?? '') as String,
+          categoryId: (p['category_id'] ?? p['categoryId'] ?? '') as String,
+          name: p['name'] as String,
+          description: (p['description'] ?? '') as String,
+          status: ((p['status'] ?? 'published') as String).toLowerCase(),
+          imageUrl: (p['image_url'] ?? p['imageUrl'] ?? '') as String,
+          createdAt: (p['created_at'] ?? p['createdAt'] ?? DateTime.now().toIso8601String()) as String,
+          variants: variants,
+        );
+      }).toList();
+
+      final meta = res.data['meta'] as Map<String, dynamic>?;
+      final total = (meta?['total_items'] ?? items.length) as int;
+      return Paged(items, total, page, limit);
+    }
     await _delay(60);
     final active = _allStores().where((s) => s.status == 'active').map((s) => s.id).toSet();
     var list = _allProducts().where((p) {

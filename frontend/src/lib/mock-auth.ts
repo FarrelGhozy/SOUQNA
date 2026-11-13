@@ -11,6 +11,8 @@ const KEY = 'souqna:session';
 const EXTRA_KEY = 'souqna:extra-users';
 const OVERRIDES_KEY = 'souqna:profile-overrides';
 const MODE_KEY = 'souqna:seller-mode';
+const ACCESS_TOKEN_KEY = 'souqna:access_token';
+const REFRESH_TOKEN_KEY = 'souqna:refresh_token';
 
 const memoryStore = new Map<string, string>();
 export const storage = {
@@ -196,8 +198,32 @@ export function setSellerMode(active: boolean): void {
   storage.setItem(MODE_KEY, JSON.stringify(m));
 }
 
+export function getAccessToken(): string | null {
+  return storage.getItem(ACCESS_TOKEN_KEY);
+}
+
+export function getRefreshToken(): string | null {
+  return storage.getItem(REFRESH_TOKEN_KEY);
+}
+
+export function saveTokens(accessToken: string, refreshToken?: string): void {
+  storage.setItem(ACCESS_TOKEN_KEY, accessToken);
+  if (refreshToken) storage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+}
+
+export function clearTokens(): void {
+  storage.removeItem(ACCESS_TOKEN_KEY);
+  storage.removeItem(REFRESH_TOKEN_KEY);
+}
+
+export function setSessionUser(u: MockUser, tokens?: { accessToken?: string; refreshToken?: string }): void {
+  if (tokens?.accessToken) saveTokens(tokens.accessToken, tokens.refreshToken);
+  saveSession(u);
+}
+
 export function logout() {
   storage.removeItem(KEY);
+  clearTokens();
   notifyAuthChange();
 }
 

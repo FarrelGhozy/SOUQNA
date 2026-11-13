@@ -192,3 +192,29 @@ Audit dan implementasi pembaruan profil pengguna dinamis, pembersihan bilah navi
    - `bunx tsc --noEmit`: 0 error.
    - `bun test`: 37/37 tes lolos (termasuk 4 tes baru di `src/tests/profile_avatar.test.ts`).
    - `./scripts/demo-e2e.sh`: Lolos 100% parity data web ↔ flutter dan kontrak mock.
+
+---
+
+## 7. Audit & Integrasi Real API (Milestone 18 — 2026-11-14)
+
+Audit implementasi integrasi lapisan antarmuka Web React (`frontend/src/lib/api-client.ts`) dan Mobile Flutter (`flutter/lib/core/api/api_client.dart`) ke backend REST API Elysia.js + Prisma ORM + MySQL 8.0.
+
+### Ringkasan Eksekusi & Validasi
+
+1. **Dual-Mode Transport & Zero Breaking Changes**:
+   - Lapisan antarmuka mempertahankan interface TypeScript/Dart dan kompatibilitas 100% tanpa mengubah logika komponen tampilan.
+   - Pilihan mode transport dikendalikan via `VITE_USE_MOCK` (Web) dan `useMock` (Flutter). Saat `false`, seluruh panggilan diarahkan ke server Elysia di `http://localhost:3000/api/v1`.
+2. **HTTP Interceptor & Token Rotation Lifecycle**:
+   - Web Axios Interceptor: Otomatis menginjeksi header `Authorization: Bearer <access_token>`, mendeteksi status HTTP `401 Unauthorized`, memanggil rotasi token via `POST /auth/refresh`, memperbarui token di storage, dan mengulang (retry) antrean request.
+   - Flutter Dio Interceptor: Menggunakan `QueuedInterceptorsWrapper` untuk auto-retry dan auto-refresh token JWT.
+3. **Migrasi Modul End-to-End**:
+   - Auth & Profil: `login`, `register`, `getMe`, `updateMe`, rotasi refresh token.
+   - Katalog & Toko: Kategori, daftar gerai toko, detail produk, varian, dan pencarian/filter harga/sort/pagination.
+   - Keranjang & Checkout Atomik: Pemetaan item multi-toko, kalkulasi preview diskon voucher COD, dan pembuatan order atomik multi-toko.
+   - Pesanan COD 4-Tahap: Pelacakan riwayat pesanan, konfirmasi serah terima COD tunai, pembatalan, dan aksi merchant.
+   - Operasi Merchant & Admin: Manajemen gerai toko, varian, audit log, moderasi toko/produk, dan voucher.
+4. **Verifikasi Kualitas**:
+   - `frontend/src/tests/m18_real_api_integration.test.ts`: 10/10 pengujian integrasi live ke Elysia server + MySQL lolos 100%.
+   - `bun run verify` di `frontend/`: 47/47 tes lolos (typecheck 0 error, build 274ms).
+   - `bun test` di `backend/`: 66/66 tes lolos.
+   - `./scripts/demo-e2e.sh`: Lolos 100%.

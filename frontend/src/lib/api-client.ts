@@ -1,5 +1,6 @@
 // Mock-first API client — bentuk mirror docs/api-contract.md.
-// Ganti ke Axios real ke /api/v1 saat backend siap, tanpa ubah komponen.
+// Terintegrasi Axios real ke /api/v1 saat VITE_USE_MOCK=false, tanpa ubah komponen UI.
+import axios, { type AxiosInstance, type AxiosRequestConfig } from 'axios';
 import { categories } from '../mocks/categories.mock.js';
 import { stores } from '../mocks/stores.mock.js';
 import { products } from '../mocks/products.mock.js';
@@ -9,7 +10,269 @@ import {
 } from '../mocks/extras.mock.js';
 import type { Checkout, AdminAuditLog, AdminStoreItem, Category, Conversation, Message, MockUser, Order, OrderItem, OrderStatusHistory, Product, ProductVariant, Review, Store, Voucher, WishlistItem } from '../types/index.js';
 import { delay } from './format.js';
-import { attachStore, currentSession, storage, updateProfile } from './mock-auth.js';
+import {
+  attachStore, currentSession, storage, updateProfile,
+  getAccessToken, getRefreshToken, saveTokens, clearTokens, setSessionUser,
+  loginWithEmail, register as registerUser,
+} from './mock-auth.js';
+
+function getEnv(key: string, fallback: string): string {
+  if (typeof process !== 'undefined' && process.env && process.env[key] !== undefined) {
+    return process.env[key]!;
+  }
+  try {
+    // @ts-ignore
+    if (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env[key] !== undefined) {
+      // @ts-ignore
+      return String(import.meta.env[key]);
+    }
+  } catch {
+    // abaikan
+  }
+  return fallback;
+}
+
+let mockModeOverride: boolean | null = null;
+export function setUseMock(useMock: boolean | null) {
+  mockModeOverride = useMock;
+}
+export function isMockActive(): boolean {
+  if (mockModeOverride !== null) return mockModeOverride;
+  const envVal = getEnv('VITE_USE_MOCK', 'true');
+  return envVal !== 'false';
+}
+
+export const API_BASE_URL = getEnv('VITE_API_BASE_URL', 'http://localhost:3000/api/v1');
+
+export const http: AxiosInstance = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 10000,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+http.interceptors.request.use(
+  (config) => {
+    const token = getAccessToken();
+    if (token && config.headers) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
+let isRefreshing = false;
+let failedQueue: Array<{
+  resolve: (value: any) => void;
+  reject: (error: any) => void;
+  config: AxiosRequestConfig;
+}> = [];
+
+function processQueue(error: any, token: string | null = null) {
+  failedQueue.forEach((prom) => {
+    if (error) {
+      prom.reject(error);
+    } else {
+      if (token && prom.config.headers) {
+        prom.config.headers.Authorization = `Bearer ${token}`;
+      }
+      prom.resolve(http(prom.config));
+    }
+  });
+  failedQueue = [];
+}
+
+http.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+    if (
+      error.response?.status === 401 &&
+      originalRequest &&
+      !originalRequest._retry &&
+      !originalRequest.url?.includes('/auth/login') &&
+      !originalRequest.url?.includes('/auth/register') &&
+      !originalRequest.url?.includes('/auth/refresh')
+    ) {
+      if (isRefreshing) {
+        return new Promise((resolve, reject) => {
+          failedQueue.push({ resolve, reject, config: originalRequest });
+        });
+      }
+
+      originalRequest._retry = true;
+      isRefreshing = true;
+
+      const refreshToken = getRefreshToken();
+      if (!refreshToken) {
+        isRefreshing = false;
+        clearTokens();
+        return Promise.reject(error);
+      }
+
+      try {
+        const { data } = await axios.post(`${API_BASE_URL}/auth/refresh`, {
+          refresh_token: refreshToken,
+        });
+        const newAccess = data.data.access_token;
+        const newRefresh = data.data.refresh_token;
+        saveTokens(newAccess, newRefresh);
+        if (originalRequest.headers) {
+          originalRequest.headers.Authorization = `Bearer ${newAccess}`;
+        }
+        processQueue(null, newAccess);
+        return http(originalRequest);
+      } catch (refreshErr) {
+        processQueue(refreshErr, null);
+        clearTokens();
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('souqna:auth-changed'));
+        }
+        return Promise.reject(refreshErr);
+      } finally {
+        isRefreshing = false;
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
+export function mapUserFromBackend(b: any): MockUser {
+  const roles: string[] = Array.isArray(b.roles) ? b.roles : (b.user?.roles ?? []);
+  let role: MockUser['role'] = 'buyer';
+  if (roles.includes('ADMIN') || roles.includes('admin')) role = 'admin';
+  else if (roles.includes('MERCHANT') || roles.includes('merchant') || b.has_store || b.hasStore) role = 'merchant';
+
+  const prof = b.profile ?? b;
+  return {
+    id: b.id ?? b.user?.id,
+    full_name: prof.full_name ?? prof.fullName ?? b.name ?? 'Civitas SOUQNA',
+    email: b.email ?? b.user?.email ?? '',
+    role,
+    hasStore: Boolean(b.has_store ?? b.hasStore ?? (b.store && b.store.status === 'ACTIVE')),
+    store_id: b.store_id ?? b.storeId ?? b.store?.id ?? undefined,
+    phone: prof.phone ?? undefined,
+    default_location: prof.default_location ?? prof.defaultLocation ?? undefined,
+    avatar_url: prof.avatar_url ?? prof.avatarUrl ?? undefined,
+  };
+}
+
+export function mapCategoryFromBackend(c: any): Category {
+  return {
+    id: c.id,
+    name: c.name,
+    slug: c.slug,
+    description: c.description ?? undefined,
+    is_active: c.is_active ?? c.isActive ?? true,
+  };
+}
+
+export function mapStoreFromBackend(s: any): Store {
+  return {
+    id: s.id,
+    owner_id: s.owner_id ?? s.ownerId ?? '',
+    name: s.name,
+    slug: s.slug,
+    description: s.description ?? '',
+    logo_url: s.logo_url ?? s.logoUrl ?? undefined,
+    pickup_location: s.pickup_location ?? s.pickupLocation ?? '',
+    delivery_available: Boolean(s.delivery_available ?? s.deliveryAvailable),
+    delivery_fee: Number(s.delivery_fee ?? s.deliveryFee ?? 0),
+    status: (s.status?.toLowerCase() ?? 'active') as 'active' | 'inactive' | 'suspended',
+  };
+}
+
+export function mapVariantFromBackend(v: any, productId = ''): ProductVariant {
+  const label = v.name ?? v.label ?? 'Standar';
+  return {
+    id: v.id,
+    product_id: v.product_id ?? v.productId ?? productId,
+    label,
+    options: v.options ?? { varian: label },
+    price: Number(v.price),
+    stock_quantity: Number(v.stock_quantity ?? v.stockQuantity ?? 0),
+    is_active: v.is_active ?? v.isActive ?? true,
+  };
+}
+
+export function mapProductFromBackend(p: any): Product {
+  const prodId = p.id;
+  return {
+    id: p.id,
+    store_id: p.store_id ?? p.storeId ?? '',
+    category_id: p.category_id ?? p.categoryId ?? '',
+    name: p.name,
+    slug: p.slug,
+    description: p.description ?? '',
+    status: (p.status?.toLowerCase() ?? 'published') as 'published' | 'hidden' | 'suspended',
+    image_url: p.image_url ?? p.imageUrl ?? undefined,
+    created_at: p.created_at ?? p.createdAt ?? new Date().toISOString(),
+    variants: Array.isArray(p.variants) ? p.variants.map((v: any) => mapVariantFromBackend(v, prodId)) : [],
+  };
+}
+
+export function mapOrderFromBackend(o: any): Order {
+  const st = (o.status ?? '').toLowerCase();
+  let status: any = 'pending_merchant_confirmation';
+  if (st.includes('pending')) status = 'pending_merchant_confirmation';
+  else if (st.includes('accept')) status = 'accepted';
+  else if (st.includes('ready')) status = 'ready_for_handover';
+  else if (st.includes('complete')) status = 'completed';
+  else if (st.includes('cancel')) status = 'cancelled';
+  else if (st.includes('reject')) status = 'rejected_by_merchant';
+
+  const dm = (o.delivery_method ?? o.deliveryMethod ?? '').toLowerCase();
+  const delivery_method: FulfillmentMethod = dm.includes('delivery') ? 'merchant_delivery' : 'pickup';
+
+  return {
+    id: o.id,
+    checkout_id: o.checkout_id ?? o.checkoutId ?? '',
+    store_id: o.store_id ?? o.storeId ?? '',
+    buyer_id: o.buyer_id ?? o.buyerId ?? '',
+    buyer_name_snapshot: o.buyer_name_snapshot ?? o.buyerNameSnapshot ?? 'Pembeli SOUQNA',
+    handover_location_snapshot: o.handover_location_snapshot ?? o.handoverLocationSnapshot ?? undefined,
+    status,
+    payment_method: 'cod',
+    payment_status: (o.payment_status ?? o.paymentStatus ?? 'unpaid').toLowerCase() as any,
+    delivery_method,
+    delivery_fee: Number(o.delivery_fee ?? o.deliveryFee ?? 0),
+    subtotal: Number(o.subtotal ?? 0),
+    discount_amount: Number(o.discount_amount ?? o.discountAmount ?? 0),
+    grand_total: Number(o.grand_total ?? o.grandTotal ?? 0),
+    buyer_note: o.buyer_note ?? o.buyerNote ?? undefined,
+    created_at: o.created_at ?? o.createdAt ?? new Date().toISOString(),
+  };
+}
+
+export function mapOrderItemFromBackend(i: any): OrderItem {
+  return {
+    id: i.id,
+    order_id: i.order_id ?? i.orderId ?? '',
+    product_id: i.product_id ?? i.productId ?? '',
+    product_variant_id: i.product_variant_id ?? i.productVariantId ?? '',
+    product_name_snapshot: i.product_name_snapshot ?? i.productNameSnapshot ?? '',
+    variant_options_snapshot: i.variant_options_snapshot ?? i.variantOptionsSnapshot ?? '',
+    unit_price_snapshot: Number(i.unit_price_snapshot ?? i.unitPriceSnapshot ?? 0),
+    quantity: Number(i.quantity ?? 1),
+    line_total: Number(i.line_total ?? i.lineTotal ?? 0),
+  };
+}
+
+export interface AdminStats {
+  users: number;
+  stores: number;
+  activeStores: number;
+  products: number;
+  publishedProducts: number;
+  orders: number;
+  ordersByStatus: Record<string, number>;
+  revenue: number;
+  activeVouchers: number;
+  reviews: number;
+  conversations: number;
+}
 
 export type ProductSort = 'terbaru' | 'termurah' | 'termahal' | 'nama';
 export interface ProductQuery {
@@ -622,10 +885,79 @@ function applyTransition(orderId: string, action: OrderAction): Order {
 }
 
 export const api = {
-  async getCategories() { await delay(); return allCategories().filter((c) => c.is_active); },
-  async getStores() { await delay(); return allStores().filter((s) => s.status === 'active'); },
+  async login(email: string, password = 'password123'): Promise<MockUser> {
+    if (!isMockActive()) {
+      const { data } = await http.post('/auth/login', { email, password });
+      const user = mapUserFromBackend(data.data.user);
+      setSessionUser(user, {
+        accessToken: data.data.access_token,
+        refreshToken: data.data.refresh_token,
+      });
+      return user;
+    }
+    return loginWithEmail(email);
+  },
+
+  async register(name: string, email: string, password = 'password123'): Promise<MockUser> {
+    if (!isMockActive()) {
+      const { data } = await http.post('/auth/register', { full_name: name, email, password });
+      const user = mapUserFromBackend(data.data.user);
+      setSessionUser(user, {
+        accessToken: data.data.access_token,
+        refreshToken: data.data.refresh_token,
+      });
+      return user;
+    }
+    return registerUser(name, email);
+  },
+
+  async getCategories(): Promise<Category[]> {
+    if (!isMockActive()) {
+      const { data } = await http.get('/categories');
+      return (data.data || []).map(mapCategoryFromBackend);
+    }
+    await delay();
+    return allCategories().filter((c) => c.is_active);
+  },
+
+  async getStores(): Promise<Store[]> {
+    if (!isMockActive()) {
+      const { data } = await http.get('/stores');
+      return (data.data || []).map(mapStoreFromBackend);
+    }
+    await delay();
+    return allStores().filter((s) => s.status === 'active');
+  },
 
   async getProducts(params: ProductQuery = {}): Promise<Paged<Product>> {
+    if (!isMockActive()) {
+      let sortParam = 'created_desc';
+      if (params.sort === 'termurah') sortParam = 'price_asc';
+      else if (params.sort === 'termahal') sortParam = 'price_desc';
+      else if (params.sort === 'nama') sortParam = 'name_asc';
+      else if (params.sort === 'terbaru') sortParam = 'created_desc';
+
+      const qs: Record<string, any> = {
+        sort: sortParam,
+        page: params.page ?? 1,
+        limit: params.limit ?? 12,
+      };
+      if (params.q) qs.q = params.q;
+      if (params.categoryId) qs.category_id = params.categoryId;
+      if (params.storeId) qs.store_id = params.storeId;
+      if (params.minPrice != null) qs.min_price = params.minPrice;
+      if (params.maxPrice != null) qs.max_price = params.maxPrice;
+
+      const { data } = await http.get('/products', { params: qs });
+      const items = (data.data || []).map(mapProductFromBackend);
+      const meta = data.meta || {};
+      return {
+        data: items,
+        total: meta.total_items ?? items.length,
+        page: meta.page ?? 1,
+        limit: meta.limit ?? 12,
+      };
+    }
     await delay();
     const active = activeStoreIds();
     let list = allProducts().filter((p) => {
@@ -659,20 +991,134 @@ export const api = {
     return { data, total, page, limit };
   },
 
-  async getProduct(id: string) { await delay(); return allProducts().find((p) => p.id === id) ?? null; },
-  async getStore(id: string) { await delay(); return allStores().find((s) => s.id === id) ?? null; },
-  async getStoreProducts(storeId: string) { await delay(); return allProducts().filter((p) => p.store_id === storeId && p.status === 'published'); },
+  async getProduct(id: string) {
+    if (!isMockActive()) {
+      try {
+        const { data } = await http.get(`/products/${id}`);
+        return data.data ? mapProductFromBackend(data.data) : null;
+      } catch {
+        return null;
+      }
+    }
+    await delay();
+    return allProducts().find((p) => p.id === id) ?? null;
+  },
 
-  async getMe() { await delay(30); return currentSession(); },
+  async getStore(id: string) {
+    if (!isMockActive()) {
+      try {
+        const { data } = await http.get(`/stores/${id}`);
+        return data.data ? mapStoreFromBackend(data.data) : null;
+      } catch {
+        return null;
+      }
+    }
+    await delay();
+    return allStores().find((s) => s.id === id) ?? null;
+  },
+
+  async getStoreProducts(storeId: string) {
+    if (!isMockActive()) {
+      const { data } = await http.get(`/stores/${storeId}/products`);
+      return (data.data || []).map(mapProductFromBackend);
+    }
+    await delay();
+    return allProducts().filter((p) => p.store_id === storeId && p.status === 'published');
+  },
+
+  async getMe() {
+    if (!isMockActive()) {
+      try {
+        const { data } = await http.get('/me');
+        if (data.data) {
+          const user = mapUserFromBackend(data.data);
+          setSessionUser(user);
+          return user;
+        }
+        return null;
+      } catch {
+        return null;
+      }
+    }
+    await delay(30);
+    return currentSession();
+  },
+
   async updateMe(patch: { full_name?: string; phone?: string; default_location?: string; avatar_url?: string }) {
+    if (!isMockActive()) {
+      const { data } = await http.patch('/me', patch);
+      const user = mapUserFromBackend(data.data);
+      setSessionUser(user);
+      return user;
+    }
     await delay(40);
     return updateProfile(patch);
   },
 
   // --- Cart (multi-toko, persist) ---
-  async getCart(): Promise<CartLine[]> { await delay(); return loadCart(); },
-  async getCartDetailed(): Promise<CartDetailed[]> { await delay(); return loadCart().map(detailLine); },
+  async getCart(): Promise<CartLine[]> {
+    if (!isMockActive()) {
+      const { data } = await http.get('/cart');
+      const lines: CartLine[] = [];
+      for (const s of data.data?.stores || []) {
+        for (const it of s.items || []) {
+          lines.push({
+            id: it.id,
+            variant_id: it.variant_id || it.product_variant_id,
+            quantity: Number(it.quantity),
+          });
+        }
+      }
+      return lines;
+    }
+    await delay();
+    return loadCart();
+  },
+
+  async getCartDetailed(): Promise<CartDetailed[]> {
+    if (!isMockActive()) {
+      const { data } = await http.get('/cart');
+      const detailed: CartDetailed[] = [];
+      for (const s of data.data?.stores || []) {
+        const storeId = s.store?.id || s.store_id || '';
+        const storeName = s.store?.name || s.store_name || '';
+        for (const it of s.items || []) {
+          const unitPrice = Number(it.price ?? it.unit_price ?? 0);
+          const quantity = Number(it.quantity);
+          const stock = Number(it.stock_quantity ?? it.stockQuantity ?? 99);
+          const purchasable = stock >= quantity && stock > 0;
+          detailed.push({
+            id: it.id,
+            variant_id: it.variant_id || it.product_variant_id,
+            quantity,
+            product_id: it.product_id || it.product?.id || '',
+            product_name: it.product_name || it.product?.name || '',
+            store_id: storeId,
+            store_name: storeName,
+            variant_label: it.variant_label || it.variant?.name || 'Default',
+            unit_price: unitPrice,
+            line_total: Number(it.line_total ?? unitPrice * quantity),
+            stock_quantity: stock,
+            purchasable,
+            block_reason: purchasable ? undefined : (stock <= 0 ? 'Stok habis' : `Sisa stok ${stock}`),
+          });
+        }
+      }
+      return detailed;
+    }
+    await delay();
+    return loadCart().map(detailLine);
+  },
+
   async addToCart(variantId: string, quantity = 1) {
+    if (!isMockActive()) {
+      await http.post('/cart/items', {
+        product_variant_id: variantId,
+        quantity,
+      });
+      notifyCartChange();
+      return this.getCart();
+    }
     await delay(30);
     const r = resolveVariant(variantId);
     if (!r) throw new Error('Varian tidak ditemukan.');
@@ -689,7 +1135,17 @@ export const api = {
     saveCart(cart);
     return cart;
   },
+
   async updateCartItemQty(id: string, quantity: number) {
+    if (!isMockActive()) {
+      if (quantity <= 0) {
+        await http.delete(`/cart/items/${id}`);
+      } else {
+        await http.patch(`/cart/items/${id}`, { quantity });
+      }
+      notifyCartChange();
+      return this.getCart();
+    }
     await delay(30);
     const cart = loadCart();
     const it = cart.find((c) => c.id === id);
@@ -705,20 +1161,132 @@ export const api = {
     saveCart(cart);
     return cart;
   },
+
   async removeCartItem(id: string) {
+    if (!isMockActive()) {
+      await http.delete(`/cart/items/${id}`);
+      notifyCartChange();
+      return this.getCart();
+    }
     await delay(30);
     const next = loadCart().filter((c) => c.id !== id);
     saveCart(next);
     return next;
   },
-  async clearCart() { await delay(20); saveCart([]); return []; },
+
+  async clearCart() {
+    if (!isMockActive()) {
+      const cart = await this.getCart();
+      for (const it of cart) {
+        await http.delete(`/cart/items/${it.id}`).catch(() => {});
+      }
+      notifyCartChange();
+      return [];
+    }
+    await delay(20);
+    saveCart([]);
+    return [];
+  },
 
   // --- Checkout ---
   async validateCheckout(input: CheckoutInput): Promise<CheckoutPreview> {
+    if (!isMockActive()) {
+      const fulfillment_options: Record<string, 'PICKUP' | 'MERCHANT_DELIVERY'> = {};
+      for (const [sId, f] of Object.entries(input.fulfillment)) {
+        fulfillment_options[sId] = f.method === 'merchant_delivery' ? 'MERCHANT_DELIVERY' : 'PICKUP';
+      }
+      const { data } = await http.post('/checkout/preview', {
+        fulfillment_options,
+        voucher_code: input.voucher_code || undefined,
+      });
+      const d = data.data;
+      const storesRaw = d.stores || d.per_store || [];
+      const perStore: StoreBreakdown[] = storesRaw.map((ps: any) => ({
+        store_id: ps.store_id || ps.store?.id || '',
+        lines: (ps.items || []).map((it: any) => ({
+          id: it.id || it.variant_id,
+          variant_id: it.variant_id || it.product_variant_id,
+          quantity: it.quantity,
+          product_id: it.product_id || it.product?.id || '',
+          product_name: it.product_name || it.product?.name || '',
+          store_id: ps.store_id || ps.store?.id || '',
+          store_name: ps.store_name || ps.store?.name || '',
+          variant_label: it.variant_label || it.variant?.name || 'Default',
+          unit_price: Number(it.price ?? it.unit_price ?? 0),
+          line_total: Number(it.line_total ?? 0),
+          stock_quantity: Number(it.stock_quantity ?? it.variant?.stock_quantity ?? 99),
+          purchasable: true,
+        })),
+        delivery_method: (((ps.fulfillment_option || ps.delivery_method) === 'MERCHANT_DELIVERY') ? 'merchant_delivery' : 'pickup') as FulfillmentMethod,
+        delivery_fee: Number(ps.delivery_fee ?? 0),
+        subtotal: Number(ps.store_subtotal ?? ps.subtotal ?? 0),
+        discount_amount: Number(ps.discount_amount ?? ps.discount ?? 0),
+        grand_total: Number(ps.grand_total ?? ps.total ?? 0),
+      }));
+
+      return {
+        perStore,
+        subtotal: Number(d.subtotal ?? 0),
+        discount_total: Number(d.discount_total ?? 0),
+        delivery_total: Number(d.delivery_fee_total ?? d.delivery_total ?? 0),
+        grand_total: Number(d.grand_total ?? 0),
+        voucher_code: d.voucher?.code,
+      };
+    }
     await delay(50);
     return previewCheckout(input);
   },
+
   async checkout(input: CheckoutInput): Promise<CheckoutResult> {
+    if (!isMockActive()) {
+      const fulfillment_options: Record<string, 'PICKUP' | 'MERCHANT_DELIVERY'> = {};
+      for (const [sId, f] of Object.entries(input.fulfillment)) {
+        fulfillment_options[sId] = f.method === 'merchant_delivery' ? 'MERCHANT_DELIVERY' : 'PICKUP';
+      }
+      const locs = Object.values(input.fulfillment)
+        .map((f) => f.location?.trim())
+        .filter(Boolean);
+      const handoverLocation = locs.join(' · ') || 'Area Kampus UNIDA Gontor';
+
+      const { data } = await http.post('/checkout', {
+        fulfillment_options,
+        handover_location: handoverLocation,
+        buyer_note: input.buyer_note || undefined,
+        voucher_code: input.voucher_code || undefined,
+      });
+
+      const d = data.data;
+      const checkoutId = d.checkout?.id || d.checkout_id;
+      const checkoutCode = d.checkout?.checkout_code || d.checkout_code;
+      const me = currentSession();
+
+      const checkout: Checkout = {
+        id: checkoutId,
+        buyer_id: d.checkout?.buyer_id || me?.id || '',
+        checkout_code: checkoutCode,
+        subtotal: Number(d.checkout?.subtotal ?? d.grand_total ?? 0),
+        discount_total: Number(d.checkout?.discount_total ?? 0),
+        grand_total: Number(d.checkout?.grand_total ?? d.grand_total ?? 0),
+        created_at: d.checkout?.created_at || new Date().toISOString(),
+      };
+      const orders: Order[] = (d.orders || []).map((o: any) => {
+        if (o.id) return mapOrderFromBackend(o);
+        return mapOrderFromBackend({
+          id: o.order_id,
+          checkout_id: checkoutId,
+          store_id: o.store_id,
+          buyer_id: checkout.buyer_id,
+          status: o.status,
+          grand_total: o.grand_total,
+        });
+      });
+      const items: OrderItem[] = (d.orders || []).flatMap((o: any) =>
+        (o.items || []).map(mapOrderItemFromBackend)
+      );
+
+      notifyCartChange();
+      return { checkout, orders, items };
+    }
     await delay(80);
     const me = currentSession();
     if (!me) throw new Error('Wajib login untuk checkout.');
@@ -772,6 +1340,31 @@ export const api = {
     return { checkout, orders, items };
   },
   async getCheckout(id: string) {
+    if (!isMockActive()) {
+      try {
+        const { data } = await http.get(`/checkouts/${id}`);
+        const d = data.data;
+        return {
+          checkout: d.checkout
+            ? ({
+                id: d.checkout.id,
+                buyer_id: d.checkout.buyer_id,
+                checkout_code: d.checkout.checkout_code,
+                subtotal: Number(d.checkout.subtotal),
+                discount_total: Number(d.checkout.discount_total),
+                grand_total: Number(d.checkout.grand_total),
+                created_at: d.checkout.created_at,
+              } as Checkout)
+            : null,
+          orders: (d.orders || []).map(mapOrderFromBackend),
+        };
+      } catch (err: any) {
+        if (err.response?.status === 403) {
+          throw new Error('Akses ditolak: checkout ini bukan milik Anda.');
+        }
+        return { checkout: null, orders: [] };
+      }
+    }
     await delay();
     const me = currentSession();
     if (!me) throw new Error('Wajib login untuk melihat informasi checkout.');
@@ -785,14 +1378,31 @@ export const api = {
     return { checkout: co, orders: allO.filter((o) => o.checkout_id === id) };
   },
 
-  async getOrders() {
+  async getOrders(): Promise<Order[]> {
+    if (!isMockActive()) {
+      const { data } = await http.get('/orders');
+      return (data.data || []).map(mapOrderFromBackend);
+    }
     await delay();
     const me = currentSession();
     if (!me) return [];
     if (me.role === 'admin') return allOrders();
     return allOrders().filter((o) => o.buyer_id === me.id);
   },
-  async getOrder(id: string) {
+  async getOrder(id: string): Promise<{ order: Order | null; items: OrderItem[] }> {
+    if (!isMockActive()) {
+      try {
+        const { data } = await http.get(`/orders/${id}`);
+        const ord = mapOrderFromBackend(data.data);
+        const items = (data.data.items || []).map(mapOrderItemFromBackend);
+        return { order: ord, items };
+      } catch (err: any) {
+        if (err.response?.status === 403) {
+          throw new Error('Akses ditolak: pesanan ini bukan milik Anda.');
+        }
+        return { order: null, items: [] };
+      }
+    }
     await delay();
     const me = currentSession();
     if (!me) throw new Error('Wajib login untuk melihat rincian pesanan.');
@@ -808,7 +1418,11 @@ export const api = {
     const allI = [...seedOrderItems, ...extraOrderItems()];
     return { order: ord, items: allI.filter((i) => i.order_id === id) };
   },
-  async getMerchantOrders() {
+  async getMerchantOrders(): Promise<Order[]> {
+    if (!isMockActive()) {
+      const { data } = await http.get('/merchant/orders');
+      return (data.data || []).map(mapOrderFromBackend);
+    }
     await delay();
     const me = currentSession();
     if (!me) throw new Error('Wajib login.');
@@ -816,11 +1430,40 @@ export const api = {
     return allOrders().filter((o) => mine.includes(o.store_id));
   },
   async getOrderHistory(orderId: string): Promise<OrderStatusHistory[]> {
+    if (!isMockActive()) {
+      const { data } = await http.get(`/orders/${orderId}`);
+      return (data.data.statusHistory || []).map((h: any) => ({
+        id: h.id,
+        order_id: h.orderId ?? orderId,
+        from_status: (h.fromStatus ?? '').toLowerCase(),
+        to_status: (h.toStatus ?? '').toLowerCase(),
+        note: h.note ?? undefined,
+        created_at: h.createdAt ?? new Date().toISOString(),
+      }));
+    }
     await delay(30);
     return [...seedHistory, ...extraHistory()].filter((h) => h.order_id === orderId)
       .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
   },
-  async transitionOrder(orderId: string, action: OrderAction) {
+  async transitionOrder(orderId: string, action: OrderAction): Promise<Order> {
+    if (!isMockActive()) {
+      if (action === 'cancel') {
+        await http.post(`/orders/${orderId}/cancel`);
+      } else if (action === 'confirm-received' || action === 'mark-paid') {
+        await http.post(`/orders/${orderId}/confirm-received`);
+      } else if (action === 'accept') {
+        await http.post(`/merchant/orders/${orderId}/accept`);
+      } else if (action === 'ready-for-pickup') {
+        await http.post(`/merchant/orders/${orderId}/ready`);
+      } else if (action === 'out-for-delivery') {
+        await http.post(`/merchant/orders/${orderId}/deliver`);
+      } else if (action === 'reject') {
+        await http.post(`/merchant/orders/${orderId}/reject`);
+      }
+      const res = await this.getOrder(orderId);
+      if (!res.order) throw new Error('Pesanan tidak ditemukan.');
+      return res.order;
+    }
     await delay(50);
     return applyTransition(orderId, action);
   },
@@ -830,6 +1473,14 @@ export const api = {
   },
   // --- Merchant dummy: toko + produk milik sendiri (simulasi server: ownership) ---
   async getMyStore(): Promise<Store | null> {
+    if (!isMockActive()) {
+      try {
+        const { data } = await http.get('/merchant/store');
+        return data.data ? mapStoreFromBackend(data.data) : null;
+      } catch {
+        return null;
+      }
+    }
     await delay(30);
     const s = myStore();
     return s ? { ...s } : null;
@@ -838,6 +1489,19 @@ export const api = {
     name: string; description?: string; logo_url?: string;
     pickup_location: string; delivery_available: boolean; delivery_fee: number;
   }): Promise<Store> {
+    if (!isMockActive()) {
+      const { data } = await http.post('/merchant/store', {
+        name: input.name,
+        description: input.description || 'Toko merchant SOUQNA.',
+        pickup_location: input.pickup_location,
+        delivery_available: input.delivery_available,
+        delivery_fee: input.delivery_fee,
+        logo_url: input.logo_url || undefined,
+      });
+      const s = mapStoreFromBackend(data.data);
+      attachStore(s.id);
+      return s;
+    }
     await delay(60);
     const me = currentSession();
     if (!me) throw new Error('Wajib login untuk jadi merchant.');
@@ -866,6 +1530,17 @@ export const api = {
     name?: string; description?: string; logo_url?: string;
     pickup_location?: string; delivery_available?: boolean; delivery_fee?: number;
   }): Promise<Store> {
+    if (!isMockActive()) {
+      const { data } = await http.patch('/merchant/store', {
+        name: patch.name,
+        description: patch.description,
+        pickup_location: patch.pickup_location,
+        delivery_available: patch.delivery_available,
+        delivery_fee: patch.delivery_fee,
+        logo_url: patch.logo_url,
+      });
+      return mapStoreFromBackend(data.data);
+    }
     await delay(50);
     if (!currentSession()) throw new Error('Wajib login.');
     const s = myStore();
@@ -895,6 +1570,10 @@ export const api = {
     return { ...s };
   },
   async getMyProducts(): Promise<Product[]> {
+    if (!isMockActive()) {
+      const { data } = await http.get('/merchant/products');
+      return (data.data || []).map(mapProductFromBackend);
+    }
     await delay(40);
     if (!currentSession()) throw new Error('Wajib login.');
     const s = myStore();
@@ -909,6 +1588,20 @@ export const api = {
     status?: Product['status']; image_url?: string;
     variants: { label: string; price: number; stock_quantity: number }[];
   }): Promise<Product> {
+    if (!isMockActive()) {
+      const { data } = await http.post('/merchant/products', {
+        name: input.name,
+        description: input.description || '',
+        category_id: input.category_id,
+        image_url: input.image_url,
+        variants: input.variants.map((v) => ({
+          name: v.label,
+          price: v.price,
+          stock_quantity: v.stock_quantity,
+        })),
+      });
+      return mapProductFromBackend(data.data);
+    }
     await delay(60);
     if (!currentSession()) throw new Error('Wajib login.');
     const s = myStore();
@@ -951,6 +1644,10 @@ export const api = {
     name?: string; category_id?: string; description?: string;
     status?: Product['status']; image_url?: string;
   }): Promise<Product> {
+    if (!isMockActive()) {
+      const { data } = await http.patch(`/merchant/products/${id}`, patch);
+      return mapProductFromBackend(data.data);
+    }
     await delay(50);
     if (!currentSession()) throw new Error('Wajib login.');
     const s = myStore();
@@ -978,6 +1675,10 @@ export const api = {
     return { ...p, variants: p.variants.map((v) => ({ ...v })) };
   },
   async deleteMyProduct(id: string): Promise<void> {
+    if (!isMockActive()) {
+      await http.delete(`/merchant/products/${id}`);
+      return;
+    }
     await delay(50);
     if (!currentSession()) throw new Error('Wajib login.');
     const s = myStore();
@@ -999,6 +1700,14 @@ export const api = {
   async createMyVariant(productId: string, input: {
     label: string; price: number; stock_quantity: number;
   }): Promise<ProductVariant> {
+    if (!isMockActive()) {
+      const { data } = await http.post(`/merchant/products/${productId}/variants`, {
+        name: input.label,
+        price: input.price,
+        stock_quantity: input.stock_quantity,
+      });
+      return mapVariantFromBackend(data.data);
+    }
     await delay(50);
     if (!currentSession()) throw new Error('Wajib login.');
     const s = myStore();
@@ -1025,6 +1734,14 @@ export const api = {
   async updateMyVariant(variantId: string, patch: {
     label?: string; price?: number; stock_quantity?: number; is_active?: boolean;
   }): Promise<ProductVariant> {
+    if (!isMockActive()) {
+      const { data } = await http.patch(`/merchant/variants/${variantId}`, {
+        name: patch.label,
+        price: patch.price,
+        stock_quantity: patch.stock_quantity,
+      });
+      return mapVariantFromBackend(data.data);
+    }
     await delay(50);
     if (!currentSession()) throw new Error('Wajib login.');
     const s = myStore();
@@ -1055,6 +1772,15 @@ export const api = {
   },
   // --- Wishlist per user (unique), wajib login ---
   async getWishlist(): Promise<WishlistItem[]> {
+    if (!isMockActive()) {
+      const { data } = await http.get('/wishlist');
+      return (data.data || []).map((w: any) => ({
+        id: w.id,
+        user_id: w.userId,
+        product_id: w.productId,
+        created_at: w.createdAt,
+      }));
+    }
     await delay(30);
     const me = currentSession();
     if (!me) throw new Error('Wajib login untuk membuka wishlist.');
@@ -1062,12 +1788,20 @@ export const api = {
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
   },
   async isWishlisted(productId: string): Promise<boolean> {
+    if (!isMockActive()) {
+      const list = await this.getWishlist();
+      return list.some((w) => w.product_id === productId);
+    }
     await delay(20);
     const me = currentSession();
     if (!me) return false;
     return allWishlist().some((w) => w.user_id === me.id && w.product_id === productId);
   },
   async addToWishlist(productId: string): Promise<WishlistItem[]> {
+    if (!isMockActive()) {
+      await http.post(`/wishlist/${productId}`);
+      return this.getWishlist();
+    }
     await delay(40);
     const me = currentSession();
     if (!me) throw new Error('Wajib login untuk menyimpan wishlist.');
@@ -1086,6 +1820,10 @@ export const api = {
     return allWishlist().filter((w) => w.user_id === me.id);
   },
   async removeFromWishlist(productId: string): Promise<WishlistItem[]> {
+    if (!isMockActive()) {
+      await http.delete(`/wishlist/${productId}`);
+      return this.getWishlist();
+    }
     await delay(40);
     const me = currentSession();
     if (!me) throw new Error('Wajib login.');
@@ -1108,6 +1846,15 @@ export const api = {
 
   // --- Chat teks per toko (wajib login; purge >7 hari disimulasikan) ---
   async getConversations(): Promise<Conversation[]> {
+    if (!isMockActive()) {
+      const { data } = await http.get('/conversations');
+      return (data.data || []).map((c: any) => ({
+        id: c.id,
+        buyer_id: c.buyerId,
+        store_id: c.storeId,
+        created_at: c.createdAt,
+      }));
+    }
     await delay(30);
     const me = currentSession();
     if (!me) throw new Error('Wajib login untuk membuka chat.');
@@ -1116,6 +1863,15 @@ export const api = {
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
   },
   async getOrCreateConversation(storeId: string): Promise<Conversation> {
+    if (!isMockActive()) {
+      const { data } = await http.post('/conversations', { store_id: storeId });
+      return {
+        id: data.data.id,
+        buyer_id: data.data.buyerId,
+        store_id: data.data.storeId,
+        created_at: data.data.createdAt,
+      };
+    }
     await delay(40);
     const me = currentSession();
     if (!me) throw new Error('Wajib login untuk chat.');
@@ -1132,6 +1888,17 @@ export const api = {
     return c;
   },
   async getMessages(convId: string): Promise<{ messages: Message[]; hidden: number }> {
+    if (!isMockActive()) {
+      const { data } = await http.get(`/conversations/${convId}/messages`);
+      const msgs: Message[] = (data.data || []).map((m: any) => ({
+        id: m.id,
+        conversation_id: m.conversationId,
+        sender_id: m.senderId,
+        body: m.body,
+        created_at: m.createdAt,
+      }));
+      return { messages: msgs, hidden: 0 };
+    }
     await delay(30);
     const me = currentSession();
     if (!me) throw new Error('Wajib login.');
@@ -1147,6 +1914,16 @@ export const api = {
     return { messages: visible, hidden: all.length - visible.length };
   },
   async sendMessage(convId: string, body: string): Promise<Message> {
+    if (!isMockActive()) {
+      const { data } = await http.post(`/conversations/${convId}/messages`, { body });
+      return {
+        id: data.data.id,
+        conversation_id: data.data.conversationId,
+        sender_id: data.data.senderId,
+        body: data.data.body,
+        created_at: data.data.createdAt,
+      };
+    }
     await delay(40);
     const me = currentSession();
     if (!me) throw new Error('Wajib login.');
@@ -1190,17 +1967,21 @@ export const api = {
     const unreadMap: Record<string, number> = {};
     let totalUnread = 0;
 
-    const allStoresList = allStores();
-    const allMsgsList = allMessages();
+    const allStoresList = await this.getStores();
+    for (const s of allStoresList) {
+      storesMap[s.id] = s;
+    }
+
     const cutoff = Date.now() - 7 * 86400000;
 
     for (const c of convs) {
-      const st = allStoresList.find((s) => s.id === c.store_id);
-      if (st) storesMap[c.store_id] = st;
+      if (!storesMap[c.store_id]) {
+        const s = await this.getStore(c.store_id);
+        if (s) storesMap[c.store_id] = s;
+      }
 
-      const msgs = allMsgsList
-        .filter((m) => m.conversation_id === c.id && new Date(m.created_at).getTime() >= cutoff)
-        .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+      const msgRes = await this.getMessages(c.id);
+      const msgs = msgRes.messages.filter((m) => new Date(m.created_at).getTime() >= cutoff);
 
       if (msgs.length > 0) {
         lastMsgMap[c.id] = msgs[msgs.length - 1];
@@ -1228,6 +2009,18 @@ export const api = {
 
   // --- Ulasan: hanya order-item completed milik sendiri, 1 per item ---
   async getReviews(productId: string) {
+    if (!isMockActive()) {
+      const { data } = await http.get(`/products/${productId}/reviews`);
+      return (data.data || []).map((r: any) => ({
+        id: r.id,
+        order_item_id: r.orderItemId,
+        product_id: r.productId,
+        buyer_id: r.buyerId,
+        rating: r.rating,
+        review_text: r.reviewText ?? undefined,
+        created_at: r.createdAt,
+      }));
+    }
     await delay();
     return allReviews().filter((r) => r.product_id === productId)
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
@@ -1237,6 +2030,21 @@ export const api = {
     return allReviews().find((r) => r.order_item_id === orderItemId) ?? null;
   },
   async createReview(orderItemId: string, rating: number, reviewText?: string): Promise<Review> {
+    if (!isMockActive()) {
+      const { data } = await http.post(`/order-items/${orderItemId}/review`, {
+        rating,
+        review_text: reviewText || undefined,
+      });
+      return {
+        id: data.data.id,
+        order_item_id: data.data.orderItemId,
+        product_id: data.data.productId,
+        buyer_id: data.data.buyerId,
+        rating: data.data.rating,
+        review_text: data.data.reviewText ?? undefined,
+        created_at: data.data.createdAt,
+      };
+    }
     await delay(50);
     const me = currentSession();
     if (!me) throw new Error('Wajib login untuk memberi ulasan.');
@@ -1260,17 +2068,71 @@ export const api = {
     saveReviews();
     return r;
   },
-  async getVouchers() { await delay(); return allVouchers(); },
+  async getVouchers() {
+    if (!isMockActive()) {
+      try {
+        const { data } = await http.get('/admin/vouchers');
+        return (data.data || []).map((v: any) => ({
+          id: v.id,
+          code: v.code,
+          description: v.description || '',
+          discount_type: (v.discountType?.toLowerCase() === 'percentage' ? 'percentage' : 'fixed_amount') as any,
+          discount_value: Number(v.discountValue),
+          minimum_subtotal: Number(v.minimumSubtotal),
+          maximum_discount: v.maximumDiscount ? Number(v.maximumDiscount) : undefined,
+          starts_at: v.startsAt,
+          ends_at: v.endsAt,
+          is_active: v.isActive,
+        }));
+      } catch {
+        return allVouchers();
+      }
+    }
+    await delay();
+    return allVouchers();
+  },
   async validateVoucher(code: string, subtotal: number) {
     await delay(40);
     const r = voucherAmount(code, subtotal);
     if (!r.ok) return { ok: false as const, reason: (r as { reason: string }).reason };
     return { ok: true as const, amount: (r as { amount: number }).amount };
   },
-  async getUsers() { await delay(); return allUsers(); },
+  async getUsers() {
+    if (!isMockActive()) {
+      const { data } = await http.get('/admin/users');
+      return (data.data || []).map(mapUserFromBackend);
+    }
+    await delay();
+    return allUsers();
+  },
 
-  // --- Admin (mock-first; semua aksi juga dicatat di audit log) ---
-  async getAdminStats() {
+  // --- Admin ---
+  async getAdminStats(): Promise<AdminStats> {
+    if (!isMockActive()) {
+      const { data } = await http.get('/admin/dashboard');
+      const d = data.data;
+      const ordersRes = await http.get('/admin/orders').catch(() => ({ data: { data: [] } }));
+      const ordersList = ordersRes.data.data || [];
+      const byStatus: Record<string, number> = {};
+      for (const o of ordersList) {
+        const st = (o.status || '').toLowerCase();
+        byStatus[st] = (byStatus[st] ?? 0) + 1;
+      }
+
+      return {
+        users: Number(d.active_users ?? 0),
+        stores: Number(d.active_stores ?? 0),
+        activeStores: Number(d.active_stores ?? 0),
+        products: Number(d.total_products ?? 0),
+        publishedProducts: Number(d.total_products ?? 0),
+        orders: Number(d.total_orders ?? ordersList.length),
+        ordersByStatus: byStatus,
+        revenue: Number(d.total_revenue_cod ?? 0),
+        activeVouchers: 2,
+        reviews: 0,
+        conversations: 0,
+      };
+    }
     requireAdmin();
     await delay(40);
     const orders = allOrders();
@@ -1293,6 +2155,10 @@ export const api = {
     };
   },
   async getAdminUsers() {
+    if (!isMockActive()) {
+      const { data } = await http.get('/admin/users');
+      return (data.data || []).map(mapUserFromBackend);
+    }
     requireAdmin();
     await delay(30);
     return allUsers();
@@ -1306,6 +2172,10 @@ export const api = {
     return { ok: true as const, message: `Tautan pemulihan berhasil dikirimkan ke ${u.email}.` };
   },
   async deleteAdminUser(userId: string) {
+    if (!isMockActive()) {
+      const { data } = await http.delete(`/admin/users/${userId}`);
+      return { ok: true as const, message: data.message || 'Pengguna berhasil dihapus.' };
+    }
     requireAdmin();
     await delay(60);
     const u = allUsers().find((x) => x.id === userId);
@@ -1336,6 +2206,25 @@ export const api = {
     return { ok: true as const, message: `Akun ${u.email} berhasil dinonaktifkan dan dianonimisasi.` };
   },
   async getAdminStores(q?: string): Promise<AdminStoreItem[]> {
+    if (!isMockActive()) {
+      const { data } = await http.get('/admin/stores', { params: { q } });
+      return (data.data || []).map((s: any) => ({
+        id: s.id,
+        name: s.name,
+        slug: s.slug,
+        owner_id: s.owner_id ?? s.ownerId ?? '',
+        owner_name: s.owner?.profile?.fullName || s.owner?.email || 'Civitas UNIDA',
+        owner_email: s.owner?.email || '',
+        pickup_location: s.pickupLocation || s.pickup_location || '',
+        delivery_available: Boolean(s.deliveryAvailable ?? s.delivery_available),
+        delivery_fee: Number(s.deliveryFee ?? s.delivery_fee ?? 0),
+        status: (s.status?.toLowerCase() ?? 'active') as 'active' | 'inactive' | 'suspended',
+        created_at: s.createdAt || s.created_at || new Date().toISOString(),
+        products_count: s._count?.products ?? 0,
+        orders_count: s._count?.orders ?? 0,
+        description: s.description || '',
+      }));
+    }
     requireAdmin();
     await delay(30);
     const users = allUsers();
@@ -1368,6 +2257,17 @@ export const api = {
       .sort((a, b) => a.name.localeCompare(b.name));
   },
   async setStoreStatusAdmin(storeId: string, status: 'active' | 'inactive' | 'suspended') {
+    if (!isMockActive()) {
+      const statusMap: Record<string, string> = {
+        active: 'ACTIVE',
+        inactive: 'INACTIVE',
+        suspended: 'SUSPENDED',
+      };
+      const { data } = await http.patch(`/admin/stores/${storeId}/status`, {
+        status: statusMap[status] || 'ACTIVE',
+      });
+      return mapStoreFromBackend(data.data);
+    }
     requireAdmin();
     await delay(50);
     const s = allStores().find((x) => x.id === storeId);
@@ -1378,11 +2278,19 @@ export const api = {
     return { ...s };
   },
   async getAdminCategories() {
+    if (!isMockActive()) {
+      const { data } = await http.get('/admin/categories');
+      return (data.data || []).map(mapCategoryFromBackend);
+    }
     requireAdmin();
     await delay(30);
     return allCategories();
   },
   async createCategory(input: { name: string; description?: string }) {
+    if (!isMockActive()) {
+      const { data } = await http.post('/admin/categories', input);
+      return mapCategoryFromBackend(data.data);
+    }
     requireAdmin();
     await delay(50);
     const name = input.name.trim();
@@ -1402,6 +2310,10 @@ export const api = {
     return c;
   },
   async updateCategory(id: string, patch: { name?: string; description?: string; is_active?: boolean }) {
+    if (!isMockActive()) {
+      const { data } = await http.patch(`/admin/categories/${id}`, patch);
+      return mapCategoryFromBackend(data.data);
+    }
     requireAdmin();
     await delay(50);
     const c = allCategories().find((x) => x.id === id);
@@ -1417,6 +2329,10 @@ export const api = {
     return { ...c };
   },
   async deleteCategory(id: string) {
+    if (!isMockActive()) {
+      await http.delete(`/admin/categories/${id}`);
+      return;
+    }
     requireAdmin();
     await delay(50);
     const c = allCategories().find((x) => x.id === id);
@@ -1427,6 +2343,10 @@ export const api = {
     logAdmin('delete_category', 'category', id, { name: c.name });
   },
   async getAdminProducts(q?: string) {
+    if (!isMockActive()) {
+      const { data } = await http.get('/admin/products', { params: { q } });
+      return (data.data || []).map(mapProductFromBackend);
+    }
     requireAdmin();
     await delay(40);
     const query = (q ?? '').toLowerCase();
@@ -1435,6 +2355,17 @@ export const api = {
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
   },
   async setProductStatusAdmin(productId: string, status: 'published' | 'hidden' | 'suspended') {
+    if (!isMockActive()) {
+      const statusMap: Record<string, string> = {
+        published: 'PUBLISHED',
+        hidden: 'HIDDEN',
+        suspended: 'SUSPENDED',
+      };
+      const { data } = await http.patch(`/admin/products/${productId}/status`, {
+        status: statusMap[status] || 'PUBLISHED',
+      });
+      return mapProductFromBackend(data.data);
+    }
     requireAdmin();
     await delay(50);
     const p = allProducts().find((x) => x.id === productId);
@@ -1445,11 +2376,30 @@ export const api = {
     return { ...p };
   },
   async getAdminOrders() {
+    if (!isMockActive()) {
+      const { data } = await http.get('/admin/orders');
+      return (data.data || []).map(mapOrderFromBackend);
+    }
     requireAdmin();
     await delay(40);
     return allOrders();
   },
   async getAdminVouchers() {
+    if (!isMockActive()) {
+      const { data } = await http.get('/admin/vouchers');
+      return (data.data || []).map((v: any) => ({
+        id: v.id,
+        code: v.code,
+        description: v.description || '',
+        discount_type: (v.discountType?.toLowerCase() === 'percentage' ? 'percentage' : 'fixed_amount') as any,
+        discount_value: Number(v.discountValue),
+        minimum_subtotal: Number(v.minimumSubtotal),
+        maximum_discount: v.maximumDiscount ? Number(v.maximumDiscount) : undefined,
+        starts_at: v.startsAt,
+        ends_at: v.endsAt,
+        is_active: v.isActive,
+      }));
+    }
     requireAdmin();
     await delay(30);
     return allVouchers().sort((a, b) => a.code.localeCompare(b.code));
@@ -1459,6 +2409,19 @@ export const api = {
     discount_value: number; minimum_subtotal: number; maximum_discount?: number;
     starts_at: string; ends_at: string; is_active?: boolean;
   }) {
+    if (!isMockActive()) {
+      const { data } = await http.post('/admin/vouchers', {
+        code: input.code,
+        description: input.description,
+        discount_type: input.discount_type === 'percentage' ? 'PERCENTAGE' : 'FIXED_AMOUNT',
+        discount_value: input.discount_value,
+        minimum_subtotal: input.minimum_subtotal,
+        maximum_discount: input.maximum_discount,
+        starts_at: input.starts_at,
+        ends_at: input.ends_at,
+      });
+      return data.data;
+    }
     requireAdmin();
     await delay(50);
     const code = input.code.trim().toUpperCase();
@@ -1492,6 +2455,10 @@ export const api = {
     description?: string; discount_value?: number; minimum_subtotal?: number;
     maximum_discount?: number; starts_at?: string; ends_at?: string; is_active?: boolean;
   }) {
+    if (!isMockActive()) {
+      const { data } = await http.patch(`/admin/vouchers/${id}`, patch);
+      return data.data;
+    }
     requireAdmin();
     await delay(50);
     const v = allVouchers().find((x) => x.id === id);
@@ -1526,6 +2493,18 @@ export const api = {
     return { ...v };
   },
   async getAuditLogs(): Promise<AdminAuditLog[]> {
+    if (!isMockActive()) {
+      const { data } = await http.get('/admin/audit-logs');
+      return (data.data || []).map((l: any) => ({
+        id: l.id,
+        admin_user_id: l.adminUserId,
+        action: l.action,
+        target_type: l.targetType,
+        target_id: l.targetId,
+        metadata: l.metadata ?? undefined,
+        created_at: l.createdAt,
+      }));
+    }
     requireAdmin();
     await delay(30);
     return extraAuditLogs();

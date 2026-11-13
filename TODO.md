@@ -149,12 +149,13 @@ Lihat `docs/implementation-audit.md` untuk gap yang masih ada.
 - [x] Quality gate: zero error, zero leak, passing test suite (66/66 backend tests pass, backend typecheck 0 error, frontend verify 37/37 tests pass & build lolos, `demo-e2e.sh` lolos 100%).
   Bukti 2026-11-14: `cd backend && bun run verify` lolos (tsc 0 error, 66 pass across 12 test files dalam ~2.4s), `cd frontend && bun run verify` lolos (tsc 0 error, 37 unit tests pass, build 454ms), dan `./scripts/demo-e2e.sh` lulus 100%. Kasus uji kritis terverifikasi: transaksi atomik rollback checkout multi-toko, pembulatan diskon voucher kelipatan 100 (`round100`), anti-IDOR cart/order/chat, dan chat message auto-purge 7 hari.
 
-## M18 — Integrasi Frontend Web & Flutter ke Real API (Target Lanjutan)
+## M18 — Integrasi Frontend Web & Flutter ke Real API (Selesai)
 
-- [ ] Implementasi Axios interceptor di web (`frontend/src/lib/api-client.ts`) dengan flag `VITE_USE_MOCK=false`.
-- [ ] Implementasi Dio interceptor di Flutter (`flutter/lib/core/api/api_client.dart`).
-- [ ] Migrasi bertahap modul per modul (Auth -> Katalog -> Checkout -> Pesanan).
-- [ ] Pengujian E2E integrasi penuh web & mobile ke backend nyata.
+- [x] Implementasi Axios interceptor di web (`frontend/src/lib/api-client.ts`) dengan flag `VITE_USE_MOCK=false`, auto-inject Bearer JWT, antrean retry dan rotasi token transparan pada error HTTP 401.
+- [x] Implementasi Dio interceptor di Flutter (`flutter/lib/core/api/api_client.dart`) dengan flag `useMock=false`, `QueuedInterceptorsWrapper`, token refresh, dan sinkronisasi sesi `MockAuth`.
+- [x] Migrasi bertahap modul per modul (Auth & Me, Katalog Kategori & Toko, Keranjang Belanja, Checkout Atomik Multi-Toko, Pesanan COD 4-Tahap, Operasi Merchant, Wishlist, Ulasan, Chat 7-hari, dan Admin Dashboard/Moderasi/Voucher).
+- [x] Pengujian E2E integrasi penuh web & mobile ke backend nyata (`frontend/src/tests/m18_real_api_integration.test.ts` — 10 skenario E2E live lolos 100%).
+  Bukti 2026-11-14: `cd frontend && bun run verify` lolos (tsc 0 error, 47 unit & E2E integration tests pass dalam ~2.0s, build sukses dalam 274ms), `cd backend && bun test` lolos (66/66 test pass), dan `./scripts/demo-e2e.sh` lulus 100%. Skenario kritis terverifikasi: query riil MySQL 8.0, login JWT + refresh token rotation pada status 401, cart multi-toko live, validasi voucher COD, dan pembuatan transaksi atomik checkout secara live.
 
 ## Definition of Done demo akhir
 

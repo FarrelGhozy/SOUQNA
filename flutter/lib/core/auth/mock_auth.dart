@@ -14,6 +14,34 @@ class MockAuth {
   static const _extraKey = 'souqna:extra-users';
   static const _ovKey = 'souqna:profile-overrides';
   static const _modeKey = 'souqna:seller-mode';
+  static const _accessTokenKey = 'souqna:access_token';
+  static const _refreshTokenKey = 'souqna:refresh_token';
+
+  String? _accessToken;
+  String? _refreshToken;
+
+  String? get accessToken => _accessToken;
+  String? get refreshToken => _refreshToken;
+
+  Future<void> saveTokens(String accessToken, [String? refreshToken]) async {
+    _accessToken = accessToken;
+    if (refreshToken != null) _refreshToken = refreshToken;
+    try {
+      final sp = await SharedPreferences.getInstance();
+      await sp.setString(_accessTokenKey, accessToken);
+      if (refreshToken != null) await sp.setString(_refreshTokenKey, refreshToken);
+    } catch (_) {}
+  }
+
+  Future<void> clearTokens() async {
+    _accessToken = null;
+    _refreshToken = null;
+    try {
+      final sp = await SharedPreferences.getInstance();
+      await sp.remove(_accessTokenKey);
+      await sp.remove(_refreshTokenKey);
+    } catch (_) {}
+  }
 
   bool _loaded = false;
 
@@ -22,6 +50,8 @@ class MockAuth {
     _loaded = true;
     try {
       final sp = await SharedPreferences.getInstance();
+      _accessToken = sp.getString(_accessTokenKey);
+      _refreshToken = sp.getString(_refreshTokenKey);
       final raw = sp.getString(_key);
       if (raw != null) {
         final id = _idOf(raw);
@@ -194,6 +224,7 @@ class MockAuth {
   Future<void> logout() async {
     session.value = null;
     sellerMode.value = false;
+    await clearTokens();
     await _persist();
   }
 
