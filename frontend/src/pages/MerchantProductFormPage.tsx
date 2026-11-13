@@ -281,6 +281,23 @@ export function MerchantProductFormPage() {
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '2fr 1.5fr 1fr 36px',
+                  gap: 8,
+                  padding: '0 8px',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  color: 'var(--unida-navy)',
+                }}
+              >
+                <div>Nama Varian *</div>
+                <div>Harga Satuan (Rp) *</div>
+                <div>Stok (Pcs) *</div>
+                <div></div>
+              </div>
+
               {vars.map((v, idx) => (
                 <div
                   key={idx}

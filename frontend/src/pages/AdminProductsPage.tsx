@@ -11,6 +11,7 @@ import { useToast } from '../components/ui/ToastContext.js';
 
 export function AdminProductsPage() {
   const [prods, setProds] = useState<Product[]>([]);
+  const [stores, setStores] = useState<Record<string, string>>({});
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
@@ -20,7 +21,14 @@ export function AdminProductsPage() {
   const load = async (query: string) => {
     try {
       setLoading(true);
-      setProds(await api.getAdminProducts(query || undefined));
+      const [ps, sts] = await Promise.all([
+        api.getAdminProducts(query || undefined),
+        api.getStores(),
+      ]);
+      setProds(ps);
+      const map: Record<string, string> = {};
+      for (const s of sts) map[s.id] = s.name;
+      setStores(map);
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Gagal memuat produk.');
     } finally {
@@ -153,7 +161,10 @@ export function AdminProductsPage() {
                       </div>
                     </td>
                     <td>
-                      <span style={{ fontSize: '13px', color: 'var(--muted)' }}>{p.store_id}</span>
+                      <strong style={{ color: 'var(--unida-navy)', display: 'block', fontSize: '13px' }}>
+                        {stores[p.store_id] || p.store_id}
+                      </strong>
+                      <span style={{ fontSize: '11px', color: 'var(--muted)' }}>{p.store_id}</span>
                     </td>
                     <td>
                       <strong style={{ color: 'var(--unida-navy)' }}>

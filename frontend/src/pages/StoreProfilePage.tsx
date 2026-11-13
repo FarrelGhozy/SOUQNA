@@ -92,7 +92,7 @@ export function StoreProfilePage() {
           Anda belum mendaftarkan toko merchant Anda di SOUQNA.
         </p>
         <Link to="/become-merchant">
-          <Button variant="primary">Buka Toko Sekarang →</Button>
+          <Button variant="primary">Buka Toko Sekarang</Button>
         </Link>
       </div>
     );

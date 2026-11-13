@@ -137,7 +137,7 @@ export function MerchantOrdersPage() {
 
                 <Link to={`/merchant/orders/${o.id}`}>
                   <Button variant="primary" size="sm">
-                    Proses & Perbarui Status →
+                    Proses & Perbarui Status
                   </Button>
                 </Link>
               </div>

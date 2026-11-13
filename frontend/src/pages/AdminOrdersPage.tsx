@@ -10,6 +10,7 @@ import { Alert } from '../components/ui/Alert.js';
 
 export function AdminOrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
+  const [stores, setStores] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
   const [q, setQ] = useState('');
@@ -18,7 +19,11 @@ export function AdminOrdersPage() {
     (async () => {
       try {
         setLoading(true);
-        setOrders(await api.getAdminOrders());
+        const [ords, sts] = await Promise.all([api.getAdminOrders(), api.getStores()]);
+        setOrders(ords);
+        const map: Record<string, string> = {};
+        for (const s of sts) map[s.id] = s.name;
+        setStores(map);
       } catch (e) {
         setErr(e instanceof Error ? e.message : 'Gagal memuat orders admin.');
       } finally {
@@ -90,7 +95,10 @@ export function AdminOrdersPage() {
                     <strong style={{ color: 'var(--unida-navy)' }}>{o.id}</strong>
                   </td>
                   <td>
-                    <code style={{ fontSize: '12px' }}>{o.store_id}</code>
+                    <strong style={{ color: 'var(--unida-navy)', display: 'block', fontSize: '13px' }}>
+                      {stores[o.store_id] || o.store_id}
+                    </strong>
+                    <span style={{ fontSize: '11px', color: 'var(--muted)' }}>{o.store_id}</span>
                   </td>
                   <td style={{ fontSize: '12px', color: 'var(--muted)' }}>
                     {formatDateWIB(o.created_at)} WIB

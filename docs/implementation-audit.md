@@ -132,3 +132,32 @@ Hasil yang diharapkan untuk fase M9:
 - `git diff` hanya menyentuh dokumentasi dan metadata.
 - Tidak ada referensi file mock hantu.
 - Setiap temuan punya issue atau catatan backlog.
+
+---
+
+## 5. Audit Playwright & Perbaikan Responsivitas (2026-11-08)
+
+Audit menyeluruh visual & fungsional menggunakan Playwright di seluruh rute (Desktop 1280×800 dan Mobile 390×844) dengan total 62 tangkapan layar.
+
+### Ringkasan Temuan & Perbaikan
+
+1. **Standarisasi Ikon Lucide**:
+   - Pemasangan `lucide-react` menggantikan seluruh implementasi SVG manual di `frontend/src/components/ui/Icons.tsx`.
+   - Menghilangkan duplikasi ikon dan mencegah penggunaan ikon/template AI.
+2. **Data Flow & Mock Correctness**:
+   - Menambahkan snapshot `OrderItem` untuk `ord-01` dan `ord-02` di `frontend/src/mocks/extras.mock.ts`, menyelesaikan bug pesan `"(Snapshot item tidak tersedia)"`.
+   - Menghubungkan `default_location` dari profil pengguna ke form checkout saat metode `merchant_delivery` dipilih.
+   - Menyelaraskan status visual voucher `KADALUARSA` menjadi badge merah `"Kedaluwarsa"` pada admin panel.
+   - Menambahkan field `image_url` pada `CartDetailed` dan memperjelas label ringkasan keranjang: `Total Harga ({lines.length} barang, {totalQty} pcs)`.
+3. **Responsivitas & Navigasi Mobile (<768px)**:
+   - Menyediakan `AdminMobileNav` (horizontal pill bar) dan navigasi bawah admin khusus pada `MobileBottomNav` di area `/admin/*`.
+   - Membungkus tabel admin dengan `.table-responsive` (`min-width: 620px`) agar kolom aksi tidak terpotong.
+   - Mengubah layout `/chat` di mobile menjadi master-detail (daftar kontak full-width ↔ thread obrolan full-width dengan tombol `ArrowLeft`).
+   - Menyembunyikan `FloatingChatButton` pada checkout, detail produk/toko, obrolan, dan admin panel untuk mencegah tumpang tindih elemen.
+   - Menyederhanakan formulir pencarian mobile dengan toggle `"Filter & Urutan"`.
+4. **Verifikasi Kualitas**:
+   - `bun run build`: Lolos.
+   - `bunx tsc --noEmit`: 0 error.
+   - `bun test`: 22/22 tes lolos.
+   - `./scripts/demo-e2e.sh`: Lolos 100%.
+   - Playwright automated audit: 0 console errors, seluruh alur interaksi terverifikasi.

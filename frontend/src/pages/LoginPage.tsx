@@ -152,7 +152,7 @@ export function LoginPage() {
 
       <div style={{ textAlign: 'center', marginTop: 'var(--space-2)' }}>
         <Link to="/" style={{ fontSize: '13px', color: 'var(--muted)' }}>
-          ← Kembali ke beranda tanpa masuk
+          Kembali ke beranda tanpa masuk
         </Link>
       </div>
     </div>

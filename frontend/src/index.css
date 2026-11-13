@@ -430,9 +430,13 @@ img {
 .table-responsive {
   width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background: var(--surface);
+}
+.table-responsive .table {
+  min-width: 620px;
 }
 .table {
   width: 100%;
@@ -480,6 +484,10 @@ img {
 }
 
 /* Responsive Nav & Sidebar */
+.mobile-admin-bar {
+  display: none;
+}
+
 @media (max-width: 768px) {
   .desktop-nav {
     display: none !important;
@@ -487,12 +495,41 @@ img {
   .desktop-sidebar {
     display: none !important;
   }
+  .mobile-admin-bar {
+    display: flex !important;
+  }
   .user-name-text {
+    display: none !important;
+  }
+
+  /* Chat Master-Detail Responsive on Mobile */
+  .chat-layout {
+    display: block !important;
+  }
+  .chat-layout .chat-sidebar {
+    display: block;
+    width: 100%;
+  }
+  .chat-layout .chat-window {
+    display: block;
+    width: 100%;
+  }
+  .chat-layout.has-active-mobile .chat-sidebar {
+    display: none !important;
+  }
+  .chat-layout:not(.has-active-mobile) .chat-window {
     display: none !important;
   }
 }
 @media (min-width: 769px) {
   .mobile-bottom-nav {
+    display: none !important;
+  }
+  .chat-layout {
+    display: grid !important;
+    grid-template-columns: minmax(240px, 300px) 1fr;
+  }
+  .chat-mobile-back-btn {
     display: none !important;
   }
 }

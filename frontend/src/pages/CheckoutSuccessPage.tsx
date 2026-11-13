@@ -150,7 +150,7 @@ export function CheckoutSuccessPage() {
                 </div>
                 <Link to={`/orders/${o.id}`}>
                   <Button variant="secondary" size="sm">
-                    Detail Pesanan →
+                    Detail Pesanan
                   </Button>
                 </Link>
               </div>

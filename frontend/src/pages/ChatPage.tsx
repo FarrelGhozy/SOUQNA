@@ -8,13 +8,14 @@ import { Alert } from '../components/ui/Alert.js';
 import { EmptyState } from '../components/ui/EmptyState.js';
 import { Skeleton } from '../components/ui/Skeleton.js';
 import { useToast } from '../components/ui/ToastContext.js';
-import { ChatIcon } from '../components/ui/Icons.js';
+import { ChatIcon, ArrowLeftIcon, SendIcon } from '../components/ui/Icons.js';
 
 export function ChatPage() {
   const [params, setParams] = useSearchParams();
   const [threads, setThreads] = useState<Conversation[]>([]);
   const [stores, setStores] = useState<Record<string, Store>>({});
   const [active, setActive] = useState<string | null>(params.get('thread'));
+  const [mobileShowThread, setMobileShowThread] = useState<boolean>(Boolean(params.get('thread')));
   const [msgs, setMsgs] = useState<Message[]>([]);
   const [hidden, setHidden] = useState(0);
   const [draft, setDraft] = useState('');
@@ -68,6 +69,7 @@ export function ChatPage() {
 
   const pick = async (id: string) => {
     setActive(id);
+    setMobileShowThread(true);
     setParams({ thread: id });
     await loadMsgs(id);
   };
@@ -120,16 +122,15 @@ export function ChatPage() {
         />
       ) : (
         <div
-          className="card"
+          className={`card chat-layout ${mobileShowThread ? 'has-active-mobile' : ''}`}
           style={{
-            display: 'grid',
-            gridTemplateColumns: 'minmax(220px, 280px) 1fr',
             minHeight: 520,
             overflow: 'hidden',
           }}
         >
           {/* Threads Sidebar */}
           <div
+            className="chat-sidebar"
             style={{
               borderRight: '1px solid var(--border)',
               background: 'var(--surface-muted)',
@@ -207,7 +208,7 @@ export function ChatPage() {
           </div>
 
           {/* Active Chat Conversation Panel */}
-          <div style={{ display: 'flex', flexDirection: 'column', height: '100%', background: 'var(--surface)' }}>
+          <div className="chat-window" style={{ display: 'flex', flexDirection: 'column', height: '100%', background: 'var(--surface)' }}>
             {/* Thread Header */}
             <div
               style={{
@@ -219,7 +220,17 @@ export function ChatPage() {
                 background: 'var(--surface)',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => setMobileShowThread(false)}
+                  className="btn btn-sm btn-ghost chat-mobile-back-btn"
+                  style={{ padding: '6px 8px', color: 'var(--unida-navy)' }}
+                  aria-label="Kembali ke daftar kontak"
+                  title="Kembali ke daftar kontak"
+                >
+                  <ArrowLeftIcon size={18} />
+                </button>
                 <span style={{ color: 'var(--unida-blue)', display: 'inline-flex' }}>
                   <ChatIcon size={20} />
                 </span>
@@ -238,7 +249,7 @@ export function ChatPage() {
               {activeStore && (
                 <Link to={`/stores/${activeStore.id}`}>
                   <Button variant="ghost" size="sm">
-                    Kunjungi Toko →
+                    Kunjungi Toko
                   </Button>
                 </Link>
               )}

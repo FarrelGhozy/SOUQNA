@@ -6,7 +6,8 @@ import { ProductCard } from '../components/ProductCard.js';
 import { ProductCardSkeleton } from '../components/ui/Skeleton.js';
 import { Alert } from '../components/ui/Alert.js';
 import { Button } from '../components/ui/Button.js';
-import { ShieldIcon, TruckIcon, StoreIcon } from '../components/ui/Icons.js';
+import { ShieldIcon, TruckIcon, StoreIcon, SearchIcon } from '../components/ui/Icons.js';
+import { HeroBannerCarousel } from '../components/ui/HeroBannerCarousel.js';
 
 export function HomePage() {
   const [cats, setCats] = useState<Category[]>([]);
@@ -53,59 +54,102 @@ export function HomePage() {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' }}>
-      {/* Hero Banner UNIDA Gontor */}
-      <section
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+      {/* Dynamic Hero Banner Carousel */}
+      <HeroBannerCarousel />
+
+      {/* Floating Quick Search Bar & Shortcut */}
+      <div
+        className="card"
         style={{
-          background: 'linear-gradient(135deg, var(--unida-navy) 0%, var(--unida-blue) 100%)',
+          padding: 'var(--space-3) var(--space-4)',
+          background: 'var(--surface)',
           borderRadius: 'var(--radius-lg)',
-          padding: 'var(--space-8) var(--space-6)',
-          color: 'var(--surface)',
-          position: 'relative',
-          overflow: 'hidden',
-          boxShadow: 'var(--shadow-md)',
+          boxShadow: 'var(--shadow-sm)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 12,
+          flexWrap: 'wrap',
         }}
       >
-        <div style={{ maxWidth: 640, position: 'relative', zIndex: 1 }}>
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              background: 'rgba(212, 175, 55, 0.2)',
-              border: '1px solid var(--unida-gold)',
-              padding: '4px 12px',
-              borderRadius: 'var(--radius-full)',
-              fontSize: '12px',
-              fontWeight: 700,
-              color: 'var(--unida-gold)',
-              marginBottom: 'var(--space-3)',
-            }}
-          >
-            PASAR KITA KAMPUS UNIDA GONTOR
-          </div>
-          <h1 style={{ color: 'var(--surface)', fontSize: '32px', marginBottom: 'var(--space-2)' }}>
-            Belanja Kebutuhan Kampus, Bayar di Tempat (COD)
-          </h1>
-          <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '15px', lineHeight: 1.5, marginBottom: 'var(--space-6)' }}>
-            Platform jual-beli produk makanan, percetakan, merchandise, dan jasa antar civitas akademika UNIDA Gontor. Aman, mudah, dan transparan.
-          </p>
-
-          <form onSubmit={handleSearchSubmit} style={{ display: 'flex', gap: 8, maxWidth: 500 }}>
+        <form
+          onSubmit={handleSearchSubmit}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            flex: 1,
+            minWidth: 260,
+          }}
+        >
+          <div style={{ position: 'relative', flex: 1, display: 'flex', alignItems: 'center' }}>
+            <div
+              style={{
+                position: 'absolute',
+                left: 12,
+                color: 'var(--muted)',
+                display: 'flex',
+                alignItems: 'center',
+                pointerEvents: 'none',
+              }}
+            >
+              <SearchIcon size={18} />
+            </div>
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari makanan, jilid skripsi, baju..."
+              placeholder="Cari makanan kampus, jilid skripsi, baju, snack..."
               className="form-input"
-              style={{ background: 'var(--surface)', color: 'var(--unida-text)' }}
+              style={{
+                paddingLeft: 38,
+                borderRadius: 'var(--radius-md)',
+                height: 42,
+                background: 'var(--surface-muted)',
+                border: '1px solid var(--border)',
+                width: '100%',
+              }}
             />
-            <Button type="submit" variant="gold" size="md">
-              Cari
-            </Button>
-          </form>
+          </div>
+          <Button type="submit" variant="primary" size="md" style={{ height: 42, fontWeight: 700 }}>
+            Cari
+          </Button>
+        </form>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '13px', color: 'var(--muted)' }}>
+          <span>Pencarian Cepat:</span>
+          <button
+            type="button"
+            onClick={() => navigate('/search?q=Ayam')}
+            style={{
+              background: 'var(--surface-muted)',
+              border: '1px solid var(--border)',
+              borderRadius: 'var(--radius-full)',
+              padding: '3px 10px',
+              fontSize: '12px',
+              cursor: 'pointer',
+              color: 'var(--unida-navy)',
+            }}
+          >
+            Ayam Geprek
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/search?q=Skripsi')}
+            style={{
+              background: 'var(--surface-muted)',
+              border: '1px solid var(--border)',
+              borderRadius: 'var(--radius-full)',
+              padding: '3px 10px',
+              fontSize: '12px',
+              cursor: 'pointer',
+              color: 'var(--unida-navy)',
+            }}
+          >
+            Jilid Skripsi
+          </button>
         </div>
-      </section>
+      </div>
 
       {/* 3 Keunggulan Pasar Civitas UNIDA */}
       <section
@@ -215,12 +259,17 @@ export function HomePage() {
         </Alert>
       )}
 
-      {/* Kategori Quick Access */}
+      {/* Kategori Quick Access Pills Bar */}
       <section>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-3)' }}>
-          <h2 style={{ fontSize: '20px' }}>Kategori Pilihan</h2>
-          <Link to="/categories" style={{ fontSize: '14px', fontWeight: 600 }}>
-            Lihat Semua →
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <h2 style={{ fontSize: '20px', margin: 0 }}>Kategori Pilihan Kampus</h2>
+            <span style={{ fontSize: '12px', background: 'var(--info-soft)', color: 'var(--unida-blue)', padding: '2px 8px', borderRadius: 'var(--radius-full)', fontWeight: 600 }}>
+              {cats.length} Kategori
+            </span>
+          </div>
+          <Link to="/categories" style={{ fontSize: '14px', fontWeight: 600, color: 'var(--unida-blue)' }}>
+            Lihat Semua
           </Link>
         </div>
 
@@ -231,7 +280,15 @@ export function HomePage() {
             ))}
           </div>
         ) : (
-          <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+          <div
+            style={{
+              display: 'flex',
+              gap: 8,
+              overflowX: 'auto',
+              paddingBottom: 4,
+              scrollbarWidth: 'thin',
+            }}
+          >
             {cats.map((c) => (
               <Link
                 key={c.id}
@@ -241,6 +298,20 @@ export function HomePage() {
                   borderRadius: 'var(--radius-full)',
                   fontWeight: 600,
                   fontSize: '13px',
+                  whiteSpace: 'nowrap',
+                  padding: '8px 16px',
+                  background: 'var(--surface)',
+                  border: '1px solid var(--border)',
+                  color: 'var(--unida-navy)',
+                  transition: 'all var(--transition-fast)',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.borderColor = 'var(--unida-blue)';
+                  e.currentTarget.style.color = 'var(--unida-blue)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.borderColor = 'var(--border)';
+                  e.currentTarget.style.color = 'var(--unida-navy)';
                 }}
               >
                 {c.name}
@@ -250,15 +321,17 @@ export function HomePage() {
         )}
       </section>
 
-      {/* Produk Terbaru */}
+      {/* Produk Rekomendasi / Terlaris */}
       <section>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-4)' }}>
           <div>
-            <h2 style={{ fontSize: '20px' }}>Produk Terbaru</h2>
-            <p style={{ color: 'var(--muted)', fontSize: '13px', margin: 0 }}>Penawaran terbaru dari merchant terpercaya kampus</p>
+            <h2 style={{ fontSize: '20px', margin: 0 }}>Produk Rekomendasi & Terpopuler</h2>
+            <p style={{ color: 'var(--muted)', fontSize: '13px', margin: '4px 0 0 0' }}>
+              Pilihan terfavorit yang paling sering dipesan civitas kampus
+            </p>
           </div>
-          <Link to="/search?sort=terbaru" style={{ fontSize: '14px', fontWeight: 600 }}>
-            Semua Produk →
+          <Link to="/search?sort=terlaris" style={{ fontSize: '14px', fontWeight: 600, color: 'var(--unida-blue)' }}>
+            Lihat Semua
           </Link>
         </div>
 
@@ -285,9 +358,14 @@ export function HomePage() {
       <section>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-4)' }}>
           <div>
-            <h2 style={{ fontSize: '20px' }}>Siap Dipesan (Stok Tersedia)</h2>
-            <p style={{ color: 'var(--muted)', fontSize: '13px', margin: 0 }}>Bisa langsung diorder hari ini via COD</p>
+            <h2 style={{ fontSize: '20px', margin: 0 }}>Siap Dipesan (Stok Tersedia)</h2>
+            <p style={{ color: 'var(--muted)', fontSize: '13px', margin: '4px 0 0 0' }}>
+              Bisa langsung diorder hari ini dan diserahterimakan via COD
+            </p>
           </div>
+          <Link to="/search" style={{ fontSize: '14px', fontWeight: 600, color: 'var(--unida-blue)' }}>
+            Jelajahi Semua ({available.length})
+          </Link>
         </div>
 
         {loading ? (
@@ -307,44 +385,6 @@ export function HomePage() {
             ))}
           </div>
         )}
-      </section>
-
-      {/* Value Propositions / Keunggulan */}
-      <section
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-          gap: 'var(--space-4)',
-          marginTop: 'var(--space-4)',
-        }}
-      >
-        <div className="card" style={{ padding: 'var(--space-5)' }}>
-          <div style={{ color: 'var(--unida-blue)', marginBottom: 'var(--space-2)' }}>
-            <ShieldIcon size={28} />
-          </div>
-          <h3 style={{ fontSize: '16px', marginBottom: 'var(--space-1)' }}>Sistem COD Kampus</h3>
-          <p style={{ fontSize: '13px', color: 'var(--muted)', margin: 0 }}>
-            Transaksi tanpa resiko transfer. Bayar tunai langsung saat pesanan diserahkan di titik temu kampus.
-          </p>
-        </div>
-        <div className="card" style={{ padding: 'var(--space-5)' }}>
-          <div style={{ color: 'var(--unida-gold)', marginBottom: 'var(--space-2)' }}>
-            <TruckIcon size={28} />
-          </div>
-          <h3 style={{ fontSize: '16px', marginBottom: 'var(--space-1)' }}>Ambil Sendiri / Antar</h3>
-          <p style={{ fontSize: '13px', color: 'var(--muted)', margin: 0 }}>
-            Fleksibel! Ambil langsung ke gerai kantin/asrama atau pilih layanan antar merchant ke fakultas Anda.
-          </p>
-        </div>
-        <div className="card" style={{ padding: 'var(--space-5)' }}>
-          <div style={{ color: 'var(--unida-blue)', marginBottom: 'var(--space-2)' }}>
-            <StoreIcon size={28} />
-          </div>
-          <h3 style={{ fontSize: '16px', marginBottom: 'var(--space-1)' }}>Ekonomi Civitas Mandiri</h3>
-          <p style={{ fontSize: '13px', color: 'var(--muted)', margin: 0 }}>
-            Mendukung unit usaha mandiri mahasiswa, staf, dan pengusaha lokal sekitar Universitas Darussalam Gontor.
-          </p>
-        </div>
       </section>
     </div>
   );

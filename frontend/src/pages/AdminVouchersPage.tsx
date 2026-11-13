@@ -194,9 +194,13 @@ export function AdminVouchersPage() {
                     </span>
                   </td>
                   <td>
-                    <Badge variant={v.is_active ? 'success' : 'muted'}>
-                      {v.is_active ? 'Aktif' : 'Nonaktif'}
-                    </Badge>
+                    {!v.is_active ? (
+                      <Badge variant="muted">Nonaktif</Badge>
+                    ) : new Date(v.ends_at).getTime() < Date.now() ? (
+                      <Badge variant="danger">Kedaluwarsa</Badge>
+                    ) : (
+                      <Badge variant="success">Aktif</Badge>
+                    )}
                   </td>
                   <td style={{ textAlign: 'right' }}>
                     <Button

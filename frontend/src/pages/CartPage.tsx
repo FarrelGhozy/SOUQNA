@@ -61,6 +61,7 @@ export function CartPage() {
   }, [lines]);
 
   const total = lines.reduce((s, l) => s + l.line_total, 0);
+  const totalQty = lines.reduce((s, l) => s + l.quantity, 0);
   const blocked = lines.filter((l) => !l.purchasable);
   const canCheckout = lines.length > 0 && blocked.length === 0;
 
@@ -160,15 +161,35 @@ export function CartPage() {
                           }}
                         >
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
-                            <div>
-                              <Link
-                                to={`/products/${l.product_id}`}
-                                style={{ fontWeight: 600, color: 'var(--unida-text)', fontSize: '15px' }}
-                              >
-                                {l.product_name}
-                              </Link>
-                              <div style={{ fontSize: '13px', color: 'var(--muted)', marginTop: 2 }}>
-                                Varian: <strong>{l.variant_label}</strong> · {formatIDR(l.unit_price)} / item
+                            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+                              {l.image_url ? (
+                                <img
+                                  src={l.image_url}
+                                  alt={l.product_name}
+                                  style={{
+                                    width: 52,
+                                    height: 52,
+                                    borderRadius: 'var(--radius-sm)',
+                                    objectFit: 'cover',
+                                    border: '1px solid var(--border)',
+                                    flexShrink: 0,
+                                    background: 'var(--surface-muted)',
+                                  }}
+                                  onError={(e) => {
+                                    (e.target as HTMLElement).style.display = 'none';
+                                  }}
+                                />
+                              ) : null}
+                              <div>
+                                <Link
+                                  to={`/products/${l.product_id}`}
+                                  style={{ fontWeight: 600, color: 'var(--unida-text)', fontSize: '15px' }}
+                                >
+                                  {l.product_name}
+                                </Link>
+                                <div style={{ fontSize: '13px', color: 'var(--muted)', marginTop: 2 }}>
+                                  Varian: <strong>{l.variant_label}</strong> · {formatIDR(l.unit_price)} / item
+                                </div>
                               </div>
                             </div>
                             <div style={{ fontWeight: 700, color: 'var(--unida-navy)', fontSize: '15px', whiteSpace: 'nowrap' }}>
@@ -240,9 +261,13 @@ export function CartPage() {
                                 fontSize: '13px',
                                 cursor: 'pointer',
                                 fontWeight: 500,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4,
                               }}
                             >
-                              Hapus
+                              <TrashIcon size={14} />
+                              <span>Hapus</span>
                             </button>
                           </div>
                         </div>
@@ -267,7 +292,7 @@ export function CartPage() {
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', fontSize: '14px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: 'var(--muted)' }}>Total Harga ({lines.length} item)</span>
+                  <span style={{ color: 'var(--muted)' }}>Total Harga ({lines.length} barang, {totalQty} pcs)</span>
                   <span>{formatIDR(total)}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -299,11 +324,11 @@ export function CartPage() {
                 onClick={() => nav('/checkout')}
                 style={{ width: '100%', marginBottom: 'var(--space-3)' }}
               >
-                Lanjut ke Pembayaran →
+                Lanjut ke Pembayaran
               </Button>
 
               <Link to="/search" style={{ display: 'block', textAlign: 'center', fontSize: '13px', color: 'var(--unida-blue)' }}>
-                ← Lanjut Cari Produk Lain
+                Lanjut Cari Produk Lain
               </Link>
             </div>
           </div>

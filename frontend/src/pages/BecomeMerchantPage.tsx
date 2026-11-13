@@ -55,7 +55,7 @@ export function BecomeMerchantPage() {
             Akun Anda terhubung dengan toko <strong>{existing.name}</strong>. Sistem saat ini membatasi 1 toko per akun.
           </p>
           <Link to="/merchant" onClick={() => setSellerMode(true)}>
-            <Button variant="primary">Buka Dashboard Merchant →</Button>
+            <Button variant="primary">Buka Dashboard Merchant</Button>
           </Link>
         </div>
       </div>

@@ -38,6 +38,8 @@ export const orders: Order[] = [
 
 export const orderItems: OrderItem[] = [
   { id: 'oi-01', order_id: 'ord-03', product_id: 'prod-08', product_variant_id: 'var-08a', product_name_snapshot: 'Jilid Softcover Skripsi', variant_options_snapshot: 'Standar', unit_price_snapshot: 25000, quantity: 1, line_total: 25000 },
+  { id: 'oi-02', order_id: 'ord-01', product_id: 'prod-01', product_variant_id: 'var-01a', product_name_snapshot: 'Ayam Geprek Sambal Bawang', variant_options_snapshot: 'Level 1 + Es Teh', unit_price_snapshot: 12000, quantity: 2, line_total: 24000 },
+  { id: 'oi-03', order_id: 'ord-02', product_id: 'prod-04', product_variant_id: 'var-04a', product_name_snapshot: 'Hijab Voal Premium', variant_options_snapshot: 'Hitam', unit_price_snapshot: 35000, quantity: 1, line_total: 35000 },
 ];
 
 export const wishlist: WishlistItem[] = [

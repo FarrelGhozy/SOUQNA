@@ -22,9 +22,9 @@ import {
 
 function Header() {
   const s = currentSession();
-  const sellerMode = Boolean(s?.hasStore && isSellerMode());
-  const nav = useNavigate();
   const location = useLocation();
+  const sellerMode = Boolean(s?.hasStore && (isSellerMode() || location.pathname.startsWith('/merchant')));
+  const nav = useNavigate();
   const [cartCount, setCartCount] = useState<number>(0);
 
   useEffect(() => {
@@ -125,7 +125,7 @@ function Header() {
                 className="btn btn-sm btn-gold"
                 style={{ fontSize: '12px', minHeight: 32, marginLeft: 8 }}
               >
-                ← Kembali ke Pasar
+                Kembali ke Pasar
               </button>
             </>
           ) : (
@@ -245,13 +245,14 @@ function Header() {
 
 function MobileBottomNav() {
   const s = currentSession();
-  const sellerMode = Boolean(s?.hasStore && isSellerMode());
+  const location = useLocation();
+  const sellerMode = Boolean(s?.hasStore && (isSellerMode() || location.pathname.startsWith('/merchant')));
+  const isAdminArea = location.pathname.startsWith('/admin') || (s?.role === 'admin' && location.pathname === '/admin');
   const nav = useNavigate();
   const [cartCount, setCartCount] = useState<number>(0);
-  const location = useLocation();
 
   useEffect(() => {
-    if (sellerMode) {
+    if (sellerMode || isAdminArea) {
       setCartCount(0);
       return;
     }
@@ -260,7 +261,7 @@ function MobileBottomNav() {
       if (mounted) setCartCount(c.reduce((sum, i) => sum + i.quantity, 0));
     }).catch(() => {});
     return () => { mounted = false; };
-  }, [location.pathname, sellerMode]);
+  }, [location.pathname, sellerMode, isAdminArea]);
 
   const navItemStyle = ({ isActive }: { isActive: boolean }) => ({
     display: 'flex',
@@ -278,6 +279,49 @@ function MobileBottomNav() {
     minHeight: 48,
     transition: 'color var(--transition-fast)',
   });
+
+  if (isAdminArea) {
+    return (
+      <nav
+        className="mobile-bottom-nav"
+        aria-label="Navigasi Bawah Admin"
+        style={{
+          position: 'fixed',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          height: 62,
+          background: 'var(--unida-navy)',
+          borderTop: '2px solid var(--unida-gold)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-around',
+          zIndex: 100,
+        }}
+      >
+        <NavLink to="/admin" end style={navItemStyle}>
+          <DashboardIcon size={20} />
+          <span>Dashboard</span>
+        </NavLink>
+        <NavLink to="/admin/users" style={navItemStyle}>
+          <UserIcon size={20} />
+          <span>Pengguna</span>
+        </NavLink>
+        <NavLink to="/admin/products" style={navItemStyle}>
+          <StoreIcon size={20} />
+          <span>Produk</span>
+        </NavLink>
+        <NavLink to="/admin/orders" style={navItemStyle}>
+          <OrdersIcon size={20} />
+          <span>Pesanan</span>
+        </NavLink>
+        <NavLink to="/" style={navItemStyle}>
+          <HomeIcon size={20} />
+          <span>Pasar</span>
+        </NavLink>
+      </nav>
+    );
+  }
 
   if (sellerMode) {
     return (
@@ -394,6 +438,21 @@ function MobileBottomNav() {
 }
 
 function FloatingChatButton() {
+  const s = currentSession();
+  const location = useLocation();
+
+  // Sembunyikan bila belum login, di panel admin, di obrolan, di checkout, atau detail produk/toko (yang sudah punya tombol chat)
+  if (
+    !s ||
+    location.pathname.startsWith('/admin') ||
+    location.pathname.startsWith('/chat') ||
+    location.pathname.startsWith('/checkout') ||
+    location.pathname.startsWith('/products/') ||
+    location.pathname.startsWith('/stores/')
+  ) {
+    return null;
+  }
+
   return (
     <Link
       to="/chat"
@@ -458,6 +517,45 @@ export function MerchantLayout() {
       <Footer />
       <FloatingChatButton />
       <MobileBottomNav />
+    </div>
+  );
+}
+
+function AdminMobileNav() {
+  const pillStyle = ({ isActive }: { isActive: boolean }) => ({
+    padding: '6px 12px',
+    borderRadius: 'var(--radius-full)',
+    textDecoration: 'none',
+    fontSize: '12px',
+    fontWeight: isActive ? 700 : 500,
+    color: isActive ? 'var(--unida-navy)' : 'var(--unida-text)',
+    background: isActive ? 'var(--gold-soft)' : 'var(--surface)',
+    border: isActive ? '1px solid var(--unida-gold)' : '1px solid var(--border)',
+    whiteSpace: 'nowrap' as const,
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 4,
+  });
+
+  return (
+    <div
+      className="mobile-admin-bar"
+      aria-label="Navigasi Cepat Admin Mobile"
+      style={{
+        overflowX: 'auto',
+        gap: 6,
+        paddingBottom: 8,
+        marginBottom: 16,
+        WebkitOverflowScrolling: 'touch',
+      }}
+    >
+      <NavLink to="/admin" end style={pillStyle}>Dashboard</NavLink>
+      <NavLink to="/admin/users" style={pillStyle}>Pengguna</NavLink>
+      <NavLink to="/admin/categories" style={pillStyle}>Kategori</NavLink>
+      <NavLink to="/admin/products" style={pillStyle}>Moderasi</NavLink>
+      <NavLink to="/admin/orders" style={pillStyle}>Pesanan</NavLink>
+      <NavLink to="/admin/vouchers" style={pillStyle}>Voucher</NavLink>
+      <NavLink to="/admin/audit-logs" style={pillStyle}>Log Audit</NavLink>
     </div>
   );
 }
@@ -536,11 +634,12 @@ export function AdminLayout() {
           </NavLink>
           <hr style={{ borderColor: 'rgba(255,255,255,0.15)', margin: '8px 0' }} />
           <Link to="/" style={{ color: 'rgba(255,255,255,0.7)', fontSize: '13px', padding: '8px 14px', textDecoration: 'none' }}>
-            ← Kembali ke Beranda
+            Kembali ke Beranda
           </Link>
         </aside>
 
         <main id="main-content" style={{ flex: 1, minWidth: 0 }}>
+          <AdminMobileNav />
           <Outlet />
         </main>
       </div>

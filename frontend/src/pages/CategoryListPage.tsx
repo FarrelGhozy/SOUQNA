@@ -73,7 +73,6 @@ export function CategoryListPage() {
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <h2 style={{ fontSize: '18px', color: 'var(--unida-navy)', margin: 0 }}>{c.name}</h2>
-                <span style={{ color: 'var(--unida-blue)', fontSize: '16px' }}>→</span>
               </div>
               <p style={{ color: 'var(--muted)', fontSize: '13px', margin: 0, lineHeight: 1.5 }}>
                 {c.description || 'Lihat semua penawaran di kategori ini.'}

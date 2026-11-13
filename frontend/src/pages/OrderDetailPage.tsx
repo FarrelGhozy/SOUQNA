@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import { api, type OrderAction } from '../lib/api-client.js';
 import { formatDateWIB, formatIDR } from '../lib/format.js';
 import type { MockUser, Order, OrderItem, OrderStatusHistory, Review, Store } from '../types/index.js';
@@ -8,11 +8,13 @@ import { OrderStatusBadge, PaymentBadge, DeliveryBadge } from '../components/ui/
 import { Skeleton } from '../components/ui/Skeleton.js';
 import { Alert } from '../components/ui/Alert.js';
 import { useToast } from '../components/ui/ToastContext.js';
-import { CheckIcon } from '../components/ui/Icons.js';
+import { CheckIcon, ChatIcon, MapPinIcon, TruckIcon, StoreIcon } from '../components/ui/Icons.js';
+import { OrderTrackingStepper } from '../components/ui/OrderTrackingStepper.js';
 
 export function OrderDetailPage() {
   const { orderId } = useParams();
   const toast = useToast();
+  const nav = useNavigate();
 
   const [order, setOrder] = useState<Order | null>(null);
   const [items, setItems] = useState<OrderItem[]>([]);
@@ -63,6 +65,16 @@ export function OrderDetailPage() {
     }
   };
 
+  const handleChatStore = async () => {
+    if (!order) return;
+    try {
+      const conv = await api.getOrCreateConversation(order.store_id);
+      nav(`/chat?thread=${conv.id}`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Gagal membuka percakapan toko.');
+    }
+  };
+
   if (loading) {
     return (
       <div style={{ maxWidth: 840, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
@@ -95,13 +107,16 @@ export function OrderDetailPage() {
   const terminal = ['completed', 'rejected', 'cancelled'].includes(order.status);
 
   return (
-    <div style={{ maxWidth: 840, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+    <div style={{ maxWidth: 840, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
       {/* Breadcrumb */}
       <nav aria-label="Breadcrumb" style={{ fontSize: '13px', color: 'var(--muted)', display: 'flex', gap: 8 }}>
         <Link to="/orders">Daftar Pesanan</Link>
         <span>/</span>
         <span style={{ color: 'var(--unida-text)', fontWeight: 600 }}>Rincian {order.id}</span>
       </nav>
+
+      {/* Visual Tracking Stepper from Reference 3 */}
+      <OrderTrackingStepper status={order.status} deliveryMethod={order.delivery_method} />
 
       {/* Order Main Header Card */}
       <div className="card" style={{ padding: 'var(--space-6)' }}>
@@ -132,27 +147,54 @@ export function OrderDetailPage() {
         >
           <div>
             <div style={{ fontSize: '12px', color: 'var(--muted)' }}>Toko Penjual:</div>
-            {store ? (
-              <Link to={`/stores/${store.id}`} style={{ fontWeight: 700, color: 'var(--unida-navy)' }}>
-                {store.name}
-              </Link>
-            ) : (
-              <strong>{order.store_id}</strong>
-            )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
+              {store ? (
+                <Link to={`/stores/${store.id}`} style={{ fontWeight: 700, color: 'var(--unida-navy)' }}>
+                  {store.name}
+                </Link>
+              ) : (
+                <strong>{order.store_id}</strong>
+              )}
+              {isBuyer && (
+                <button
+                  type="button"
+                  onClick={handleChatStore}
+                  style={{
+                    background: 'var(--info-soft)',
+                    border: '1px solid var(--unida-blue)',
+                    color: 'var(--unida-blue)',
+                    borderRadius: 'var(--radius-sm)',
+                    padding: '2px 8px',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                  }}
+                >
+                  <ChatIcon size={12} />
+                  Chat Toko
+                </button>
+              )}
+            </div>
           </div>
 
           <div>
             <div style={{ fontSize: '12px', color: 'var(--muted)' }}>Metode Penyerahan:</div>
-            <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 2 }}>
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 4 }}>
               <DeliveryBadge method={order.delivery_method} />
             </div>
           </div>
 
           <div>
-            <div style={{ fontSize: '12px', color: 'var(--muted)' }}>Lokasi / Titik Temu:</div>
-            <strong>
-              {order.handover_location_snapshot || (order.delivery_method === 'pickup' && store?.pickup_location) || 'Gerai toko'}
-            </strong>
+            <div style={{ fontSize: '12px', color: 'var(--muted)' }}>Lokasi Titik Temu Kampus:</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4, fontWeight: 700, color: 'var(--unida-navy)' }}>
+              <MapPinIcon size={15} color="var(--unida-blue)" />
+              <span>
+                {order.handover_location_snapshot || (order.delivery_method === 'pickup' && store?.pickup_location) || 'Gerai toko'}
+              </span>
+            </div>
           </div>
         </div>
 
@@ -273,7 +315,10 @@ export function OrderDetailPage() {
             </div>
             <hr style={{ borderColor: 'var(--border)', margin: '4px 0' }} />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <strong style={{ fontSize: '15px' }}>Total Tagihan COD</strong>
+              <div>
+                <strong style={{ fontSize: '15px' }}>Total Tagihan COD</strong>
+                <div style={{ fontSize: '12px', color: 'var(--muted)' }}>Siapkan uang tunai pas saat serah terima</div>
+              </div>
               <strong style={{ fontSize: '20px', color: 'var(--unida-navy)' }}>
                 {formatIDR(order.grand_total)}
               </strong>

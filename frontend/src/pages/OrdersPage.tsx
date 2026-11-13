@@ -8,12 +8,13 @@ import { OrderStatusBadge, PaymentBadge, DeliveryBadge } from '../components/ui/
 import { Skeleton } from '../components/ui/Skeleton.js';
 import { Alert } from '../components/ui/Alert.js';
 import { EmptyState } from '../components/ui/EmptyState.js';
-import { TruckIcon } from '../components/ui/Icons.js';
+import { TruckIcon, StoreIcon } from '../components/ui/Icons.js';
 
 type TabFilter = 'all' | 'pending' | 'in_progress' | 'completed' | 'cancelled';
 
 export function OrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
+  const [stores, setStores] = useState<Record<string, string>>({});
   const [tab, setTab] = useState<TabFilter>('all');
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
@@ -22,7 +23,11 @@ export function OrdersPage() {
     (async () => {
       try {
         setLoading(true);
-        setOrders(await api.getOrders());
+        const [ords, sts] = await Promise.all([api.getOrders(), api.getStores()]);
+        setOrders(ords);
+        const map: Record<string, string> = {};
+        for (const s of sts) map[s.id] = s.name;
+        setStores(map);
       } catch (e) {
         setErr(e instanceof Error ? e.message : 'Gagal memuat daftar pesanan.');
       } finally {
@@ -116,8 +121,14 @@ export function OrdersPage() {
               {/* Header row */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 'var(--space-3)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span style={{ fontSize: '13px', color: 'var(--muted)' }}>No. Pesanan:</span>
-                  <strong style={{ color: 'var(--unida-navy)', fontSize: '15px' }}>{o.id}</strong>
+                  <span style={{ color: 'var(--unida-blue)', display: 'inline-flex' }}>
+                    <StoreIcon size={16} />
+                  </span>
+                  <strong style={{ color: 'var(--unida-navy)', fontSize: '15px' }}>
+                    {stores[o.store_id] || o.store_id}
+                  </strong>
+                  <span style={{ color: 'var(--border-strong)' }}>•</span>
+                  <span style={{ fontSize: '13px', color: 'var(--muted)' }}>No: {o.id}</span>
                   <span style={{ color: 'var(--border-strong)' }}>•</span>
                   <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
                     {formatDateWIB(o.created_at)} WIB
@@ -159,7 +170,7 @@ export function OrdersPage() {
 
                 <Link to={`/orders/${o.id}`}>
                   <Button variant="primary" size="sm">
-                    Lihat Rincian Pesanan →
+                    Lihat Rincian Pesanan
                   </Button>
                 </Link>
               </div>

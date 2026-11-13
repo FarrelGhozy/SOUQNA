@@ -83,7 +83,7 @@ export function RegisterPage() {
 
       <div style={{ textAlign: 'center', marginTop: 'var(--space-2)' }}>
         <Link to="/" style={{ fontSize: '13px', color: 'var(--muted)' }}>
-          ← Kembali ke beranda
+          Kembali ke beranda
         </Link>
       </div>
     </div>

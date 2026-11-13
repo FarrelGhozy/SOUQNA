@@ -123,7 +123,7 @@ export function ResetPasswordPage() {
 
       <div style={{ textAlign: 'center', marginTop: 'var(--space-3)' }}>
         <Link to="/login" style={{ fontSize: '13px', color: 'var(--unida-blue)', fontWeight: 600 }}>
-          ← Ingat kata sandi? Masuk di sini
+          Ingat kata sandi? Masuk di sini
         </Link>
       </div>
     </div>

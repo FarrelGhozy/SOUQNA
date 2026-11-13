@@ -315,6 +315,7 @@ export interface CartDetailed extends CartLine {
   product_id: string; product_name: string; store_id: string; store_name: string;
   variant_label: string; unit_price: number; line_total: number;
   stock_quantity: number; purchasable: boolean; block_reason?: string;
+  image_url?: string;
 }
 function detailLine(c: CartLine): CartDetailed {
   const r = resolveVariant(c.variant_id);
@@ -336,6 +337,7 @@ function detailLine(c: CartLine): CartDetailed {
     line_total: r.variant.price * c.quantity,
     stock_quantity: r.variant.stock_quantity,
     purchasable: !blocked, block_reason: blocked,
+    image_url: r.product.image_url || undefined,
   };
 }
 

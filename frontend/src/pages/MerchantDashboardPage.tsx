@@ -54,7 +54,7 @@ export function MerchantDashboardPage() {
           Daftarkan toko Anda sekarang untuk mulai menjual produk di kampus UNIDA Gontor.
         </p>
         <Link to="/become-merchant">
-          <Button variant="primary">Buka Toko Sekarang →</Button>
+          <Button variant="primary">Buka Toko Sekarang</Button>
         </Link>
       </div>
     );
@@ -164,7 +164,7 @@ export function MerchantDashboardPage() {
         <div className="card-header">
           <h2 style={{ fontSize: '16px', margin: 0 }}>Pesanan Masuk Terbaru</h2>
           <Link to="/merchant/orders" style={{ fontSize: '13px', fontWeight: 600 }}>
-            Semua Pesanan ({orders.length}) →
+            Semua Pesanan ({orders.length})
           </Link>
         </div>
         <div className="card-body">

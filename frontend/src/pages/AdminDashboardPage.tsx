@@ -82,7 +82,7 @@ export function AdminDashboardPage() {
               <div style={{ fontSize: '12px', color: 'var(--muted)' }}>{c.sub}</div>
             </div>
             <Link to={c.link} style={{ fontSize: '12px', fontWeight: 600, marginTop: 'var(--space-3)' }}>
-              Kelola data →
+              Kelola data
             </Link>
           </div>
         ))}
@@ -93,7 +93,7 @@ export function AdminDashboardPage() {
         <div className="card-header">
           <h2 style={{ fontSize: '16px', margin: 0 }}>Distribusi Status Pesanan Kampus</h2>
           <Link to="/admin/orders" style={{ fontSize: '13px', fontWeight: 600 }}>
-            Lihat Semua Pesanan →
+            Lihat Semua Pesanan
           </Link>
         </div>
         <div className="card-body">

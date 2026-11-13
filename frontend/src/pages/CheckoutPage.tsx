@@ -29,14 +29,18 @@ export function CheckoutPage() {
   useEffect(() => {
     (async () => {
       try {
-        const ls = await api.getCartDetailed();
+        const [ls, me] = await Promise.all([
+          api.getCartDetailed(),
+          api.getMe().catch(() => null),
+        ]);
         setLines(ls);
+        const userLoc = me?.default_location || '';
         const f: typeof fulfill = {};
         const seen = new Set<string>();
         for (const l of ls) {
           if (l.store_id && !seen.has(l.store_id)) {
             seen.add(l.store_id);
-            f[l.store_id] = { method: 'pickup', location: '' };
+            f[l.store_id] = { method: 'pickup', location: userLoc };
           }
         }
         setFulfill(f);
@@ -279,16 +283,30 @@ export function CheckoutPage() {
               <h2 style={{ fontSize: '16px', marginBottom: 'var(--space-3)' }}>Voucher & Catatan</h2>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-3)' }}>
                 <div>
-                  <Input
-                    label="Kode Voucher (Opsional)"
-                    placeholder="Cth: MHS5K, UNIDA10"
-                    value={code}
-                    onChange={(e) => {
-                      setCode(e.target.value.toUpperCase());
-                      setPreview(null);
-                    }}
-                    helperText="Kupon diskon resmi kampus UNIDA"
-                  />
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                    <div style={{ flex: 1 }}>
+                      <Input
+                        label="Kode Voucher (Opsional)"
+                        placeholder="Cth: HEMAT5K"
+                        value={code}
+                        onChange={(e) => {
+                          setCode(e.target.value.toUpperCase());
+                          setPreview(null);
+                        }}
+                        helperText="Kupon diskon resmi kampus UNIDA"
+                      />
+                    </div>
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="md"
+                      loading={calculating}
+                      onClick={recheck}
+                      style={{ marginTop: 24, height: 40 }}
+                    >
+                      Terapkan
+                    </Button>
+                  </div>
                 </div>
                 <div>
                   <Textarea
@@ -299,11 +317,6 @@ export function CheckoutPage() {
                     style={{ minHeight: 44, height: 44 }}
                   />
                 </div>
-              </div>
-              <div style={{ marginTop: 'var(--space-2)' }}>
-                <Button variant="secondary" size="sm" loading={calculating} onClick={recheck}>
-                  Hitung Ulang Total
-                </Button>
               </div>
             </div>
 

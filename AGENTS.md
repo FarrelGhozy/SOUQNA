@@ -21,6 +21,7 @@ Aturan kerja agen di repo ini. Dibaca sebelum mengubah apa pun.
 - Web dev: `bun --bun vite` sesuai MVP. Flutter: `flutter pub get && flutter run` (SDK belum ada di mesin ini — buat struktur manual saja).
 - Cek instruksi lokal (README/AGENTS per folder) sebelum perintah generik.
 - Quality gate yang tersedia: `cd frontend && bun run build`, `bunx tsc --noEmit`, `./scripts/demo-e2e.sh`.
+- Git commit: Lakukan commit lokal git otomatis per tahap/stage pengerjaan yang stabil (setelah lolos verify) dengan commit message deskriptif.
 
 ## 4. Struktur & file
 
@@ -43,6 +44,7 @@ Aturan kerja agen di repo ini. Dibaca sebelum mengubah apa pun.
 - Dilarang taruh secret di `VITE_*`, source Flutter, atau commit `.env`.
 - Dilarang akses tabel bisnis langsung dari klien; semua lewat `api-client`.
 - Dilarang perluas scope (push notif, payment digital, kurir, AI) sebelum M9–M12 stabil.
+- Dilarang menggunakan logo, ikon, atau elemen visual bernuansa AI (seperti Sparkles/bintang AI, wand magic, robot, dsb.) di seluruh UI; SOUQNA adalah marketplace riil civitas kampus tanpa fitur AI.
 - Dilarang mengklaim backend/Auth/DB/Google login selesai selama masih mock.
 - Plan mode: jika aktif, diskusi saja, tulis rencana hanya di `/home/fazy/.opencode/plan` bila diminta.
 
@@ -54,3 +56,25 @@ Aturan kerja agen di repo ini. Dibaca sebelum mengubah apa pun.
 - Status order/pembayaran/pemenuhan memakai label Indonesia, bukan enum mentah.
 - Sertakan loading/empty/error/success state untuk halaman yang memuat data.
 - Jangan memakai `alert()` untuk feedback utama; gunakan toast/alert komponen.
+
+## 8. Standar Flow & UX Web Frontend (M14)
+
+### 8.1 Alur Kanonik Aplikasi (End-to-End)
+1. **Discovery & Katalog**:
+   - Header sticky: Brand Biru UNIDA + gradient bar, live search, shortcut kategori, counter badge keranjang live, toggle pembeli/penjual.
+   - Home: Hero promo carousel interaktif (banner rotasi & navigasi dot), kategori pill cepat, section "Produk Terlaris & Rekomendasi" dengan badge promo, rating ⭐, wishlist toggle, dan tombol quick-add/pilih varian.
+   - Pencarian: Filter drawer/sidebar responsif (kategori, filter harga min-max, rating bintang, metode penyerahan), dismissal chips untuk filter aktif, pagination/infinite list.
+2. **Detail Produk & Variasi**:
+   - Preview visual produk dengan fallback `onError`.
+   - Varian chips interaktif (sinkronisasi harga/stok instan), quantity counter `[-] n [+]`.
+   - Card informasi toko penjual + link gerai + shortcut chat.
+   - Section ulasan asli civitas kampus dari pesanan `completed`.
+3. **Keranjang & Checkout Multi-Toko (COD Kampus)**:
+   - Keranjang: Dikelompokkan rapi per toko penjual, inline quantity stepper, indikator stok dinamis, ringkasan subtotal.
+   - Checkout terstruktur: Pemilihan metode pemenuhan per toko (ambil di gerai vs diantar merchant), input lokasi kampus, voucher diskon admin terpusat, rincian biaya transparan (1 checkout memecah jadi N order per toko).
+4. **Pelacakan Pesanan (Order Tracking Stepper)**:
+   - Visual timeline stepper 4 tahap: Menunggu Konfirmasi Toko → Diproses Penjual → Siap Diambil / Diantar → Selesai & Lunas.
+   - Rincian serah terima COD: lokasi titik temu di kampus, total uang tunai yang harus disiapkan, tombol aksi kontekstual (Batalkan, Terima Barang, Hubungi Penjual via Chat).
+5. **Mode Toko & Manajemen Merchant**:
+   - Mode penjual terpisah tanpa polusi navbar pembeli, dashboard analitik ringkas, manajemen pesanan dengan filter status cepat (Tab: Menunggu, Diproses, Siap, Selesai), dan toggle stok produk instan.
+

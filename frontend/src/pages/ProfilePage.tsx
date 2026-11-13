@@ -159,7 +159,7 @@ export function ProfilePage() {
             </div>
             <Link to="/merchant" onClick={() => setSellerMode(true)}>
               <Button variant="primary" size="sm">
-                Masuk ke Panel Merchant →
+                Masuk ke Panel Merchant
               </Button>
             </Link>
           </div>
