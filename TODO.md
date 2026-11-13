@@ -81,7 +81,7 @@ Lihat `docs/implementation-audit.md` untuk gap yang masih ada.
 ## Backlog (setelah M12)
 
 - [ ] Mock UI reset password & hapus akun admin — issue #21.
-- [ ] Backend Express + Drizzle + Supabase Auth/DB/Storage.
+- [ ] Backend Bun + Elysia + Prisma + MySQL 8.0 (lihat M14–M18).
 - [ ] Purge chat job real, rate limit, CORS, audit server.
 - [ ] Hapus akun + anonimisasi real.
 - [ ] Google OAuth dan recovery email real.
@@ -105,6 +105,53 @@ Lihat `docs/implementation-audit.md` untuk gap yang masih ada.
 - [x] Relokasi navigasi Toko & Admin: penghapusan link Toko Saya dan Admin dari navbar pembeli, dialihkan menjadi kartu akses terpusat di Halaman Profil (`/me`) berdasarkan kepemilikan peran (`hasStore` & `role === 'admin'`).
 - [x] Audit komprehensif & sinkronisasi dokumentasi vs kode aktual: pemutakhiran tabel rute di `docs/pages-ux.md` (rute 404, reset password, admin stores), spesifikasi `docs/api-contract.md`, alur peran di `docs/roles-flows.md`, aturan kanonik di `AGENTS.md`, serta pencatatan audit di `docs/implementation-audit.md`.
 - [x] Pengujian & verifikasi kualitas: 37/37 unit test lolos (`frontend/src/tests/profile_avatar.test.ts`), `bunx tsc --noEmit` lolos 0 error, `bun run build` sukses, dan `./scripts/demo-e2e.sh` lulus 100%.
+
+## M14 — Spesifikasi & Dokumentasi Backend Bun + Elysia (Selesai)
+
+- [x] Pembaruan arsitektur sistem ke Bun + Elysia.js + Prisma ORM + MySQL 8.0 (`docs/architecture.md`).
+- [x] Spesifikasi skema Prisma MySQL 8.0, relasi, tipe data DECIMAL/DATETIME, snapshot historis (`docs/database-mysql-prisma.md`).
+- [x] Abstraksi Dual-Driver Storage Local ↔ S3 compatible (`docs/storage-strategy.md`).
+- [x] Panduan Docker Compose MySQL, portabilitas (laptop/container/VPS), dan backup/restore (`docs/docker-mysql-guide.md`).
+- [x] Sinkronisasi diagram ERD & ringkasan model data (`docs/ERD.md`, `docs/data-model.md`).
+- [x] Detail spesifikasi kontrak API REST v1 & envelope standar (`docs/api-contract.md`, `docs/openapi.yaml`).
+- [x] Spesifikasi autentikasi Native JWT, hashing Argon2id Bun.password, RBAC, dan anti-IDOR (`docs/auth-security-spec.md`).
+- [x] Strategi testing backend Bun Test, database pengujian, dan quality gate (`docs/backend-testing-strategy.md`).
+- [x] Rencana tahapan integrasi migrasi FE & Flutter tanpa breaking changes (`docs/fe-be-integration-plan.md`).
+- [x] Pembaruan indeks dokumentasi `docs/README.md` dan restrukturisasi `TODO.md`.
+  Bukti 2026-11-13: 8 dokumen spesifikasi teknis selesai, build/tsc lolos 0 error, `./scripts/demo-e2e.sh` lulus 100%.
+
+## M15 — Eksekusi Kontainerisasi MySQL & Setup Prisma (Target Berikutnya)
+
+- [ ] Pembuatan `docker-compose.mysql.yml` di root beserta script inisialisasi charset `01-init.sql`.
+- [ ] Pembuatan file `.env.example` root dengan variabel MySQL dan Storage.
+- [ ] Setup package `backend/` dengan `bun init`, install dependensi (`prisma`, `@prisma/client`).
+- [ ] Pembuatan `backend/prisma/schema.prisma` dari spesifikasi M14.
+- [ ] Eksekusi migrasi awal `bunx prisma migrate dev --name init_souqna`.
+- [ ] Pembuatan `backend/prisma/seed.ts` (parity 6 kategori, 4 toko, 20 produk, demo users ber-Argon2id).
+- [ ] Verifikasi: database terisi, Prisma Studio membaca seluruh data parity.
+
+## M16 — Implementasi Core Backend Elysia.js (Target Lanjutan)
+
+- [ ] Inisialisasi Elysia server, plugin `@elysiajs/cors`, `@elysiajs/swagger`, `@elysiajs/static`.
+- [ ] Implementasi modul `IStorageService` (Local disk filesystem & S3-compatible driver via `@aws-sdk/client-s3`).
+- [ ] Implementasi modul Auth & Token Lifecycle (register, login, refresh token rotation, logout).
+- [ ] Implementasi modul Katalog & Toko (`/categories`, `/products`, `/stores`).
+- [ ] Implementasi modul Keranjang & Checkout Atomik multi-toko (`/cart`, `/checkout/preview`, `/checkout`).
+- [ ] Implementasi modul Pesanan COD 4 tahap (`/orders`, `/merchant/orders`).
+- [ ] Implementasi modul Ulasan, Wishlist, Chat (dengan auto-purge 7 hari), dan Admin Moderasi.
+
+## M17 — Backend Testing, Quality Gate & API Live (Target Lanjutan)
+
+- [ ] Implementasi test suite Bun Test (`bun test`) untuk unit test & integrasi endpoint.
+- [ ] Verifikasi Swagger UI interaktif di `http://localhost:3000/swagger`.
+- [ ] Quality gate: zero error, zero leak, passing test suite.
+
+## M18 — Integrasi Frontend Web & Flutter ke Real API (Target Lanjutan)
+
+- [ ] Implementasi Axios interceptor di web (`frontend/src/lib/api-client.ts`) dengan flag `VITE_USE_MOCK=false`.
+- [ ] Implementasi Dio interceptor di Flutter (`flutter/lib/core/api/api_client.dart`).
+- [ ] Migrasi bertahap modul per modul (Auth -> Katalog -> Checkout -> Pesanan).
+- [ ] Pengujian E2E integrasi penuh web & mobile ke backend nyata.
 
 ## Definition of Done demo akhir
 

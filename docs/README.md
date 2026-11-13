@@ -4,50 +4,52 @@ Modularisasi dari `../SOUQNA_MVP.md` (baseline terkunci, jangan dihapus).
 Folder ini adalah acuan kerja harian. Jika dokumen berbeda dengan code, salah
 satunya harus diperbaiki lewat issue — lihat `implementation-audit.md`.
 
-## Hierarki sumber kebenaran
+## Hierarki Sumber Kebenaran
 
 1. `../SOUQNA_MVP.md` — baseline produk/arsitektur yang dikunci.
 2. `../TODO.md` — status pekerjaan aktif dan bukti penyelesaian.
-3. `design-system.md` — acuan visual/komponen web & Flutter.
+3. `design-system.md` — acuan visual/komponen web & Flutter (Biru UNIDA Gontor).
 4. `implementation-audit.md` — gap dokumen vs code yang diketahui.
-5. Dokumen topik di bawah ini — detail per area.
+5. Dokumen spesifikasi teknis di bawah ini — detail per area.
 
-## Index
+## Index Dokumen
 
-| File | Isi | Sumber MVP |
+| File | Isi & Lingkup | Status |
 |---|---|---|
-| `product.md` | Ringkasan, tujuan, batasan, keputusan terkunci | §1–§3 |
-| `roles-flows.md` | Peran + alur utama (browsing → hapus akun) | §4–§5 |
-| `architecture.md` | Komponen, data flow mock, aturan arsitektur, auth | §6 |
-| `repo-structure.md` | Struktur aktual + target `frontend/`, `flutter/`, `backend/`, `db/` | §7 |
-| `data-model.md` | Konvensi + tabel inti + relasi | §8 |
-| `business-rules.md` | Harga, stok, voucher, metrik, otorisasi, anonimisasi | §9 |
-| `api-contract.md` | Prefix `/api/v1`, endpoint, error/pagination, ownership | §10 |
-| `pages-ux.md` | Route map, halaman web/Android, state, nonfungsional | §11–§12 |
-| `design-system.md` | Token Biru UNIDA Gontor, tipografi, komponen, aksesibilitas | baru M9 |
-| `implementation-audit.md` | Audit dokumen vs code + matriks status kapabilitas | baru M9 |
-| `acceptance-roadmap.md` | Acceptance, status mock/backend, prioritas P0–P2 | §13, §14, §18, §19 |
-| `testing-deploy.md` | Strategi uji, quality gate, env, deployment, risiko | §15–§17, §20 |
-| `frontend-mock.md` | Arsitektur mock web aktual + localStorage | baru |
-| `flutter-mock.md` | Arsitektur mock Android aktual + batasan SDK/persistensi | baru |
-| `ERD.md` | ERD final + kolom acuan `db/schema/*` | §8 final M8 |
-| `openapi.yaml` | Stub OpenAPI `/api/v1`; backend menyusul | §10 stub M8 |
-| `parity-audit.md` | Audit parity web↔Flutter; klaim yang sudah diverifikasi | M8 |
+| `product.md` | Ringkasan, tujuan, batasan, keputusan terkunci | Baseline §1–§3 |
+| `roles-flows.md` | Peran + alur utama (browsing → checkout COD → pembukuan) | Baseline §4–§5 |
+| `architecture.md` | Arsitektur Bun + Elysia + Prisma + MySQL + Dual Storage | Spesifikasi Final M14 |
+| `database-mysql-prisma.md` | Definisi schema Prisma, MySQL types, relasi, index & snapshot | Baru M14 |
+| `storage-strategy.md` | Spesifikasi Dual-Driver Storage (Local Filesystem ↔ S3-compatible) | Baru M14 |
+| `docker-mysql-guide.md` | Panduan Docker Compose MySQL, portabilitas laptop/VPS, backup/restore | Baru M14 |
+| `repo-structure.md` | Struktur repo aktual + target `frontend/`, `flutter/`, `backend/`, `db/` | Diperbarui |
+| `data-model.md` | Konvensi data + tabel inti + relasi ringkas | Diperbarui M14 |
+| `ERD.md` | ERD visual & atribut kunci MySQL 8.0 | Diperbarui M14 |
+| `business-rules.md` | Harga, stok, voucher, metrik, otorisasi, snapshot historis | Baseline §9 |
+| `api-contract.md` | Spesifikasi lengkap endpoint REST `/api/v1` & envelope | Diperbarui M14 |
+| `auth-security-spec.md` | Native JWT, Argon2id hashing, rotasi token, RBAC & anti-IDOR | Baru M14 |
+| `openapi.yaml` | Spesifikasi OpenAPI 3.1 untuk antarmuka Swagger | Diperbarui M14 |
+| `backend-testing-strategy.md` | Strategi uji Bun Test, integrasi DB, atomic testing & quality gate | Baru M14 |
+| `fe-be-integration-plan.md` | Rencana migrasi bertahap frontend & Flutter dari mock ke backend nyata | Baru M14 |
+| `pages-ux.md` | Route map, halaman web/Android, state, nonfungsional | Baseline §11–§12 |
+| `design-system.md` | Token Biru UNIDA Gontor, tipografi, komponen, aksesibilitas | M9 |
+| `implementation-audit.md` | Audit dokumen vs code + matriks status kapabilitas | M9/M14 |
+| `acceptance-roadmap.md` | Acceptance, status mock/backend, prioritas pengerjaan | Diperbarui M14 |
+| `testing-deploy.md` | Strategi uji frontend, quality gate, env, deployment, risiko | M12 |
+| `frontend-mock.md` | Arsitektur mock web aktual + localStorage | Baseline M9 |
+| `flutter-mock.md` | Arsitektur mock Android aktual + batasan SDK/persistensi | Baseline M9 |
+| `parity-audit.md` | Audit parity data web ↔ Flutter (ID, slug, stok, status) | M8 |
 | `accessibility-audit.md` | Audit aksesibilitas WCAG 2.2 AA & responsif web/Flutter | M12 |
 | `uat-checklist.md` | UAT checklist final alur pembeli, merchant, dan admin | M12 |
 | `release-notes-v1.0.0-demo.md` | Release notes demo v1.0.0-demo ringkasan fitur | M12 |
 | `demo-e2e.md` | Skenario demo manual + `./scripts/demo-e2e.sh` | M8 |
-| `proposal/` | Proposal akademik web & Android (LaTeX, PDF, presentasi) + tautan dokumentasi | baru |
-| `../TODO.md` | Checklist kerja aktif + issue | turunan §14 |
-| `../AGENTS.md` | Aturan agen global | turunan §6–§7 |
+| `../TODO.md` | Checklist kerja aktif per stage + bukti verifikasi | Terpusat |
+| `../AGENTS.md` | Aturan agen global repo | Terpusat |
 
-## Konvensi
+## Konvensi Sistem
 
-- Bahasa UI: Indonesia. Mata uang: IDR. Zona waktu: Asia/Jakarta.
-- Satu Supabase project, satu DB, satu API — web & Android konsumsi API sama.
-- Pembayaran: COD saja, tanpa payment gateway.
-- Prioritas saat ini: **frontend + Flutter dengan data dummy**. `backend/` dan
-  `db/` ditunda, tetapi kontrak API tetap menjadi acuan interface mock.
-- Status kapabilitas wajib jelas: **mock**, **parsial**, **target backend**, atau
-  **belum**. Jangan menulis “selesai” untuk fitur backend yang belum ada.
-- Setiap perubahan perilaku code harus memperbarui dokumen terkait dan TODO.
+- **Bahasa UI**: Indonesia. **Mata Uang**: IDR (Rupiah). **Zona Waktu**: Asia/Jakarta (`+07:00`).
+- **Backend Stack**: Bun runtime, Elysia.js framework, Prisma ORM, MySQL 8.0 RDBMS.
+- **Dual-Driver Storage**: Local disk filesystem (default) atau S3-compatible (AWS S3, MinIO, Cloudflare R2) via switch satu baris `.env`.
+- **Database Portability**: Mendukung Docker Container (`docker-compose.mysql.yml`), MySQL native di laptop, atau VPS remote hanya melalui variabel `DATABASE_URL`.
+- **Metode Pembayaran**: COD Kampus (Cash On Delivery fisik), tanpa ketergantungan payment gateway eksternal.
