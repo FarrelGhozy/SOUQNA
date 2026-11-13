@@ -8,9 +8,15 @@ import { Badge } from './ui/Badge.js';
 import { StoreIcon, HeartIcon, PlusIcon, StarIcon, CheckIcon } from './ui/Icons.js';
 import { useToast } from './ui/ToastContext.js';
 
+export interface ProductCardProps {
+  p: Product;
+  storeName?: string;
+  onWishlistChange?: (productId: string, isWishlisted: boolean) => void;
+}
+
 // Kartu produk profesional UNIDA Gontor — harga dari helper, gambar fallback onError.
 // Mendukung wishlist toggle instan, badge status, ulasan bintang, dan quick add-to-cart (+).
-export function ProductCard({ p, storeName }: { p: Product; storeName?: string }) {
+export function ProductCard({ p, storeName, onWishlistChange }: ProductCardProps) {
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [addingCart, setAddingCart] = useState(false);
   const [addedSuccess, setAddedSuccess] = useState(false);
@@ -47,10 +53,12 @@ export function ProductCard({ p, storeName }: { p: Product; storeName?: string }
         await api.removeFromWishlist(p.id);
         setIsWishlisted(false);
         toast.info(`${p.name} dihapus dari wishlist.`);
+        onWishlistChange?.(p.id, false);
       } else {
         await api.addToWishlist(p.id);
         setIsWishlisted(true);
         toast.success(`${p.name} ditambahkan ke wishlist.`);
+        onWishlistChange?.(p.id, true);
       }
     } catch {
       toast.error('Gagal memperbarui wishlist.');

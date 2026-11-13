@@ -4,11 +4,8 @@ import { api } from '../lib/api-client.js';
 import type { Product, WishlistItem } from '../types/index.js';
 import { ProductCard } from '../components/ProductCard.js';
 import { ProductCardSkeleton } from '../components/ui/Skeleton.js';
-import { Button } from '../components/ui/Button.js';
 import { Alert } from '../components/ui/Alert.js';
 import { EmptyState } from '../components/ui/EmptyState.js';
-import { useToast } from '../components/ui/ToastContext.js';
-import { TrashIcon } from '../components/ui/Icons.js';
 
 export function WishlistPage() {
   const [items, setItems] = useState<WishlistItem[]>([]);
@@ -17,7 +14,6 @@ export function WishlistPage() {
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
   const nav = useNavigate();
-  const toast = useToast();
 
   const load = async () => {
     try {
@@ -43,13 +39,10 @@ export function WishlistPage() {
     load();
   }, []);
 
-  const handleRemove = async (productId: string) => {
-    try {
-      await api.removeFromWishlist(productId);
-      toast.info('Item dihapus dari wishlist.');
-      load();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Gagal menghapus item.');
+  const handleWishlistChange = (productId: string, isWishlisted: boolean) => {
+    if (!isWishlisted) {
+      setProds((prev) => prev.filter((p) => p.id !== productId));
+      setItems((prev) => prev.filter((i) => i.product_id !== productId));
     }
   };
 
@@ -62,7 +55,7 @@ export function WishlistPage() {
           <span>/</span>
           <span style={{ color: 'var(--unida-text)', fontWeight: 600 }}>Wishlist Saya</span>
         </nav>
-        <h1 style={{ fontSize: '24px', margin: 0 }}>Daftar Keinginan (Wishlist)</h1>
+        <h1 style={{ fontSize: '24px', margin: 0, color: 'var(--unida-navy)' }}>Daftar Keinginan (Wishlist)</h1>
         <p style={{ color: 'var(--muted)', fontSize: '14px', marginTop: 4 }}>
           {items.length} produk favorit yang Anda simpan
         </p>
@@ -79,25 +72,19 @@ export function WishlistPage() {
       ) : prods.length === 0 ? (
         <EmptyState
           title="Wishlist Masih Kosong"
-          description="Simpan produk incaran Anda agar mudah ditemukan kembali dan dibeli kapan saja."
+          description="Simpan produk incaran Anda dengan menekan ikon hati agar mudah ditemukan kembali dan dibeli kapan saja."
           actionLabel="Telusuri Katalog"
           onAction={() => nav('/search')}
         />
       ) : (
         <div className="grid-products">
           {prods.map((p) => (
-            <div key={p.id} style={{ display: 'flex', flexDirection: 'column' }}>
-              <ProductCard p={p} storeName={storeMap[p.store_id]} />
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => handleRemove(p.id)}
-                style={{ marginTop: 6, color: 'var(--danger)', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: 6 }}
-              >
-                <TrashIcon size={14} />
-                <span>Hapus dari Wishlist</span>
-              </Button>
-            </div>
+            <ProductCard
+              key={p.id}
+              p={p}
+              storeName={storeMap[p.store_id]}
+              onWishlistChange={handleWishlistChange}
+            />
           ))}
         </div>
       )}
