@@ -122,8 +122,8 @@ class _SearchScreenState extends State<SearchScreen> {
                             children: prods.map((p) => ProductCard(
                               p: p,
                               storeName: storeMap[p.storeId],
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(builder: (_) => ProductDetailScreen(productId: p.id))),
+                              onTap: () => Navigator.of(context).push<void>(
+                                MaterialPageRoute<void>(builder: (_) => ProductDetailScreen(productId: p.id))),
                             )).toList(),
                           ),
           ),

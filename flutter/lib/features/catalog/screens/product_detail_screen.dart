@@ -164,8 +164,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 style: const TextStyle(fontSize: 12, color: AppTheme.muted),
               ),
               trailing: const Icon(Icons.chevron_right, color: AppTheme.muted),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => StoreDetailScreen(storeId: store!.id)),
+              onTap: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(builder: (_) => StoreDetailScreen(storeId: store!.id)),
               ),
             ),
           ),

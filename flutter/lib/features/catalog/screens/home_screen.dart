@@ -56,14 +56,14 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _open(ProductMock p) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => ProductDetailScreen(productId: p.id)),
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => ProductDetailScreen(productId: p.id)),
     );
   }
 
   void _openSearch({String? categoryId, String? title}) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
         builder: (_) => Scaffold(
           appBar: AppBar(
             flexibleSpace: AppTheme.topBarFlexibleSpace,

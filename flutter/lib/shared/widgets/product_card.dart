@@ -117,8 +117,8 @@ class ProductCard extends StatelessWidget {
                         // Tautan Toko Interaktif
                         GestureDetector(
                           onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
+                            Navigator.of(context).push<void>(
+                              MaterialPageRoute<void>(
                                 builder: (_) => StoreDetailScreen(storeId: p.storeId),
                               ),
                             );

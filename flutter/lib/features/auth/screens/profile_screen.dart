@@ -214,7 +214,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const SizedBox(height: 12),
                       ElevatedButton(
                         onPressed: () => Navigator.of(context)
-                            .push(MaterialPageRoute(builder: (_) => const BecomeMerchantScreen()))
+                            .push<bool>(MaterialPageRoute<bool>(builder: (_) => const BecomeMerchantScreen()))
                             .then((ok) {
                           if (ok == true && mounted) setState(() => _init = false);
                         }),
@@ -326,14 +326,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     leading: const Icon(Icons.favorite_outline, color: AppTheme.unidaBlue),
                     title: const Text('Wishlist Saya', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                     trailing: const Icon(Icons.chevron_right, color: AppTheme.muted),
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WishlistScreen())),
+                    onTap: () => Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => const WishlistScreen())),
                   ),
                   const Divider(height: 1, indent: 56),
                   ListTile(
                     leading: const Icon(Icons.chat_bubble_outline, color: AppTheme.unidaBlue),
                     title: const Text('Pesan & Chat Toko', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                     trailing: const Icon(Icons.chevron_right, color: AppTheme.muted),
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ChatListScreen())),
+                    onTap: () => Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => const ChatListScreen())),
                   ),
                 ],
               ),

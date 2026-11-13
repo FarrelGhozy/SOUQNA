@@ -92,8 +92,8 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
           children: prods.map((p) => ProductCard(
             p: p,
             storeName: s.name,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => ProductDetailScreen(productId: p.id))),
+            onTap: () => Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(builder: (_) => ProductDetailScreen(productId: p.id))),
           )).toList(),
         ),
       ],

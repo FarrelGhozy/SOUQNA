@@ -49,7 +49,7 @@ class _BottomNavState extends State<BottomNav> {
     'SOUQNA — Beranda Pasar',
   ];
 
-  static const _needsAuth = [false, false, true, true, true];
+  static const _needsAuth = [false, false, false, true, true];
 
   @override
   void initState() {
@@ -141,10 +141,9 @@ class _BottomNavState extends State<BottomNav> {
 
   @override
   Widget build(BuildContext context) {
-    // ignore: deprecated_member_use — Listenable.merge untuk 2 ValueNotifier.
     return ListenableBuilder(
-      listenable: Listenable.merge([_auth.session, _auth.sellerMode]),
-      builder: (_, __) {
+      listenable: Listenable.merge([_auth.session, _auth.sellerMode, ApiClient.cartCount]),
+      builder: (context, _) {
         final seller = _sellerMode;
 
         // Reset indeks ke 0 ketika terjadi transisi antara mode pembeli dan penjual
@@ -176,7 +175,7 @@ class _BottomNavState extends State<BottomNav> {
                   child: TextButton.icon(
                     style: TextButton.styleFrom(
                       foregroundColor: AppTheme.unidaGold,
-                      backgroundColor: Colors.white.withOpacity(0.12),
+                      backgroundColor: Colors.white.withValues(alpha: 0.12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     ),
@@ -243,28 +242,40 @@ class _BottomNavState extends State<BottomNav> {
                       label: 'Pasar',
                     ),
                   ]
-                : const [
-                    BottomNavigationBarItem(
+                : [
+                    const BottomNavigationBarItem(
                       icon: Icon(Icons.home_outlined),
                       activeIcon: Icon(Icons.home),
                       label: 'Beranda',
                     ),
-                    BottomNavigationBarItem(
+                    const BottomNavigationBarItem(
                       icon: Icon(Icons.category_outlined),
                       activeIcon: Icon(Icons.category),
                       label: 'Kategori',
                     ),
                     BottomNavigationBarItem(
-                      icon: Icon(Icons.shopping_cart_outlined),
-                      activeIcon: Icon(Icons.shopping_cart),
+                      icon: Badge.count(
+                        count: ApiClient.cartCount.value,
+                        isLabelVisible: ApiClient.cartCount.value > 0,
+                        backgroundColor: AppTheme.unidaGold,
+                        textColor: AppTheme.unidaNavy,
+                        child: const Icon(Icons.shopping_cart_outlined),
+                      ),
+                      activeIcon: Badge.count(
+                        count: ApiClient.cartCount.value,
+                        isLabelVisible: ApiClient.cartCount.value > 0,
+                        backgroundColor: AppTheme.unidaGold,
+                        textColor: AppTheme.unidaNavy,
+                        child: const Icon(Icons.shopping_cart),
+                      ),
                       label: 'Keranjang',
                     ),
-                    BottomNavigationBarItem(
+                    const BottomNavigationBarItem(
                       icon: Icon(Icons.receipt_outlined),
                       activeIcon: Icon(Icons.receipt),
                       label: 'Pesanan',
                     ),
-                    BottomNavigationBarItem(
+                    const BottomNavigationBarItem(
                       icon: Icon(Icons.person_outline),
                       activeIcon: Icon(Icons.person),
                       label: 'Akun',

@@ -211,8 +211,8 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
             icon: Icons.inventory,
             title: 'Katalog Produk Toko',
             subtitle: 'Tambah, edit harga varian, ubah stok, & kelola tayang',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => ProductListScreen(ownerId: s!.id, storeId: store!.id)),
+            onTap: () => Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(builder: (_) => ProductListScreen(ownerId: s!.id, storeId: store!.id)),
             ).then((_) => _load()),
           ),
           const SizedBox(height: 8),
@@ -222,8 +222,8 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
             title: 'Pesanan Masuk COD',
             subtitle: 'Konfirmasi pesanan baru, proses pengantaran & terima pelunasan',
             trailingBadge: pendingCount > 0 ? '$pendingCount Baru' : null,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => MerchantOrdersScreen(ownerId: s!.id)),
+            onTap: () => Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(builder: (_) => MerchantOrdersScreen(ownerId: s!.id)),
             ).then((_) => _load()),
           ),
           const SizedBox(height: 8),
@@ -232,8 +232,8 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
             icon: Icons.settings,
             title: 'Pengaturan & Profil Toko',
             subtitle: 'Ubah jam operasional, lokasi pickup, dan ongkos kirim',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => StoreProfileScreen(ownerId: s!.id)),
+            onTap: () => Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(builder: (_) => StoreProfileScreen(ownerId: s!.id)),
             ).then((_) => _load()),
           ),
         ],

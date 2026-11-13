@@ -61,6 +61,69 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
   }
 
+  Future<void> _confirmCancel() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Batalkan Pesanan'),
+        content: const Text('Apakah Anda yakin ingin membatalkan pesanan ini? Stok produk akan dikembalikan secara otomatis.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Kembali')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.danger, foregroundColor: Colors.white),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Ya, Batalkan'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await _act('cancel', 'Pembatalan');
+    }
+  }
+
+  Future<void> _confirmReject() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Tolak Pesanan'),
+        content: const Text('Apakah Anda yakin ingin menolak pesanan ini? Stok produk akan dikembalikan ke tokomu.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Kembali')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.danger, foregroundColor: Colors.white),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Ya, Tolak'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await _act('reject', 'Penolakan');
+    }
+  }
+
+  Future<void> _confirmPaid() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Konfirmasi Pembayaran Tunai (Lunas)'),
+        content: Text('Pastikan Anda telah menerima uang tunai fisik COD sebesar ${formatIDR(o!.grandTotal)} dari pembeli.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Belum')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.unidaGold, foregroundColor: AppTheme.unidaNavy),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Sudah Terima Uang'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await _act('paid', 'Konfirmasi pelunasan COD');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -81,7 +144,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final pending = order.status == 'pending_merchant_confirmation';
     final accepted = order.status == 'accepted';
     final handed = order.status == 'ready_for_pickup' || order.status == 'out_for_delivery';
-    final terminal = order.status == 'completed' || order.status == 'rejected' || order.status == 'cancelled';
     final buttons = <Widget>[];
     if (!widget.isMerchant) {
       buttons.add(OutlinedButton.icon(
@@ -91,14 +153,22 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       ));
     }
     if (!widget.isMerchant && pending) {
-      buttons.add(ElevatedButton(onPressed: busy ? null : () => _act('cancel', 'Pembatalan'), child: const Text('Batalkan')));
+      buttons.add(OutlinedButton(
+        style: OutlinedButton.styleFrom(foregroundColor: AppTheme.danger, side: const BorderSide(color: AppTheme.danger)),
+        onPressed: busy ? null : _confirmCancel,
+        child: const Text('Batalkan Pesanan'),
+      ));
     }
     if (!widget.isMerchant && handed) {
       buttons.add(ElevatedButton(onPressed: busy ? null : () => _act('received', 'Konfirmasi terima'), child: const Text('Saya sudah terima')));
     }
     if (widget.isMerchant && pending) {
       buttons.add(ElevatedButton(onPressed: busy ? null : () => _act('accept', 'Penerimaan'), child: const Text('Terima')));
-      buttons.add(OutlinedButton(onPressed: busy ? null : () => _act('reject', 'Penolakan'), child: const Text('Tolak')));
+      buttons.add(OutlinedButton(
+        style: OutlinedButton.styleFrom(foregroundColor: AppTheme.danger, side: const BorderSide(color: AppTheme.danger)),
+        onPressed: busy ? null : _confirmReject,
+        child: const Text('Tolak'),
+      ));
     }
     if (widget.isMerchant && accepted && order.method == FulfillmentMethod.pickup) {
       buttons.add(ElevatedButton(onPressed: busy ? null : () => _act('ready', 'Siap diambil'), child: const Text('Siap diambil')));
@@ -106,8 +176,16 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     if (widget.isMerchant && accepted && order.method == FulfillmentMethod.merchantDelivery) {
       buttons.add(ElevatedButton(onPressed: busy ? null : () => _act('out', 'Pengantaran'), child: const Text('Antar sekarang')));
     }
-    if (widget.isMerchant && order.paymentStatus == 'unpaid' && !terminal) {
-      buttons.add(ElevatedButton(onPressed: busy ? null : () => _act('paid', 'Tandai lunas'), child: const Text('Tandai lunas')));
+    final canMarkPaid = widget.isMerchant &&
+        (handed || order.status == 'received_by_buyer') &&
+        order.paymentStatus == 'unpaid';
+    if (canMarkPaid) {
+      buttons.add(ElevatedButton.icon(
+        style: ElevatedButton.styleFrom(backgroundColor: AppTheme.unidaGold, foregroundColor: AppTheme.unidaNavy),
+        icon: const Icon(Icons.check_circle_outline, size: 16),
+        onPressed: busy ? null : _confirmPaid,
+        label: const Text('Tandai Lunas COD'),
+      ));
     }
     return ListView(
       padding: const EdgeInsets.all(16),

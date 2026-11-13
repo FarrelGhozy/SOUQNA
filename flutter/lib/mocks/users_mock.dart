@@ -19,10 +19,23 @@ class UserMock {
     this.defaultLocation,
   });
 
-  UserMock copyWith({String? fullName, String? phone, String? defaultLocation, bool? hasStore, String? storeId}) => UserMock(
-    id: id, fullName: fullName ?? this.fullName, email: email,
-    role: role, hasStore: hasStore ?? this.hasStore, storeId: storeId ?? this.storeId,
-    phone: phone ?? this.phone, defaultLocation: defaultLocation ?? this.defaultLocation,
+  UserMock copyWith({
+    String? fullName,
+    String? email,
+    String? role,
+    String? phone,
+    String? defaultLocation,
+    bool? hasStore,
+    String? storeId,
+  }) => UserMock(
+    id: id,
+    fullName: fullName ?? this.fullName,
+    email: email ?? this.email,
+    role: role ?? this.role,
+    hasStore: hasStore ?? this.hasStore,
+    storeId: storeId ?? this.storeId,
+    phone: phone ?? this.phone,
+    defaultLocation: defaultLocation ?? this.defaultLocation,
   );
 }
 

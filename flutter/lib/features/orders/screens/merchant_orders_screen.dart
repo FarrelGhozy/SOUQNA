@@ -102,8 +102,8 @@ class _MerchantOrdersScreenState extends State<MerchantOrdersScreen> {
             ),
             child: InkWell(
               borderRadius: BorderRadius.circular(12),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: o.id, isMerchant: true)),
+              onTap: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(builder: (_) => OrderDetailScreen(orderId: o.id, isMerchant: true)),
               ).then((_) => _load()),
               child: Padding(
                 padding: const EdgeInsets.all(14),

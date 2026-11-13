@@ -81,7 +81,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                           fontWeight: FontWeight.bold)),
                                   subtitle: Text(t.id),
                                   onTap: () => Navigator.of(context)
-                                      .push(MaterialPageRoute(
+                                      .push<void>(MaterialPageRoute<void>(
                                           builder: (_) => ThreadScreen(
                                               convId: t.id)))
                                       .then((_) => _load()),

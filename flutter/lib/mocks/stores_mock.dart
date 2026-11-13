@@ -18,6 +18,26 @@ class StoreMock {
     required this.status,
     required this.ownerId,
   });
+
+  StoreMock copyWith({
+    String? id,
+    String? name,
+    String? description,
+    String? pickupLocation,
+    bool? deliveryAvailable,
+    int? deliveryFee,
+    String? status,
+    String? ownerId,
+  }) => StoreMock(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    description: description ?? this.description,
+    pickupLocation: pickupLocation ?? this.pickupLocation,
+    deliveryAvailable: deliveryAvailable ?? this.deliveryAvailable,
+    deliveryFee: deliveryFee ?? this.deliveryFee,
+    status: status ?? this.status,
+    ownerId: ownerId ?? this.ownerId,
+  );
 }
 
 const storesMock = [

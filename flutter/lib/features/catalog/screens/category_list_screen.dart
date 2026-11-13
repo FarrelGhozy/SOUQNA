@@ -60,7 +60,7 @@ class _CategoryListScreenState extends State<CategoryListScreen> {
               title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.bold)),
               subtitle: Text(c.slug),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+              onTap: () => Navigator.of(context).push<void>(MaterialPageRoute<void>(
                 builder: (_) => Scaffold(
                   appBar: AppBar(
                     flexibleSpace: AppTheme.topBarFlexibleSpace,

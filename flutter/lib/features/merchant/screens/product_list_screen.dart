@@ -91,7 +91,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
               const SizedBox(height: 16),
               ElevatedButton.icon(
                 onPressed: () => Navigator.of(context)
-                    .push(MaterialPageRoute(
+                    .push<void>(MaterialPageRoute<void>(
                         builder: (_) => ProductFormScreen(ownerId: widget.ownerId, storeId: widget.storeId)))
                     .then((_) => _load()),
                 icon: const Icon(Icons.add),
@@ -141,7 +141,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
               child: InkWell(
                 borderRadius: BorderRadius.circular(12),
                 onTap: () => Navigator.of(context)
-                    .push(MaterialPageRoute(
+                    .push<void>(MaterialPageRoute<void>(
                         builder: (_) => ProductFormScreen(
                             ownerId: widget.ownerId, storeId: widget.storeId, productId: p.id)))
                     .then((_) => _load()),
@@ -260,7 +260,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
           backgroundColor: AppTheme.unidaBlue,
           foregroundColor: Colors.white,
           onPressed: () => Navigator.of(context)
-              .push(MaterialPageRoute(
+              .push<void>(MaterialPageRoute<void>(
                   builder: (_) => ProductFormScreen(ownerId: widget.ownerId, storeId: widget.storeId)))
               .then((_) => _load()),
           icon: const Icon(Icons.add),
@@ -279,7 +279,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
         backgroundColor: AppTheme.unidaBlue,
         foregroundColor: Colors.white,
         onPressed: () => Navigator.of(context)
-            .push(MaterialPageRoute(
+            .push<void>(MaterialPageRoute<void>(
                 builder: (_) => ProductFormScreen(ownerId: widget.ownerId, storeId: widget.storeId)))
             .then((_) => _load()),
         child: const Icon(Icons.add),

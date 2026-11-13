@@ -1,4 +1,6 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' hide Category;
+import '../auth/mock_auth.dart';
 import '../../mocks/categories_mock.dart';
 import '../../mocks/products_mock.dart';
 import '../../mocks/stores_mock.dart';
@@ -176,6 +178,9 @@ class MessageMock {
 class ApiClient {
   final Dio dio = Dio(BaseOptions(baseUrl: 'http://localhost:3000/api/v1'));
 
+  Future<void> _delay([int ms = 40]) =>
+      Future<void>.delayed(Duration(milliseconds: ms));
+
   // --- Merchant dummy: toko/produk milik sendiri (in-memory + override) ---
   static final List<StoreMock> _extraStores = [];
   static final Map<String, StoreMock> _storeOv = {};
@@ -184,7 +189,6 @@ class ApiClient {
   static final Map<String, VariantMock> _varOv = {};
   static final Map<String, List<VariantMock>> _addedVars = {};
   static final Set<String> _deletedProd = {};
-  static int _mseq = 0;
 
   StoreMock _effStore(StoreMock s) => _storeOv[s.id] ?? s;
   List<StoreMock> _allStores() =>
@@ -243,7 +247,7 @@ class ApiClient {
   }
 
   Future<StoreMock?> getMyStore(String ownerId) async {
-    await Future.delayed(const Duration(milliseconds: 30));
+    await _delay(30);
     return _myStore(ownerId);
   }
 
@@ -256,7 +260,7 @@ class ApiClient {
     required bool deliveryAvailable,
     required int deliveryFee,
   }) async {
-    await Future.delayed(const Duration(milliseconds: 60));
+    await _delay(60);
     if (_myStore(ownerId) != null) {
       throw Exception('Akun ini sudah memiliki toko — 1 akun hanya 1 toko.');
     }
@@ -281,7 +285,7 @@ class ApiClient {
     bool? deliveryAvailable,
     int? deliveryFee,
   }) async {
-    await Future.delayed(const Duration(milliseconds: 50));
+    await _delay(50);
     final cur = _myStore(ownerId);
     if (cur == null) throw Exception('Belum punya toko.');
     if (name != null && name.trim().length < 3) {
@@ -310,7 +314,7 @@ class ApiClient {
   }
 
   Future<List<ProductMock>> getMyProducts(String storeId) async {
-    await Future.delayed(const Duration(milliseconds: 40));
+    await _delay(40);
     final list = _allProducts().where((p) => p.storeId == storeId).toList();
     list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return list;
@@ -326,7 +330,7 @@ class ApiClient {
     String imageUrl = '',
     required List<VariantMock> variants,
   }) async {
-    await Future.delayed(const Duration(milliseconds: 60));
+    await _delay(60);
     final st = _myStore(ownerId);
     if (st == null || st.id != storeId) throw Exception('Belum punya toko.');
     if (name.trim().length < 3) throw Exception('Nama produk minimal 3 karakter.');
@@ -363,7 +367,7 @@ class ApiClient {
     String? status,
     String? imageUrl,
   }) async {
-    await Future.delayed(const Duration(milliseconds: 50));
+    await _delay(50);
     final st = _myStore(ownerId);
     if (st == null) throw Exception('Belum punya toko.');
     final live = _raw(productId);
@@ -386,7 +390,7 @@ class ApiClient {
   }
 
   Future<void> deleteMyProduct({required String ownerId, required String productId}) async {
-    await Future.delayed(const Duration(milliseconds: 50));
+    await _delay(50);
     final st = _myStore(ownerId);
     if (st == null) throw Exception('Belum punya toko.');
     final live = _raw(productId);
@@ -409,7 +413,7 @@ class ApiClient {
     required int price,
     required int stock,
   }) async {
-    await Future.delayed(const Duration(milliseconds: 50));
+    await _delay(50);
     final st = _myStore(ownerId);
     if (st == null) throw Exception('Belum punya toko.');
     final live = _raw(productId);
@@ -431,7 +435,7 @@ class ApiClient {
     int? price,
     int? stock,
   }) async {
-    await Future.delayed(const Duration(milliseconds: 50));
+    await _delay(50);
     final st = _myStore(ownerId);
     if (st == null) throw Exception('Belum punya toko.');
     final pid = _ownerProductOf(variantId);
@@ -458,12 +462,12 @@ class ApiClient {
   }
 
   Future<List<Category>> getCategories() async {
-    await Future.delayed(const Duration(milliseconds: 60));
+    await _delay(60);
     return categoriesMock;
   }
 
   Future<List<StoreMock>> getStores() async {
-    await Future.delayed(const Duration(milliseconds: 60));
+    await _delay(60);
     return _allStores().where((s) => s.status == 'active').toList();
   }
 
@@ -477,7 +481,7 @@ class ApiClient {
     int page = 1,
     int limit = 12,
   }) async {
-    await Future.delayed(const Duration(milliseconds: 60));
+    await _delay(60);
     final active = _allStores().where((s) => s.status == 'active').map((s) => s.id).toSet();
     var list = _allProducts().where((p) {
       if (p.status != 'published') return false;
@@ -515,7 +519,7 @@ class ApiClient {
   }
 
   Future<ProductMock?> getProduct(String id) async {
-    await Future.delayed(const Duration(milliseconds: 60));
+    await _delay(60);
     try {
       return _allProducts().firstWhere((p) => p.id == id);
     } catch (_) {
@@ -524,7 +528,7 @@ class ApiClient {
   }
 
   Future<StoreMock?> getStore(String id) async {
-    await Future.delayed(const Duration(milliseconds: 60));
+    await _delay(60);
     try {
       return _allStores().firstWhere((s) => s.id == id);
     } catch (_) {
@@ -533,15 +537,84 @@ class ApiClient {
   }
 
   Future<List<ProductMock>> getStoreProducts(String storeId) async {
-    await Future.delayed(const Duration(milliseconds: 60));
+    await _delay(60);
     return _allProducts().where((p) => p.storeId == storeId && p.status == 'published').toList();
   }
 
-  // --- Cart multi-toko (in-memory dummy, shared antar layar) ---
-  static final List<CartLine> _cart = [
-    CartLine(id: 'cart-1', variantId: 'var-01a', quantity: 2),
-    CartLine(id: 'cart-2', variantId: 'var-04a', quantity: 1),
-  ];
+  // --- Cart multi-toko (scoped per user, in-memory dummy, reaktif) ---
+  static final ValueNotifier<int> cartCount = ValueNotifier<int>(0);
+  static final Map<String, List<CartLine>> _userCarts = {};
+  static bool _initialized = false;
+
+  ApiClient() {
+    _ensureInitialized();
+  }
+
+  static void _ensureInitialized() {
+    if (_initialized) return;
+    _initialized = true;
+    MockAuth.instance.session.addListener(_onAuthChanged);
+    _notifyCart();
+  }
+
+  static void _onAuthChanged() {
+    final s = MockAuth.instance.session.value;
+    if (s != null) {
+      mergeGuestCart(s.id);
+    }
+    _notifyCart();
+  }
+
+  static String get _currentCartKey {
+    final s = MockAuth.instance.session.value;
+    return s != null ? s.id : 'guest';
+  }
+
+  static List<CartLine> _getCart([String? key]) {
+    final k = key ?? _currentCartKey;
+    if (!_userCarts.containsKey(k)) {
+      if (k == 'user-buyer-1') {
+        _userCarts[k] = [
+          CartLine(id: 'cart-1', variantId: 'var-01a', quantity: 2),
+          CartLine(id: 'cart-2', variantId: 'var-04a', quantity: 1),
+        ];
+      } else {
+        _userCarts[k] = [];
+      }
+    }
+    return _userCarts[k]!;
+  }
+
+  static void _notifyCart() {
+    final cart = _getCart();
+    cartCount.value = cart.fold<int>(0, (sum, item) => sum + item.quantity);
+  }
+
+  static void refreshCartCount() {
+    _notifyCart();
+  }
+
+  static void mergeGuestCart(String userId) {
+    final guestCart = _userCarts['guest'];
+    if (guestCart == null || guestCart.isEmpty) return;
+
+    final userCart = _getCart(userId);
+    for (final item in guestCart) {
+      final existingIndex = userCart.indexWhere((c) => c.variantId == item.variantId);
+      if (existingIndex >= 0) {
+        userCart[existingIndex].quantity += item.quantity;
+      } else {
+        userCart.add(CartLine(
+          id: 'cart-${DateTime.now().millisecondsSinceEpoch}-${item.variantId}',
+          variantId: item.variantId,
+          quantity: item.quantity,
+        ));
+      }
+    }
+    guestCart.clear();
+    _notifyCart();
+  }
+
   static final Map<String, int> _stockOv = {};
   static int _seq = 2;
 
@@ -585,52 +658,59 @@ class ApiClient {
   }
 
   Future<List<CartDetailed>> getCartDetailed() async {
-    await Future.delayed(const Duration(milliseconds: 60));
-    return _cart.map(_detail).toList();
+    await _delay(60);
+    return _getCart().map(_detail).toList();
   }
 
   Future<void> addToCart(String variantId, [int qty = 1]) async {
-    await Future.delayed(const Duration(milliseconds: 30));
+    await _delay(30);
     final r = _resolve(variantId);
     if (r == null) throw Exception('Varian tidak ditemukan.');
     if (r.p.status != 'published') throw Exception('Produk disembunyikan.');
     if (r.s == null || r.s!.status != 'active') throw Exception('Toko nonaktif — tidak bisa checkout.');
     final stock = _stockOf(r.v.id, r.v.stock);
     if (stock <= 0) throw Exception('Stok habis.');
+    final cart = _getCart();
     CartLine? ex;
     try {
-      ex = _cart.firstWhere((c) => c.variantId == variantId);
+      ex = cart.firstWhere((c) => c.variantId == variantId);
     } catch (_) {}
     final want = (ex?.quantity ?? 0) + qty;
     if (want > stock) throw Exception('Sisa stok $stock.');
     if (ex != null) {
       ex.quantity = want;
     } else {
-      _cart.add(CartLine(id: 'cart-${DateTime.now().millisecondsSinceEpoch}', variantId: variantId, quantity: qty));
+      cart.add(CartLine(id: 'cart-${DateTime.now().millisecondsSinceEpoch}', variantId: variantId, quantity: qty));
     }
+    _notifyCart();
   }
 
   Future<void> updateCartItemQty(String id, int qty) async {
-    await Future.delayed(const Duration(milliseconds: 30));
-    final i = _cart.indexWhere((c) => c.id == id);
+    await _delay(30);
+    final cart = _getCart();
+    final i = cart.indexWhere((c) => c.id == id);
     if (i < 0) throw Exception('Item tidak ada di keranjang.');
     if (qty <= 0) {
-      _cart.removeAt(i);
+      cart.removeAt(i);
+      _notifyCart();
       return;
     }
-    final r = _resolve(_cart[i].variantId);
+    final r = _resolve(cart[i].variantId);
     if (r != null && qty > _stockOf(r.v.id, r.v.stock)) throw Exception('Sisa stok ${_stockOf(r.v.id, r.v.stock)}.');
-    _cart[i].quantity = qty;
+    cart[i].quantity = qty;
+    _notifyCart();
   }
 
   Future<void> removeCartItem(String id) async {
-    await Future.delayed(const Duration(milliseconds: 30));
-    _cart.removeWhere((c) => c.id == id);
+    await _delay(30);
+    final cart = _getCart();
+    cart.removeWhere((c) => c.id == id);
+    _notifyCart();
   }
 
   // --- Voucher (aturan sama dengan web: aktif, expired, min-subtotal) ---
   Future<List<VoucherMock>> getVouchers() async {
-    await Future.delayed(const Duration(milliseconds: 40));
+    await _delay(40);
     return vouchersMock;
   }
 
@@ -650,7 +730,7 @@ class ApiClient {
   }
 
   Future<int> validateVoucher(String code, int subtotal) async {
-    await Future.delayed(const Duration(milliseconds: 40));
+    await _delay(40);
     return voucherAmount(code, subtotal);
   }
 
@@ -690,7 +770,7 @@ class ApiClient {
         if (st == null || !st.deliveryAvailable) {
           errors.add('${st?.name ?? sid} tidak melayani pengantaran.');
         } else if ((locations[sid] ?? '').trim().isEmpty) {
-          errors.add('Isi lokasi serah terima untuk ${st?.name ?? sid}.');
+          errors.add('Isi lokasi serah terima untuk ${st.name}.');
         }
       }
     }
@@ -709,13 +789,20 @@ class ApiClient {
     final sids = byStore.keys.toList();
     var acc = 0;
     final perStore = <StoreBreakdown>[];
+    int round100(num val) => (val / 100).round() * 100;
+
     for (var idx = 0; idx < sids.length; idx++) {
       final sid = sids[idx];
       final ls = byStore[sid]!;
       final st = _allStores().firstWhere((x) => x.id == sid);
       final sub = ls.fold(0, (s, l) => s + l.lineTotal);
-      final d = idx < sids.length - 1 ? (discount * sub / subtotal).round() : discount - acc;
-      acc += d;
+      int d;
+      if (idx < sids.length - 1) {
+        d = subtotal > 0 ? round100(discount * sub / subtotal) : 0;
+        acc += d;
+      } else {
+        d = (discount - acc).clamp(0, discount);
+      }
       final fee = methods[sid] == FulfillmentMethod.pickup ? 0 : st.deliveryFee;
       perStore.add(StoreBreakdown(storeId: sid, storeName: st.name, subtotal: sub,
         discount: d, deliveryFee: fee, method: methods[sid]!));
@@ -728,12 +815,16 @@ class ApiClient {
     required Map<String, String> locations,
     String? voucherCode,
   }) async {
-    await Future.delayed(const Duration(milliseconds: 80));
-    final prev = validateCheckout(items: List.of(_cart), methods: methods,
+    final me = MockAuth.instance.session.value;
+    if (me == null) throw Exception('Wajib login untuk checkout.');
+
+    await _delay(80);
+    final cart = _getCart();
+    final prev = validateCheckout(items: List.of(cart), methods: methods,
       locations: locations, voucherCode: voucherCode);
     // Mutasi stok (atomik: hanya setelah validasi lolos).
     for (final ps in prev.perStore) {
-      for (final l in _cart.where((c) {
+      for (final l in cart.where((c) {
         final r = _resolve(c.variantId);
         return r != null && r.p.storeId == ps.storeId;
       })) {
@@ -751,7 +842,7 @@ class ApiClient {
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     for (final ps in prev.perStore) {
       final its = <OrderItemMock>[];
-      for (final l in _cart.where((c) {
+      for (final l in cart.where((c) {
         final r = _resolve(c.variantId);
         return r != null && r.p.storeId == ps.storeId;
       })) {
@@ -762,14 +853,15 @@ class ApiClient {
       }
       _orders.add(OrderMock(
         id: 'ord-$nowMs-${ps.storeId}',
-        storeId: ps.storeId, storeName: ps.storeName, buyerId: _buyer,
+        storeId: ps.storeId, storeName: ps.storeName, buyerId: me.id,
         status: 'pending_merchant_confirmation', paymentStatus: 'unpaid',
         method: ps.method, deliveryFee: ps.deliveryFee,
         subtotal: ps.subtotal, discount: ps.discount, items: its,
         history: const [HistoryMock('created', 'pending_merchant_confirmation', 'Checkout dibuat.')],
       ));
     }
-    _cart.clear();
+    cart.clear();
+    _notifyCart();
     return CheckoutResult(code: code, orders: orders);
   }
 
@@ -801,7 +893,7 @@ class ApiClient {
   ];
 
   Future<List<OrderMock>> getOrders({String? buyerId}) async {
-    await Future.delayed(const Duration(milliseconds: 60));
+    await _delay(60);
     var list = _orders.toList();
     if (buyerId != null && buyerId.isNotEmpty) {
       list = list.where((o) => o.buyerId == buyerId).toList();
@@ -811,13 +903,13 @@ class ApiClient {
   }
 
   Future<List<OrderMock>> getMerchantOrders(String ownerId) async {
-    await Future.delayed(const Duration(milliseconds: 60));
+    await _delay(60);
     final mine = _allStores().where((s) => s.ownerId == ownerId).map((s) => s.id).toSet();
     return _orders.where((o) => mine.contains(o.storeId)).toList();
   }
 
   Future<OrderMock?> getOrder(String id) async {
-    await Future.delayed(const Duration(milliseconds: 60));
+    await _delay(60);
     try {
       return _orders.firstWhere((o) => o.id == id);
     } catch (_) {
@@ -827,7 +919,7 @@ class ApiClient {
 
   /// Transisi legal saja; [isMerchant] = pemilik toko, else pembeli pemilik.
   Future<OrderMock> transitionOrder(String id, String action, {required bool isMerchant}) async {
-    await Future.delayed(const Duration(milliseconds: 50));
+    await _delay(50);
     final o = _orders.firstWhere((x) => x.id == id, orElse: () => throw Exception('Pesanan tidak ditemukan.'));
     final from = o.status;
     void needBuyer() {
@@ -895,18 +987,18 @@ class ApiClient {
   };
 
   Future<List<ProductMock>> getWishlist(String userId) async {
-    await Future.delayed(const Duration(milliseconds: 30));
+    await _delay(30);
     final ids = _wishlist[userId] ?? const <String>{};
     return _allProducts().where((p) => ids.contains(p.id)).toList();
   }
 
   Future<bool> isWishlisted(String userId, String productId) async {
-    await Future.delayed(const Duration(milliseconds: 20));
+    await _delay(20);
     return _wishlist[userId]?.contains(productId) ?? false;
   }
 
   Future<void> addToWishlist(String userId, String productId) async {
-    await Future.delayed(const Duration(milliseconds: 40));
+    await _delay(40);
     if (userId.isEmpty) throw Exception('Wajib login untuk menyimpan wishlist.');
     ProductMock? p;
     try {
@@ -925,7 +1017,7 @@ class ApiClient {
   }
 
   Future<void> removeFromWishlist(String userId, String productId) async {
-    await Future.delayed(const Duration(milliseconds: 40));
+    await _delay(40);
     if (userId.isEmpty) throw Exception('Wajib login.');
     _wishlist[userId]?.remove(productId);
   }
@@ -944,14 +1036,14 @@ class ApiClient {
   ];
 
   Future<List<ReviewMock>> getReviews(String productId) async {
-    await Future.delayed(const Duration(milliseconds: 40));
+    await _delay(40);
     final list = _reviews.where((r) => r.productId == productId).toList();
     list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return list;
   }
 
   Future<ReviewMock?> getReviewForItem(String orderItemId) async {
-    await Future.delayed(const Duration(milliseconds: 20));
+    await _delay(20);
     try {
       return _reviews.firstWhere((r) => r.orderItemId == orderItemId);
     } catch (_) {
@@ -965,7 +1057,7 @@ class ApiClient {
     required int rating,
     String text = '',
   }) async {
-    await Future.delayed(const Duration(milliseconds: 50));
+    await _delay(50);
     if (buyerId.isEmpty) throw Exception('Wajib login untuk memberi ulasan.');
     OrderMock? owner;
     OrderItemMock? item;
@@ -1051,7 +1143,7 @@ class ApiClient {
 
   Future<List<ConversationMock>> getConversations(
       String userId, Set<String> storeIds) async {
-    await Future.delayed(const Duration(milliseconds: 30));
+    await _delay(30);
     if (userId.isEmpty) throw Exception('Wajib login untuk membuka chat.');
     return _convs
         .where((c) => _isParticipant(c, userId, storeIds))
@@ -1060,7 +1152,7 @@ class ApiClient {
 
   Future<ConversationMock> getOrCreateConversation(
       String buyerId, String storeId) async {
-    await Future.delayed(const Duration(milliseconds: 40));
+    await _delay(40);
     if (buyerId.isEmpty) throw Exception('Wajib login untuk chat.');
     if (_allStores().every((s) => s.id != storeId)) {
       throw Exception('Toko tidak ditemukan.');
@@ -1080,7 +1172,7 @@ class ApiClient {
 
   Future<({List<MessageMock> messages, int hidden})> getMessages(
       String convId, String userId, Set<String> storeIds) async {
-    await Future.delayed(const Duration(milliseconds: 30));
+    await _delay(30);
     if (userId.isEmpty) throw Exception('Wajib login.');
     ConversationMock? conv;
     try {
@@ -1101,7 +1193,7 @@ class ApiClient {
 
   Future<MessageMock> sendMessage(String convId, String senderId,
       Set<String> storeIds, String body) async {
-    await Future.delayed(const Duration(milliseconds: 40));
+    await _delay(40);
     if (senderId.isEmpty) throw Exception('Wajib login.');
     ConversationMock? conv;
     try {
@@ -1141,7 +1233,7 @@ class ApiClient {
     Map<String, int> unreadCounts,
     int totalUnread,
   })> getChatOverview(String userId, Set<String> storeIds) async {
-    await Future.delayed(const Duration(milliseconds: 30));
+    await _delay(30);
     if (userId.isEmpty) {
       return (
         conversations: <ConversationMock>[],
@@ -1198,5 +1290,23 @@ class ApiClient {
       unreadCounts: unreadMap,
       totalUnread: totalUnread,
     );
+  }
+
+  // --- Admin Moderasi Toko M7/M14 ---
+  Future<List<StoreMock>> getAdminStores() async {
+    final me = MockAuth.instance.session.value;
+    if (me?.role != 'admin') throw Exception('Hanya admin.');
+    await _delay(40);
+    return _allStores();
+  }
+
+  Future<StoreMock> setStoreStatusAdmin(String storeId, String status) async {
+    final me = MockAuth.instance.session.value;
+    if (me?.role != 'admin') throw Exception('Hanya admin.');
+    await _delay(50);
+    final s = _allStores().firstWhere((x) => x.id == storeId, orElse: () => throw Exception('Toko tidak ditemukan.'));
+    final updated = s.copyWith(status: status);
+    _storeOv[storeId] = updated;
+    return updated;
   }
 }

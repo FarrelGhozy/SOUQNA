@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/auth/mock_auth.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/widgets/souqna_logo.dart';
+import 'register_screen.dart';
 
 /// Portal Masuk Civitas Kampus — Acuan Biru UNIDA Gontor.
 class LoginScreen extends StatefulWidget {
@@ -14,9 +15,18 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _auth = MockAuth.instance;
-  final _email = TextEditingController(text: 'budi@kampus.ac.id');
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  bool _obscurePassword = true;
   String? err;
   bool busy = false;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
 
   Future<void> _go(Future<void> Function() fn) async {
     setState(() {
@@ -30,6 +40,23 @@ class _LoginScreenState extends State<LoginScreen> {
     } finally {
       if (mounted) setState(() => busy = false);
     }
+  }
+
+  Future<void> _handleEmailLogin() async {
+    final email = _email.text.trim();
+    if (email.isEmpty || !_auth.validEmail(email)) {
+      setState(() => err = 'Masukkan alamat email kampus yang valid.');
+      return;
+    }
+    await _go(() => _auth.loginWithEmail(email));
+  }
+
+  void _openRegister() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => const RegisterScreen(),
+      ),
+    );
   }
 
   @override
@@ -49,7 +76,7 @@ class _LoginScreenState extends State<LoginScreen> {
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: AppTheme.unidaNavy.withOpacity(0.15),
+                color: AppTheme.unidaNavy.withValues(alpha: 0.15),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
@@ -75,7 +102,7 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 4),
               Text(
                 'Gunakan akun civitas akademika UNIDA Gontor untuk belanja atau berjualan.',
-                style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 12),
+                style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12),
               ),
             ],
           ),
@@ -90,7 +117,7 @@ class _LoginScreenState extends State<LoginScreen> {
             decoration: BoxDecoration(
               color: AppTheme.warningSoft,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppTheme.warning.withOpacity(0.3)),
+              border: Border.all(color: AppTheme.warning.withValues(alpha: 0.3)),
             ),
             child: Row(
               children: [
@@ -114,7 +141,7 @@ class _LoginScreenState extends State<LoginScreen> {
             decoration: BoxDecoration(
               color: AppTheme.dangerSoft,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppTheme.danger.withOpacity(0.3)),
+              border: Border.all(color: AppTheme.danger.withValues(alpha: 0.3)),
             ),
             child: Row(
               children: [
@@ -130,7 +157,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
 
-        // Input Email
+        // Input Form
         Card(
           elevation: 0,
           shape: RoundedRectangleBorder(
@@ -146,16 +173,34 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 8),
                 TextField(
                   controller: _email,
+                  keyboardType: TextInputType.emailAddress,
                   decoration: const InputDecoration(
                     hintText: 'nama@kampus.ac.id',
                     prefixIcon: Icon(Icons.alternate_email, size: 20, color: AppTheme.unidaBlue),
                   ),
                 ),
                 const SizedBox(height: 14),
+
+                const Text('Kata Sandi', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _password,
+                  obscureText: _obscurePassword,
+                  decoration: InputDecoration(
+                    hintText: 'Masukkan kata sandi akun',
+                    prefixIcon: const Icon(Icons.lock_outline, size: 20, color: AppTheme.unidaBlue),
+                    suffixIcon: IconButton(
+                      icon: Icon(_obscurePassword ? Icons.visibility_off : Icons.visibility, size: 20),
+                      onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
-                    onPressed: busy ? null : () => _go(() => _auth.loginWithEmail(_email.text)),
+                    onPressed: busy ? null : _handleEmailLogin,
                     child: Text(busy ? 'Memproses...' : 'Masuk Sekarang'),
                   ),
                 ),
@@ -214,11 +259,24 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 14),
 
-        // Pilihan Akun Tersimpan
+        // Tautan Daftar Baru
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Text('Belum memiliki akun civitas?', style: TextStyle(color: AppTheme.muted, fontSize: 13)),
+            TextButton(
+              onPressed: _openRegister,
+              child: const Text('Daftar di sini', style: TextStyle(fontWeight: FontWeight.w700, color: AppTheme.unidaBlue)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+
+        // Pilihan Akun Cepat (Preset Demo)
         const Text(
-          'Pilih Akun Tersimpan',
+          'Masuk Cepat Akun Demo',
           style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: AppTheme.unidaNavy),
         ),
         const SizedBox(height: 10),
@@ -272,7 +330,7 @@ class _LoginScreenState extends State<LoginScreen> {
         leading: Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: color.withOpacity(0.1),
+            color: color.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Icon(icon, color: color, size: 22),

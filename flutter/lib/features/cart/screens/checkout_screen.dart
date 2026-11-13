@@ -14,7 +14,6 @@ class CheckoutScreen extends StatefulWidget {
 class _CheckoutScreenState extends State<CheckoutScreen> {
   final _api = ApiClient();
   final _code = TextEditingController();
-  final _note = TextEditingController();
   final _loc = <String, TextEditingController>{};
   bool loading = true;
   bool submitting = false;
@@ -119,7 +118,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               locations: _locations,
                               voucherCode: _code.text.isEmpty ? null : _code.text);
                             if (context.mounted) {
-                              Navigator.of(context).pushReplacement(MaterialPageRoute(
+                              Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
                                 builder: (_) => CheckoutSuccessScreen(result: r)));
                             }
                           } catch (e) {

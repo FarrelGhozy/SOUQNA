@@ -107,7 +107,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
                                     },
                                   ),
                                   onTap: () => Navigator.of(context)
-                                      .push(MaterialPageRoute(
+                                      .push<void>(MaterialPageRoute<void>(
                                           builder: (_) => ProductDetailScreen(productId: p.id)))
                                       .then((_) => _load()),
                                 ),

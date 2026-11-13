@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../core/api/api_client.dart';
+import '../../../core/auth/mock_auth.dart';
 import '../../../core/utils/money.dart';
 import '../../../shared/theme/app_theme.dart';
+import '../../auth/screens/login_screen.dart';
 import 'checkout_screen.dart';
 
 /// Keranjang belanja multi-toko SOUQNA — Acuan Biru UNIDA Gontor.
@@ -103,6 +105,8 @@ class _CartScreenState extends State<CartScreen> {
     final total = lines.fold(0, (s, l) => s + l.lineTotal);
     final blocked = lines.where((l) => !l.purchasable).length;
 
+    final isLoggedIn = MockAuth.instance.session.value != null;
+
     return Column(
       children: [
         if (err != null)
@@ -114,6 +118,28 @@ class _CartScreenState extends State<CartScreen> {
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(err!, style: const TextStyle(color: AppTheme.danger, fontSize: 13, fontWeight: FontWeight.w600)),
+          ),
+        if (!isLoggedIn && lines.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppTheme.unidaBlue.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppTheme.unidaBlue.withValues(alpha: 0.25)),
+            ),
+            child: Row(
+              children: const [
+                Icon(Icons.info_outline, color: AppTheme.unidaBlue, size: 20),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Anda sedang melihat keranjang sebagai tamu. Masuk atau buat akun baru untuk melanjutkan checkout pesanan COD kampus.',
+                    style: TextStyle(color: AppTheme.unidaNavy, fontSize: 12, fontWeight: FontWeight.w500),
+                  ),
+                ),
+              ],
+            ),
           ),
         if (blocked > 0)
           Container(
@@ -259,7 +285,7 @@ class _CartScreenState extends State<CartScreen> {
             border: const Border(top: BorderSide(color: AppTheme.border)),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.04),
+                color: Colors.black.withValues(alpha: 0.04),
                 blurRadius: 10,
                 offset: const Offset(0, -3),
               ),
@@ -289,10 +315,31 @@ class _CartScreenState extends State<CartScreen> {
                   ),
                   onPressed: blocked > 0
                       ? null
-                      : () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => const CheckoutScreen()))
-                          .then((_) => _reload()),
-                  child: const Text('Checkout (COD) →', style: TextStyle(fontWeight: FontWeight.w700)),
+                      : () {
+                          if (!isLoggedIn) {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => Scaffold(
+                                  appBar: AppBar(
+                                    flexibleSpace: AppTheme.topBarFlexibleSpace,
+                                    title: const Text('Masuk Akun'),
+                                  ),
+                                  body: const LoginScreen(
+                                    notice: 'Silakan masuk untuk melanjutkan checkout pesanan COD kampus.',
+                                  ),
+                                ),
+                              ),
+                            ).then((_) => _reload());
+                          } else {
+                            Navigator.of(context)
+                                .push(MaterialPageRoute<void>(builder: (_) => const CheckoutScreen()))
+                                .then((_) => _reload());
+                          }
+                        },
+                  child: Text(
+                    isLoggedIn ? 'Checkout (COD) →' : 'Masuk untuk Checkout',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ),
               ],
             ),

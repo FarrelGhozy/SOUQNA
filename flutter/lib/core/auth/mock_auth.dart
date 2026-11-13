@@ -112,7 +112,7 @@ class MockAuth {
     } catch (_) {}
   }
 
-  List<UserMock> _extras = [];
+  final List<UserMock> _extras = [];
 
   UserMock? _findByEmail(String email) {
     final e = email.trim().toLowerCase();
@@ -199,7 +199,7 @@ class MockAuth {
   Future<UserMock> attachStore(String storeId) async {
     final s = session.value;
     if (s == null) throw Exception('Belum login.');
-    session.value = s.copyWith(hasStore: true, storeId: storeId);
+    session.value = s.copyWith(hasStore: true, storeId: storeId, role: 'merchant');
     await _persist();
     return session.value!;
   }

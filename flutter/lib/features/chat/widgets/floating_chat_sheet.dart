@@ -31,8 +31,8 @@ class FloatingChatSheet extends StatefulWidget {
           backgroundColor: AppTheme.unidaNavy,
         ),
       );
-      Navigator.of(context).push(
-        MaterialPageRoute(
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
           builder: (_) => const LoginScreen(notice: 'Masuk dulu untuk membuka chat.'),
         ),
       );
