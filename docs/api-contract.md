@@ -1,120 +1,174 @@
-# 7. Kontrak API `/api/v1`
+# 7. Kontrak API `/api/v1` — SOUQNA REST API
 
-> Disarikan dari §10. Backend belum ada — mock frontend/flutter meniru bentuk
-> request/response ini. `docs/openapi.yaml` adalah stub; jangan menganggap semua
-> endpoint sudah lengkap.
+> Dokumen spesifikasi kontrak resmi RESTful API `/api/v1` yang diimplementasikan menggunakan Bun + Elysia.js + Prisma ORM.
 
-## 7.1 Konvensi
+---
 
-- Base path: `/api/v1`.
-- Auth: `Authorization: Bearer <access_token>` untuk endpoint login.
-- JSON snake_case; harga integer IDR; waktu ISO-8601, tampil Asia/Jakarta.
-- Pagination: `page` (mulai 1), `limit` (default 12, maks 50).
-- Response list: `{ data, total, page, limit }`.
-- Error: `{ error: { code, message, details? } }` dengan HTTP status sesuai.
-- Jangan percaya `user_id`, `role`, `price`, `total`, `discount`, atau `status`
-  dari body klien.
+## 7.1 Konvensi Umum
 
-## 7.2 Health & profil
+1. **Base URL**: `/api/v1`
+2. **Format Data**: Request dan Response selalu menggunakan JSON dengan penamaan properti `snake_case`.
+3. **Mata Uang & Nominal**: Integer atau desimal numerik dalam Rupiah (IDR), tidak memakai format string formatted di API.
+4. **Waktu**: Format ISO-8601 UTC (`YYYY-MM-DDTHH:mm:ss.sssZ`), disajikan dalam zona waktu Asia/Jakarta di klien.
+5. **Autentikasi**: Header HTTP `Authorization: Bearer <access_token>`.
+6. **Standar Response Envelope**:
+   - Respon Berhasil (2xx):
+     ```json
+     {
+       "success": true,
+       "message": "Operasi berhasil",
+       "data": { ... }
+     }
+     ```
+   - Respon Berhasil Pagination List:
+     ```json
+     {
+       "success": true,
+       "message": "Data berhasil dimuat",
+       "data": [ ... ],
+       "meta": {
+         "page": 1,
+         "limit": 12,
+         "total_items": 48,
+         "total_pages": 4
+       }
+     }
+     ```
+   - Respon Gagal (4xx / 5xx):
+     ```json
+     {
+       "success": false,
+       "message": "Pesan kesalahan dalam Bahasa Indonesia",
+       "code": "VALIDATION_ERROR | UNAUTHORIZED | FORBIDDEN | NOT_FOUND | CONFLICT | INTERNAL_ERROR",
+       "errors": [
+         { "field": "email", "message": "Format email kampus tidak valid" }
+       ]
+     }
+     ```
 
-| Method | Endpoint | Akses |
-|---|---|---|
-| GET | `/health` | publik |
-| GET | `/me` | login (mengembalikan `MockUser` termasuk `avatar_url`) |
-| PATCH | `/me` | login (body: `{ full_name?, phone?, default_location?, avatar_url? }`) |
-| POST | `/me/delete-request` | login (opsional UX) |
+---
 
-## 7.3 Katalog & toko (publik)
+## 7.2 Modul Autentikasi (`/api/v1/auth`)
 
-- `GET /categories`
-- `GET /products?q&categoryId&storeId&minPrice&maxPrice&sort&page&limit`
-- `GET /products/:id`
-- `GET /stores/:id`
-- `GET /stores/:id/products`
-- `GET /products/:id/reviews`
+| Method | Endpoint | Akses | Deskripsi & Payload |
+|---|---|---|---|
+| `POST` | `/auth/register` | Publik | Mendaftar akun baru civitas.<br>Body: `{ email, password, full_name, phone?, default_location? }` |
+| `POST` | `/auth/login` | Publik | Masuk ke akun.<br>Body: `{ email, password }`<br>Return: `{ access_token, refresh_token, user, profile }` |
+| `POST` | `/auth/refresh` | Publik | Rotasi token baru.<br>Body: `{ refresh_token }`<br>Return: `{ access_token, refresh_token }` |
+| `POST` | `/auth/logout` | Login | Menghapus/mencabut sesi token aktif.<br>Body: `{ refresh_token? }` |
 
-Produk hidden/nonaktif/toko nonaktif tidak boleh muncul sebagai dapat dibeli.
-Detail produk publik tidak boleh membocorkan data admin.
+---
 
-## 7.4 Merchant & produk
+## 7.3 Modul Pengguna & Profil (`/api/v1/me`)
 
-- `POST /merchant/store` (login, belum punya toko)
-- `GET/PATCH /merchant/store`
-- `GET /merchant/products`
-- `POST /merchant/products`
-- `GET/PATCH/DELETE /merchant/products/:id`
-- `POST /merchant/products/:id/variants`
-- `PATCH/DELETE /merchant/variants/:id`
-- `POST /uploads/sign`
+| Method | Endpoint | Akses | Deskripsi |
+|---|---|---|---|
+| `GET` | `/me` | Login | Mengambil data sesi pengguna aktif, profil, role, dan informasi toko jika merchant. |
+| `PATCH` | `/me` | Login | Memperbarui profil pribadi.<br>Body: `{ full_name?, phone?, default_location?, avatar_url? }` |
+| `PUT` | `/me/password` | Login | Mengubah kata sandi akun.<br>Body: `{ current_password, new_password }` |
 
-Semua mutasi wajib cek kepemilikan toko, bukan `store_id` dari klien.
+---
 
-## 7.5 Keranjang & checkout (login)
+## 7.4 Modul Media & Upload (`/api/v1/uploads`)
 
-- `GET /cart`
-- `POST /cart/items`
-- `PATCH/DELETE /cart/items/:itemId`
-- `POST /checkout/validate`
-- `POST /checkout`
-- `GET /checkouts/:id`
+| Method | Endpoint | Akses | Deskripsi |
+|---|---|---|---|
+| `POST` | `/uploads` | Login | Mengunggah berkas gambar via Multipart Form-data (`folder`: avatars / stores / products, `file`: binary).<br>Otomatis diteruskan ke Local Disk atau S3 sesuai `STORAGE_DRIVER`. |
 
-Body checkout: varian+qty, pemenuhan per toko, lokasi, kode voucher.
-Harga/diskon/fee/total dihitung server. 1 checkout → N order (1 per toko).
-Gagal satu item = gagal atomik, tanpa mutasi stok/order.
-`GET /checkouts/:id` hanya untuk pembeli pemilik, merchant terkait, atau admin.
+---
 
-## 7.6 Pesanan
+## 7.5 Modul Publik: Katalog & Toko
 
-Pembeli:
+| Method | Endpoint | Akses | Parameter / Deskripsi |
+|---|---|---|---|
+| `GET` | `/categories` | Publik | Daftar seluruh kategori aktif civitas. |
+| `GET` | `/products` | Publik | Query: `q`, `category_id`, `store_id`, `min_price`, `max_price`, `sort` (latest, price_asc, price_desc, rating), `page`, `limit`. Hanya produk dengan status `PUBLISHED` dari toko `ACTIVE`. |
+| `GET` | `/products/:id` | Publik | Detail produk lengkap, daftar varian, gambar, dan reputasi toko. |
+| `GET` | `/products/:id/reviews`| Publik | Ulasan pembeli terverifikasi dari pesanan selesai. |
+| `GET` | `/stores` | Publik | Daftar seluruh gerai toko merchant kampus yang aktif. |
+| `GET` | `/stores/:id` | Publik | Profil publik toko, lokasi penyerahan COD gerai, opsi pengantaran & ongkir. |
+| `GET` | `/stores/:id/products`| Publik | Katalog produk yang dijual oleh toko tertentu. |
 
-- `GET /orders` — **hanya order milik sendiri**
-- `GET /orders/:id` — hanya pemilik/admin
-- `POST /orders/:id/cancel` — hanya saat pending
-- `POST /orders/:id/confirm-received` — hanya pembeli
+---
 
-Merchant:
+## 7.6 Modul Keranjang & Checkout (`/api/v1/cart` & `/api/v1/checkout`)
 
-- `GET /merchant/orders` — hanya toko sendiri
-- `POST /merchant/orders/:id/accept`
-- `POST /merchant/orders/:id/reject`
-- `POST /merchant/orders/:id/ready-for-pickup`
-- `POST /merchant/orders/:id/out-for-delivery`
-- `POST /merchant/orders/:id/mark-paid`
+| Method | Endpoint | Akses | Deskripsi |
+|---|---|---|---|
+| `GET` | `/cart` | Pembeli | Mengambil item keranjang pengguna yang login, dikelompokkan per toko penjual. |
+| `POST` | `/cart/items` | Pembeli | Menambah varian produk ke keranjang.<br>Body: `{ product_variant_id, quantity }` |
+| `PATCH` | `/cart/items/:id` | Pembeli | Mengubah kuantitas item keranjang (`quantity`). Jika 0, otomatis dihapus. |
+| `DELETE`| `/cart/items/:id` | Pembeli | Menghapus item dari keranjang. |
+| `POST` | `/checkout/preview`| Pembeli | Simulasi perhitungan subtotal, diskon voucher kampus (pembulatan kelipatan 100), ongkir per toko, dan grand total sebelum transaksi dibuat. |
+| `POST` | `/checkout` | Pembeli | Mengeksekusi transaksi checkout atomik (`prisma.$transaction`).<br>Body: `{ items, fulfillment_options, handover_location, buyer_note, voucher_code? }`<br>Sistem memotong stok varian, mencatat voucher, dan memecah 1 keranjang menjadi $N$ pesanan per toko (`orders`). |
+| `GET` | `/checkouts/:id` | Pembeli/Admin | Mengambil detail induk checkout beserta seluruh nomor order toko pecahannya. |
 
-Tanpa endpoint generik ubah status. Transisi ilegal → 409/422 + pesan jelas.
+---
 
-## 7.7 Wishlist, ulasan, chat
+## 7.7 Modul Pesanan Pembeli (`/api/v1/orders`)
 
-- `GET /wishlist`
-- `POST/DELETE /wishlist/:productId`
-- `GET /products/:id/reviews`
-- `POST /order-items/:itemId/review` — completed milik sendiri, 1 per item
-- `GET /conversations`
-- `POST /conversations`
-- `GET/POST /conversations/:id/messages` — peserta thread; pesan >7 hari
-  disembunyikan
+| Method | Endpoint | Akses | Deskripsi |
+|---|---|---|---|
+| `GET` | `/orders` | Pembeli | Mengambil riwayat pesanan milik sendiri (terfilter ketat `buyer_id = req.user.id`). |
+| `GET` | `/orders/:id` | Pembeli | Detail lengkap status pesanan, timeline status, lokasi titik temu COD, dan snapshot item belanja. |
+| `POST` | `/orders/:id/cancel` | Pembeli | Membatalkan pesanan. **Hanya diizinkan** jika status order masih `PENDING_MERCHANT_CONFIRMATION`. Mengembalikan stok varian. |
+| `POST` | `/orders/:id/confirm-received` | Pembeli | Mengonfirmasi barang pesanan telah diterima dengan baik di lokasi COD. Mengubah status menjadi `COMPLETED` dan `PAID`. |
 
-## 7.8 Admin (`/admin/*` + middleware role)
+---
 
-- `GET /admin/users`
-- `POST /admin/users/:id/send-password-recovery`
-- `DELETE /admin/users/:id`
-- `POST/PATCH/DELETE /admin/categories/:id`
-- `GET /admin/stores`
-- `POST /admin/stores/:id/status`
-- `GET /admin/products`
-- `POST /admin/products/:id/hide|publish`
-- `GET /admin/orders`
-- `GET/POST/PATCH/DELETE /admin/vouchers...`
-- `GET /admin/audit-logs`
+## 7.8 Modul Merchant (`/api/v1/merchant/*`)
 
-Admin tidak memproses pembayaran dan tidak boleh melihat password.
+Semua endpoint merchant dilindungi guard kepemilikan toko aktif (`store.owner_id = req.user.id`).
 
-## 7.9 Bentuk mock
+| Method | Endpoint | Akses | Deskripsi |
+|---|---|---|---|
+| `GET` | `/merchant/store` | Merchant | Mengambil informasi detail toko milik pengguna yang login. |
+| `POST` | `/merchant/store` | User | Mendaftarkan gerai toko baru (1 pengguna = maksimal 1 toko). |
+| `PATCH` | `/merchant/store` | Merchant | Memperbarui nama toko, deskripsi, lokasi penyerahan gerai, dan ongkir pengantaran. |
+| `GET` | `/merchant/products` | Merchant | Mengambil seluruh katalog produk milik toko sendiri (termasuk status draft/hidden). |
+| `POST` | `/merchant/products` | Merchant | Membuat produk baru beserta varian awal dan gambar. |
+| `PATCH` | `/merchant/products/:id` | Merchant | Mengubah informasi dasar produk atau status tayang. |
+| `DELETE`| `/merchant/products/:id` | Merchant | Menghapus produk jika belum ada transaksi, atau soft-delete/hide jika sudah ada order. |
+| `POST` | `/merchant/products/:id/variants` | Merchant | Menambah variasi baru pada produk. |
+| `PATCH` | `/merchant/variants/:id` | Merchant | Mengubah harga satuan, label variasi, atau stok fisik varian. |
+| `GET` | `/merchant/orders` | Merchant | Mengambil daftar pesanan yang masuk ke toko sendiri. Query filter status: `pending`, `accepted`, `ready`, `completed`, `cancelled`. |
+| `POST` | `/merchant/orders/:id/accept` | Merchant | Menerima pesanan masuk (`ACCEPTED`). |
+| `POST` | `/merchant/orders/:id/reject` | Merchant | Menolak pesanan dengan alasan penolakan. Mengembalikan kuota stok. |
+| `POST` | `/merchant/orders/:id/ready-for-pickup` | Merchant | Menandai barang pesanan siap diambil di gerai toko (`READY_FOR_PICKUP`). |
+| `POST` | `/merchant/orders/:id/out-for-delivery` | Merchant | Menandai barang sedang diantar oleh kurir toko ke lokasi pemesan (`OUT_FOR_DELIVERY`). |
 
-- `frontend/src/lib/api-client.ts` menyediakan fungsi per grup dan menghitung
-  total di helper (simulasi server).
-- `flutter/lib/core/api/api_client.dart` mirror nama/behavior yang sama.
-- Saat backend siap: ganti transport ke Axios/Dio, pertahankan bentuk data.
-- Gap mock yang diketahui (order/cart ownership) ada di
-  `docs/implementation-audit.md`; perbaikan issue #11.
+---
+
+## 7.9 Modul Wishlist, Ulasan & Obrolan Kampus
+
+| Method | Endpoint | Akses | Deskripsi |
+|---|---|---|---|
+| `GET` | `/wishlist` | Pembeli | Daftar produk yang disimpan pengguna ke wishlist. |
+| `POST` | `/wishlist/:product_id` | Pembeli | Menambahkan produk ke wishlist. |
+| `DELETE`| `/wishlist/:product_id` | Pembeli | Menghapus produk dari wishlist. |
+| `POST` | `/order-items/:id/review` | Pembeli | Memberikan ulasan bintang 1–5 dan review teks. Hanya bisa untuk item pesanan berstatus `COMPLETED` milik akun sendiri (1 ulasan per item). |
+| `GET` | `/conversations` | Login | Mengambil daftar thread obrolan aktif pengguna (sebagai pembeli atau penjual). |
+| `POST` | `/conversations` | Pembeli | Memulai obrolan baru dengan toko (`{ store_id }`). |
+| `GET` | `/conversations/:id/messages` | Login (Peserta) | Mengambil riwayat pesan obrolan. Pesan berusia >7 hari otomatis difilter. |
+| `POST` | `/conversations/:id/messages` | Login (Peserta) | Mengirim pesan baru (`{ body }`, maksimal 2000 karakter). |
+
+---
+
+## 7.10 Modul Admin Panel (`/api/v1/admin/*`)
+
+Semua endpoint admin dilindungi guard role `RoleType.ADMIN`.
+
+| Method | Endpoint | Akses | Deskripsi |
+|---|---|---|---|
+| `GET` | `/admin/dashboard` | Admin | Statistik ringkas sistem: total omset COD, jumlah transaksi, pengguna aktif, dan toko terdaftar. |
+| `GET` | `/admin/users` | Admin | Daftar seluruh pengguna civitas beserta status aktif. |
+| `PATCH` | `/admin/users/:id/status` | Admin | Memblokir atau mengaktifkan kembali akun pengguna. |
+| `GET` | `/admin/stores` | Admin | Daftar seluruh gerai toko civitas dengan filter status (`ACTIVE`, `INACTIVE`, `SUSPENDED`). |
+| `PATCH` | `/admin/stores/:id/status`| Admin | Memoderasi status gerai toko (misal: suspend toko bermasalah) disertai catatan audit. |
+| `GET` | `/admin/products` | Admin | Seluruh produk di pasar kampus dengan pencarian dan filter moderasi. |
+| `PATCH` | `/admin/products/:id/status`| Admin | Menangguhkan produk (`SUSPENDED`) yang melanggar kebijakan kampus. |
+| `GET` | `/admin/orders` | Admin | Audit transaksi COD kampus secara menyeluruh. |
+| `GET` | `/admin/vouchers` | Admin | Daftar kupon promo voucher kampus. |
+| `POST` | `/admin/vouchers` | Admin | Membuat kupon voucher diskon baru (persen/nominal, masa berlaku, kuota pemakaian). |
+| `PATCH` | `/admin/vouchers/:id` | Admin | Mengubah status aktif atau kuota voucher. |
+| `GET` | `/admin/audit-logs` | Admin | Riwayat rekaman audit aktivitas admin untuk akuntabilitas operasional. |

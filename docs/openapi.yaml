@@ -1,24 +1,116 @@
 openapi: 3.1.0
 info:
   title: SOUQNA API
-  version: 0.9.0-stub
+  version: 1.0.0
   description: >
-    Stub OpenAPI M9 dari docs/api-contract.md. Backend belum ada — mock
-    frontend/src/lib/api-client.ts dan flutter/lib/core/api/api_client.dart
-    meniru bentuk request/response ini. Saat backend dimulai, lengkapi
-    examples dan validasi per endpoint tanpa mengubah path.
+    Spesifikasi OpenAPI 3.1 REST API SOUQNA (Bun + Elysia.js + Prisma ORM + MySQL 8.0).
+    Mendukung autentikasi native JWT, manajemen katalog civitas, keranjang multi-toko,
+    checkout COD kampus, obrolan toko, dan panel admin terpusat.
 servers:
   - url: http://localhost:3000/api/v1
-    description: Backend lokal (nanti)
+    description: Server Elysia Lokal
 tags:
+  - name: auth
+    description: Autentikasi native & rotasi token JWT
   - name: health
+    description: Pemeriksaan kesehatan API & profil
+  - name: uploads
+    description: Pengunggahan berkas media (Local / S3)
   - name: catalog
+    description: Kategori, pencarian produk & gerai toko
   - name: merchant
+    description: Pengelolaan gerai, katalog & pesanan penjual
   - name: cart-checkout
+    description: Keranjang belanja & checkout COD multi-toko
   - name: orders
+    description: Pelacakan & transisi status pesanan pembeli
   - name: social
+    description: Wishlist, ulasan produk & obrolan kampus
   - name: admin
+    description: Moderasi toko/produk, manajemen voucher & audit
 paths:
+  /auth/register:
+    post:
+      tags: [auth]
+      summary: Registrasi pengguna baru civitas kampus
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, full_name]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8 }
+                full_name: { type: string }
+                phone: { type: string }
+                default_location: { type: string }
+      responses:
+        '201': { description: Pengguna berhasil terdaftar }
+        '409': { description: Email sudah digunakan }
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: Masuk menggunakan email & kata sandi
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200': { description: Berhasil login dan mendapatkan pasangan token }
+        '401': { description: Kredensial tidak valid }
+  /auth/refresh:
+    post:
+      tags: [auth]
+      summary: Memperbarui access token dengan refresh token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token: { type: string }
+      responses:
+        '200': { description: Token baru berhasil diterbitkan }
+        '401': { description: Refresh token kedaluwarsa atau tidak valid }
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Keluar dan mencabut sesi refresh token
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Sesi berhasil dicabut }
+  /uploads:
+    post:
+      tags: [uploads]
+      summary: Unggah berkas gambar (Avatar / Logo Toko / Foto Produk)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, folder]
+              properties:
+                folder:
+                  type: string
+                  enum: [avatars, stores, products]
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201': { description: Berkas berhasil diunggah (disimpan ke Local atau S3) }
+        '400': { description: Format berkas tidak didukung atau melebihi batas ukuran }
   /health:
     get:
       tags: [health]
@@ -501,4 +593,4 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Supabase access_token. Backend validasi + cek profil aktif.
+      description: SOUQNA Native JWT access_token. Backend memvalidasi signature & profil aktif.
