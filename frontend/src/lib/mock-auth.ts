@@ -58,22 +58,36 @@ function mergeGuestCart(userId: string) {
   try {
     const guestRaw = storage.getItem('souqna:cart:guest');
     if (!guestRaw) return;
+
     const guestCart = JSON.parse(guestRaw);
     if (!Array.isArray(guestCart) || guestCart.length === 0) return;
+
     const userKey = `souqna:cart:${userId}`;
     const userRaw = storage.getItem(userKey);
-    const userCart = userRaw && Array.isArray(JSON.parse(userRaw)) ? JSON.parse(userRaw) : [];
-    for (const g of guestCart) {
-      const ex = userCart.find((it: { variant_id: string; quantity: number }) => it.variant_id === g.variant_id);
-      if (ex) {
-        ex.quantity += g.quantity;
+    const parsedUser = userRaw ? JSON.parse(userRaw) : null;
+    const userCart = Array.isArray(parsedUser) ? parsedUser : [];
+
+    for (const item of guestCart) {
+      if (!item || typeof item.variant_id !== 'string') continue;
+      const qtyToAdd = Math.max(1, Number(item.quantity) || 1);
+      const existing = userCart.find((it: { variant_id: string; quantity: number }) => it && it.variant_id === item.variant_id);
+
+      if (existing) {
+        existing.quantity = (existing.quantity || 0) + qtyToAdd;
       } else {
-        userCart.push(g);
+        userCart.push({
+          id: item.id || `cart-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          variant_id: item.variant_id,
+          quantity: qtyToAdd,
+        });
       }
     }
+
     storage.setItem(userKey, JSON.stringify(userCart));
     storage.removeItem('souqna:cart:guest');
-  } catch { /* ignore */ }
+  } catch {
+    // Abaikan kegagalan parsing agar alur autentikasi pengguna tidak terblokir
+  }
 }
 
 function saveSession(u: MockUser) {

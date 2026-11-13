@@ -78,3 +78,21 @@ Aturan kerja agen di repo ini. Dibaca sebelum mengubah apa pun.
 5. **Mode Toko & Manajemen Merchant**:
    - Mode penjual terpisah tanpa polusi navbar pembeli, dashboard analitik ringkas, manajemen pesanan dengan filter status cepat (Tab: Menunggu, Diproses, Siap, Selesai), dan toggle stok produk instan.
 
+## 9. Kualitas Kode, Keterbacaan Developer & Keamanan (Wajib)
+
+1. **Tidak Berbelit-belit & Efisien (KISS / YAGNI)**:
+   - Hindari over-engineering, abstraksi bertingkat yang tidak perlu, atau wrapping fungsi berlapis tanpa nilai tambah.
+   - Gunakan pendekatan langsung dan idiomatik. Logika bisnis harus to-the-point, modular, dan efisien dalam penggunaan memori dan siklus render React.
+   - Bersihkan kode mati (dead code), variabel yang tidak dipakai, dan fungsi pembungkus yang redundan.
+2. **Keterbacaan Pengembang Manusia (Human-Readable Code)**:
+   - Kode harus mudah dibaca, dipahami, dan dipelihara oleh developer manusia, bukan hanya oleh model AI.
+   - Beri nama variabel, interface, fungsi, dan state secara jelas dan mencerminkan domain bisnis pasar kampus (contoh: `storeBreakdown`, `handleConfirmCancel`, `isOutOfStock`), hindari singkatan cryptic.
+   - Struktur komponen teratur dan konsisten: Imports -> Types/Interfaces -> Deklarasi Komponen -> Hooks/State -> Handlers -> Early Returns (loading/empty/error) -> Render JSX.
+3. **Keamanan & Ketahanan (Security & Robustness)**:
+   - Sanitasi input: Periksa dan batasi input pengguna sebelum parsing atau perhitungan (cegah NaN, desimal tidak wajar, atau parsing crash).
+   - Penanganan Data & Storage: Parsing JSON/storage wajib dibungkus blok try-catch dengan fallback aman untuk mencegah runtime crash.
+   - Guard Otorisasi: Validasi kepemilikan data (`owner_id`, `role`, `buyer_id`) harus ditegakkan di layer logika/API simulasi, bukan sekadar menyembunyikan tombol di antarmuka.
+   - Pencegahan Memory Leak: Setiap `addEventListener` atau timer wajib di-cleanup di return statement `useEffect`.
+   - Tautan eksternal (`target="_blank"`) wajib menyertakan atribut `rel="noreferrer noopener"`.
+
+

@@ -83,3 +83,19 @@ describe('Admin Stores Management', () => {
     logout();
   });
 });
+
+describe('Security & Data Access Guards', () => {
+  it('protects getCheckout and getOrder from unauthenticated guest access', async () => {
+    logout();
+    expect(api.getCheckout('co-01')).rejects.toThrow('Wajib login');
+    expect(api.getOrder('ord-01')).rejects.toThrow('Wajib login');
+  });
+
+  it('allows order owner to access their own order', async () => {
+    loginWithEmail('budi@kampus.ac.id');
+    const res = await api.getOrder('ord-01');
+    expect(res.order).toBeDefined();
+    expect(res.order?.id).toBe('ord-01');
+    logout();
+  });
+});

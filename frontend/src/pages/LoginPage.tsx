@@ -110,7 +110,7 @@ export function LoginPage() {
         </Link>
         <div>
           Belum punya akun?{' '}
-          <Link to="/register" style={{ fontWeight: 600 }}>
+          <Link to="/register" state={{ from }} style={{ fontWeight: 600 }}>
             Daftar
           </Link>
         </div>

@@ -425,20 +425,34 @@ export function previewCheckout(input: CheckoutInput): CheckoutPreview {
 
   // Alokasi diskon proporsional per toko (pembulatan pecahan tunai COD ke ratusan rupiah terdekat).
   const sids = [...byStore.keys()];
+  const round100 = (val: number) => Math.round(val / 100) * 100;
+  let allocatedDiscountSum = 0;
+
   const perStore: StoreBreakdown[] = sids.map((sid, idx) => {
     const ls = byStore.get(sid)!;
     const st = allStores().find((x) => x.id === sid)!;
     const f = input.fulfillment[sid];
     const sub = ls.reduce((s, l) => s + l.line_total, 0);
-    const round100 = (val: number) => Math.round(val / 100) * 100;
-    const disc = idx < sids.length - 1
-      ? round100((discountTotal * sub) / subtotal)
-      : discountTotal - sids.slice(0, -1).reduce((s, _, j) => s + round100((discountTotal * byStore.get(sids[j])!.reduce((a, l) => a + l.line_total, 0)) / subtotal), 0);
+
+    let disc = 0;
+    if (idx < sids.length - 1) {
+      disc = subtotal > 0 ? round100((discountTotal * sub) / subtotal) : 0;
+      allocatedDiscountSum += disc;
+    } else {
+      // Toko terakhir menyerap sisa alokasi agar total tepat sama dengan discountTotal
+      disc = Math.max(0, discountTotal - allocatedDiscountSum);
+    }
+
     const fee = f.method === 'pickup' ? 0 : st.delivery_fee;
     return {
-      store_id: sid, store_name: st.name, subtotal: sub,
-      discount_amount: disc, delivery_fee: fee, delivery_method: f.method,
-      grand_total: sub - disc + fee, lines: ls,
+      store_id: sid,
+      store_name: st.name,
+      subtotal: sub,
+      discount_amount: disc,
+      delivery_fee: fee,
+      delivery_method: f.method,
+      grand_total: sub - disc + fee,
+      lines: ls,
     };
   });
 
@@ -759,11 +773,12 @@ export const api = {
   },
   async getCheckout(id: string) {
     await delay();
+    const me = currentSession();
+    if (!me) throw new Error('Wajib login untuk melihat informasi checkout.');
     const all = [...seedCheckouts, ...extraCheckouts()];
     const co = all.find((c) => c.id === id) ?? null;
     if (!co) return { checkout: null, orders: [] as Order[] };
-    const me = currentSession();
-    if (me && me.role !== 'admin' && co.buyer_id !== me.id) {
+    if (me.role !== 'admin' && co.buyer_id !== me.id) {
       throw new Error('Akses ditolak: checkout ini bukan milik Anda.');
     }
     const allO = [...seedOrders, ...extraOrders()];
@@ -779,10 +794,11 @@ export const api = {
   },
   async getOrder(id: string) {
     await delay();
+    const me = currentSession();
+    if (!me) throw new Error('Wajib login untuk melihat rincian pesanan.');
     const ord = findOrder(id);
     if (!ord) return { order: null, items: [] as OrderItem[] };
-    const me = currentSession();
-    if (me && me.role !== 'admin') {
+    if (me.role !== 'admin') {
       const isBuyer = ord.buyer_id === me.id;
       const isStoreOwner = allStores().some((s) => s.id === ord.store_id && s.owner_id === me.id);
       if (!isBuyer && !isStoreOwner) {
@@ -1326,17 +1342,26 @@ export const api = {
     const prods = allProducts();
     const ords = allOrders();
     const query = (q ?? '').toLowerCase().trim();
+
+    const userMap = new Map(users.map((u) => [u.id, u]));
+    const prodCountMap = new Map<string, number>();
+    for (const p of prods) {
+      prodCountMap.set(p.store_id, (prodCountMap.get(p.store_id) ?? 0) + 1);
+    }
+    const orderCountMap = new Map<string, number>();
+    for (const o of ords) {
+      orderCountMap.set(o.store_id, (orderCountMap.get(o.store_id) ?? 0) + 1);
+    }
+
     return allStores()
       .map((s) => {
-        const owner = users.find((u) => u.id === s.owner_id);
-        const storeProds = prods.filter((p) => p.store_id === s.id);
-        const storeOrders = ords.filter((o) => o.store_id === s.id);
+        const owner = userMap.get(s.owner_id);
         return {
           ...s,
           owner_name: owner?.full_name ?? 'Civitas UNIDA',
           owner_email: owner?.email ?? '-',
-          products_count: storeProds.length,
-          orders_count: storeOrders.length,
+          products_count: prodCountMap.get(s.id) ?? 0,
+          orders_count: orderCountMap.get(s.id) ?? 0,
         };
       })
       .filter((s) => !query || `${s.name} ${s.slug} ${s.pickup_location} ${s.owner_name} ${s.owner_email}`.toLowerCase().includes(query))

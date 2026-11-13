@@ -69,3 +69,9 @@ src/
 - Feedback utama memakai toast/alert komponen, bukan `alert()`.
 - Setiap halaman data wajib punya loading/empty/error/success state.
 - Jangan ubah signature `api-client` atau field snake_case hanya demi tampilan.
+
+## Standar Kode Bersih, Keterbacaan & Keamanan
+
+- **Tidak berbelit-belit**: Tulis kode langsung, jelas, dan hindari abstraksi tidak perlu.
+- **Human-readable**: Penamaan variabel dan fungsi deskriptif (bukan cryptic), mudah dipahami developer tim.
+- **Aman**: Validasi input, try-catch pada JSON storage, guard kepemilikan di api-client, `rel="noreferrer noopener"` pada link eksternal, dan cleanup semua event listener di useEffect.

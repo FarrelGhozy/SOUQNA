@@ -228,7 +228,7 @@ export function AdminStoresPage() {
                       <Link
                         to={`/stores/${s.slug}`}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noreferrer noopener"
                         className="btn btn-secondary btn-sm"
                         style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 8px', fontSize: '12px' }}
                         title="Buka halaman gerai di tab baru"

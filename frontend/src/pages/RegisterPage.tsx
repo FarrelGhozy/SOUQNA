@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { register } from '../lib/mock-auth.js';
 import { Button } from '../components/ui/Button.js';
 import { Input } from '../components/ui/Input.js';
@@ -8,6 +8,8 @@ import { Badge } from '../components/ui/Badge.js';
 
 export function RegisterPage() {
   const nav = useNavigate();
+  const loc = useLocation();
+  const from = (loc.state as { from?: string } | null)?.from ?? '/';
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -37,7 +39,7 @@ export function RegisterPage() {
       setLoading(true);
       setErr(null);
       register(name.trim(), email.trim());
-      nav('/', { replace: true });
+      nav(from, { replace: true });
     } catch (ex) {
       setErr(ex instanceof Error ? ex.message : 'Gagal melakukan pendaftaran.');
     } finally {
