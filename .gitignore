@@ -9,6 +9,11 @@ frontend/.vite/
 *.keystore
 *.jks
 
+# Docker data & local storage uploads
+docker/mysql/data/
+backend/uploads/
+backend/dist/
+
 # Flutter
 flutter/.dart_tool/
 flutter/build/

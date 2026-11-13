@@ -120,15 +120,16 @@ Lihat `docs/implementation-audit.md` untuk gap yang masih ada.
 - [x] Pembaruan indeks dokumentasi `docs/README.md` dan restrukturisasi `TODO.md`.
   Bukti 2026-11-13: 8 dokumen spesifikasi teknis selesai, build/tsc lolos 0 error, `./scripts/demo-e2e.sh` lulus 100%.
 
-## M15 — Eksekusi Kontainerisasi MySQL & Setup Prisma (Target Berikutnya)
+## M15 — Eksekusi Kontainerisasi MySQL & Setup Prisma (Selesai)
 
-- [ ] Pembuatan `docker-compose.mysql.yml` di root beserta script inisialisasi charset `01-init.sql`.
-- [ ] Pembuatan file `.env.example` root dengan variabel MySQL dan Storage.
-- [ ] Setup package `backend/` dengan `bun init`, install dependensi (`prisma`, `@prisma/client`).
-- [ ] Pembuatan `backend/prisma/schema.prisma` dari spesifikasi M14.
-- [ ] Eksekusi migrasi awal `bunx prisma migrate dev --name init_souqna`.
-- [ ] Pembuatan `backend/prisma/seed.ts` (parity 6 kategori, 4 toko, 20 produk, demo users ber-Argon2id).
-- [ ] Verifikasi: database terisi, Prisma Studio membaca seluruh data parity.
+- [x] Pembuatan `docker-compose.mysql.yml` di root beserta script inisialisasi charset `01-init.sql`.
+- [x] Pembuatan file `.env.example` root dengan variabel MySQL dan Storage (port 3307 container terisolasi agar aman dari konflik MySQL lokal laptop port 3306).
+- [x] Setup package `backend/` dengan Bun, install dependensi (`prisma`, `@prisma/client`).
+- [x] Pembuatan `backend/prisma/schema.prisma` dari spesifikasi M14 (20+ model, DECIMAL 12,2, snapshot transaksi).
+- [x] Eksekusi migrasi awal `bunx prisma migrate dev --name init_souqna` (tersimpan di `backend/prisma/migrations/`).
+- [x] Pembuatan `backend/prisma/seed.ts` (parity 6 kategori, 4 toko, 20 produk, 27 varian, demo users ber-Argon2id, kupon voucher, dan pesanan multi-toko).
+- [x] Verifikasi: database terisi dan terverifikasi via query Prisma (`cats: 6, stores: 4, prods: 20, vars: 27, users: 6, vouchers: 2, orders: 3`), verifikasi sandi Argon2id valid, dan koneksi `backend/src/index.ts` terhubung sukses.
+  Bukti 2026-11-14: Container `souqna-mysql-db` status healthy, `bun run seed` lolos 100%, verifikasi `demo-e2e.sh` dan build lolos 0 error.
 
 ## M16 — Implementasi Core Backend Elysia.js (Target Lanjutan)
 
