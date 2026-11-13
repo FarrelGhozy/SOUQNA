@@ -7,7 +7,7 @@ import '../../../mocks/products_mock.dart';
 import '../../../mocks/stores_mock.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/widgets/product_image.dart';
-import '../../chat/screens/thread_screen.dart';
+import '../../chat/widgets/floating_chat_sheet.dart';
 import 'store_detail_screen.dart';
 
 /// Detail produk komprehensif: varian, harga & stok, profil toko, ulasan, wishlist, dan chat.
@@ -284,29 +284,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               child: OutlinedButton.icon(
                 icon: const Icon(Icons.chat_outlined, color: AppTheme.unidaBlue),
                 label: const Text('Chat Toko'),
-                onPressed: () async {
-                  final uid = _auth.session.value?.id ?? '';
-                  if (uid.isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Masuk terlebih dahulu untuk membuka pesan.')),
-                    );
-                    return;
-                  }
-                  try {
-                    final c = await _api.getOrCreateConversation(uid, prod.storeId);
-                    if (context.mounted) {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => ThreadScreen(convId: c.id)),
-                      );
-                    }
-                  } catch (e) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
-                      );
-                    }
-                  }
-                },
+                onPressed: () => FloatingChatSheet.show(context, storeId: prod.storeId),
               ),
             ),
           ],

@@ -1126,4 +1126,77 @@ class ApiClient {
     _msgs.add(m);
     return m;
   }
+
+  static final Map<String, DateTime> _lastReadMap = {};
+
+  void markConversationAsRead(String convId, String userId) {
+    if (userId.isEmpty) return;
+    _lastReadMap['$convId:$userId'] = DateTime.now();
+  }
+
+  Future<({
+    List<ConversationMock> conversations,
+    Map<String, StoreMock> stores,
+    Map<String, MessageMock> lastMessages,
+    Map<String, int> unreadCounts,
+    int totalUnread,
+  })> getChatOverview(String userId, Set<String> storeIds) async {
+    await Future.delayed(const Duration(milliseconds: 30));
+    if (userId.isEmpty) {
+      return (
+        conversations: <ConversationMock>[],
+        stores: <String, StoreMock>{},
+        lastMessages: <String, MessageMock>{},
+        unreadCounts: <String, int>{},
+        totalUnread: 0,
+      );
+    }
+    final convs = await getConversations(userId, storeIds);
+    final storesMap = <String, StoreMock>{};
+    final lastMsgMap = <String, MessageMock>{};
+    final unreadMap = <String, int>{};
+    int totalUnread = 0;
+
+    final allStoresList = _allStores();
+    final cutoff = DateTime.now().subtract(const Duration(days: 7));
+
+    for (final c in convs) {
+      for (final s in allStoresList) {
+        if (s.id == c.storeId) {
+          storesMap[c.storeId] = s;
+          break;
+        }
+      }
+
+      final msgs = _msgs
+          .where((m) =>
+              m.conversationId == c.id &&
+              DateTime.parse(m.createdAt).isAfter(cutoff))
+          .toList()
+        ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+
+      if (msgs.isNotEmpty) {
+        lastMsgMap[c.id] = msgs.last;
+      }
+
+      final lastRead = _lastReadMap['${c.id}:$userId'] ??
+          DateTime.fromMillisecondsSinceEpoch(0);
+      final unread = msgs
+          .where((m) =>
+              m.senderId != userId &&
+              DateTime.parse(m.createdAt).isAfter(lastRead))
+          .length;
+
+      unreadMap[c.id] = unread;
+      totalUnread += unread;
+    }
+
+    return (
+      conversations: convs,
+      stores: storesMap,
+      lastMessages: lastMsgMap,
+      unreadCounts: unreadMap,
+      totalUnread: totalUnread,
+    );
+  }
 }

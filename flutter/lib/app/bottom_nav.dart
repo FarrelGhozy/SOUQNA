@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import '../../core/api/api_client.dart';
 import '../../core/auth/mock_auth.dart';
 import '../../features/auth/screens/login_screen.dart';
 import '../../features/auth/screens/profile_screen.dart';
 import '../../features/cart/screens/cart_screen.dart';
 import '../../features/catalog/screens/category_list_screen.dart';
 import '../../features/catalog/screens/home_screen.dart';
+import '../../features/chat/widgets/floating_chat_button.dart';
+import '../../features/chat/widgets/floating_chat_sheet.dart';
 import '../../features/merchant/screens/merchant_dashboard_screen.dart';
 import '../../features/merchant/screens/product_list_screen.dart';
 import '../../features/merchant/screens/store_profile_screen.dart';
@@ -27,6 +30,8 @@ class _BottomNavState extends State<BottomNav> {
   int i = 0;
   bool _wasSeller = false;
   final _auth = MockAuth.instance;
+  final _api = ApiClient();
+  int _totalUnread = 0;
 
   static const _buyerTitles = [
     'SOUQNA — Pasar Kampus',
@@ -51,6 +56,20 @@ class _BottomNavState extends State<BottomNav> {
     super.initState();
     _auth.ensureLoaded();
     _wasSeller = _sellerMode;
+    _refreshUnread();
+  }
+
+  Future<void> _refreshUnread() async {
+    final s = _auth.session.value;
+    if (s == null) {
+      if (mounted) setState(() => _totalUnread = 0);
+      return;
+    }
+    final storeIds = s.hasStore && s.storeId != null ? {s.storeId!} : <String>{};
+    try {
+      final ov = await _api.getChatOverview(s.id, storeIds);
+      if (mounted) setState(() => _totalUnread = ov.totalUnread);
+    } catch (_) {}
   }
 
   bool get _sellerMode {
@@ -172,6 +191,13 @@ class _BottomNavState extends State<BottomNav> {
             ],
           ),
           body: _tab(i, seller),
+          floatingActionButton: _auth.session.value == null
+              ? null
+              : FloatingChatButton(
+                  unreadCount: _totalUnread,
+                  onTap: () => FloatingChatSheet.show(context).then((_) => _refreshUnread()),
+                ),
+          floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
           bottomNavigationBar: BottomNavigationBar(
             currentIndex: i,
             type: BottomNavigationBarType.fixed,

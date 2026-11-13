@@ -4,6 +4,7 @@ import '../../../core/auth/mock_auth.dart';
 import '../../../core/utils/money.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/widgets/status_badge.dart';
+import '../../chat/widgets/floating_chat_sheet.dart';
 
 // Detail order: aksi kontekstual + histori. Toast jelas saat ilegal.
 class OrderDetailScreen extends StatefulWidget {
@@ -82,6 +83,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final handed = order.status == 'ready_for_pickup' || order.status == 'out_for_delivery';
     final terminal = order.status == 'completed' || order.status == 'rejected' || order.status == 'cancelled';
     final buttons = <Widget>[];
+    if (!widget.isMerchant) {
+      buttons.add(OutlinedButton.icon(
+        icon: const Icon(Icons.chat_outlined, size: 16),
+        label: const Text('Hubungi Penjual'),
+        onPressed: () => FloatingChatSheet.show(context, storeId: order.storeId),
+      ));
+    }
     if (!widget.isMerchant && pending) {
       buttons.add(ElevatedButton(onPressed: busy ? null : () => _act('cancel', 'Pembatalan'), child: const Text('Batalkan')));
     }

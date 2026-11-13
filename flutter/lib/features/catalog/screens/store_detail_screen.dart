@@ -4,6 +4,7 @@ import '../../../mocks/products_mock.dart';
 import '../../../mocks/stores_mock.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/widgets/product_card.dart';
+import '../../chat/widgets/floating_chat_sheet.dart';
 import 'product_detail_screen.dart';
 
 // Detail toko + produk toko; inactive diberi banner.
@@ -69,7 +70,16 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
         Text('Pickup: ${s.pickupLocation} · ${s.deliveryAvailable ? 'Antar' : 'Pickup saja'}',
             style: const TextStyle(color: Colors.grey)),
         if (off) Text('Toko ${s.status} — produk tidak bisa checkout.', style: const TextStyle(color: Colors.red)),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            icon: const Icon(Icons.chat_outlined, color: AppTheme.unidaBlue, size: 18),
+            label: const Text('Chat Toko'),
+            onPressed: () => FloatingChatSheet.show(context, storeId: s.id),
+          ),
+        ),
+        const SizedBox(height: 14),
         Text('Produk toko (${prods.length})', style: const TextStyle(fontWeight: FontWeight.bold)),
         if (prods.isEmpty) const Text('Toko ini belum punya produk aktif.')
         else GridView.count(
