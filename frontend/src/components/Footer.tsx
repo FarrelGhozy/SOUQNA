@@ -17,7 +17,7 @@ export function Footer() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
             gap: 'var(--space-8)',
             marginBottom: 'var(--space-8)',
           }}
@@ -101,30 +101,6 @@ export function Footer() {
                 </Link>
               </li>
             </ul>
-          </div>
-
-          {/* Status & Kebijakan */}
-          <div>
-            <h4 style={{ color: 'var(--unida-gold)', fontSize: '14px', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 'var(--space-3)' }}>
-              Keamanan Transaksi
-            </h4>
-            <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: '12px', lineHeight: 1.5, marginBottom: 'var(--space-2)' }}>
-              Platform jual beli terpercaya civitas akademika UNIDA Gontor. Belanja mudah dengan metode pembayaran tunai saat serah terima (COD) langsung di lingkungan kampus.
-            </p>
-            <div
-              style={{
-                display: 'inline-block',
-                background: 'rgba(212, 175, 55, 0.15)',
-                border: '1px solid var(--unida-gold)',
-                color: 'var(--unida-gold)',
-                padding: '3px 8px',
-                borderRadius: 'var(--radius-sm)',
-                fontSize: '11px',
-                fontWeight: 600,
-              }}
-            >
-              Resmi Civitas UNIDA
-            </div>
           </div>
         </div>
 
