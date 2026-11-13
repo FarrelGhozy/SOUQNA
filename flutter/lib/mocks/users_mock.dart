@@ -8,6 +8,7 @@ class UserMock {
   final String? storeId;
   final String? phone;
   final String? defaultLocation;
+  final String? avatarUrl;
   const UserMock({
     required this.id,
     required this.fullName,
@@ -17,6 +18,7 @@ class UserMock {
     this.storeId,
     this.phone,
     this.defaultLocation,
+    this.avatarUrl,
   });
 
   UserMock copyWith({
@@ -25,6 +27,7 @@ class UserMock {
     String? role,
     String? phone,
     String? defaultLocation,
+    String? avatarUrl,
     bool? hasStore,
     String? storeId,
   }) => UserMock(
@@ -36,11 +39,12 @@ class UserMock {
     storeId: storeId ?? this.storeId,
     phone: phone ?? this.phone,
     defaultLocation: defaultLocation ?? this.defaultLocation,
+    avatarUrl: avatarUrl ?? this.avatarUrl,
   );
 }
 
 const usersMock = [
-  UserMock(id: 'user-buyer-1', fullName: 'Budi Pembeli', email: 'budi@kampus.ac.id', role: 'buyer', hasStore: false),
-  UserMock(id: 'user-merchant-1', fullName: 'Siti Kantin', email: 'siti@kantin.id', role: 'merchant', hasStore: true, storeId: 'store-01'),
-  UserMock(id: 'user-admin-1', fullName: 'Admin Souqna', email: 'admin@souqna.id', role: 'admin', hasStore: false),
+  UserMock(id: 'user-buyer-1', fullName: 'Budi Pembeli', email: 'budi@kampus.ac.id', role: 'buyer', hasStore: false, avatarUrl: '/images/avatars/avatar-student-m1.svg'),
+  UserMock(id: 'user-merchant-1', fullName: 'Siti Kantin', email: 'siti@kantin.id', role: 'merchant', hasStore: true, storeId: 'store-01', avatarUrl: '/images/avatars/avatar-student-f1.svg'),
+  UserMock(id: 'user-admin-1', fullName: 'Admin Souqna', email: 'admin@souqna.id', role: 'admin', hasStore: false, avatarUrl: '/images/avatars/avatar-lecturer-m.svg'),
 ];

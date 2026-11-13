@@ -664,7 +664,7 @@ export const api = {
   async getStoreProducts(storeId: string) { await delay(); return allProducts().filter((p) => p.store_id === storeId && p.status === 'published'); },
 
   async getMe() { await delay(30); return currentSession(); },
-  async updateMe(patch: { full_name?: string; phone?: string; default_location?: string }) {
+  async updateMe(patch: { full_name?: string; phone?: string; default_location?: string; avatar_url?: string }) {
     await delay(40);
     return updateProfile(patch);
   },

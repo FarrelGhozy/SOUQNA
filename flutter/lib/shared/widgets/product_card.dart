@@ -30,65 +30,65 @@ class ProductCard extends StatelessWidget {
       ),
       child: InkWell(
         onTap: onTap,
-        splashColor: AppTheme.unidaBlue.withOpacity(0.08),
-        highlightColor: AppTheme.unidaGold.withOpacity(0.05),
+        splashColor: AppTheme.unidaBlue.withValues(alpha: 0.08),
+        highlightColor: AppTheme.unidaGold.withValues(alpha: 0.05),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Gambar Produk dengan Lencana Status Melayang
-            Stack(
-              children: [
-                SizedBox(
-                  height: 116,
-                  width: double.infinity,
-                  child: ProductImage(
+            // Gambar Produk dengan Lencana Status Melayang (proporsional tidak terpotong)
+            AspectRatio(
+              aspectRatio: 1.20,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ProductImage(
                     p.imageUrl,
                     fit: BoxFit.cover,
                     showLoading: true,
                   ),
-                ),
-                if (p.outOfStock)
-                  Positioned(
-                    top: 8,
-                    left: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: AppTheme.danger,
-                        borderRadius: BorderRadius.circular(6),
+                  if (p.outOfStock)
+                    Positioned(
+                      top: 8,
+                      left: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: AppTheme.danger,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: const Text(
+                          'Stok habis',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
-                      child: const Text(
-                        'Stok habis',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
+                    )
+                  else
+                    Positioned(
+                      top: 8,
+                      left: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: AppTheme.unidaNavy.withValues(alpha: 0.85),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: const Text(
+                          'COD',
+                          style: TextStyle(
+                            color: AppTheme.unidaGold,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.5,
+                          ),
                         ),
                       ),
                     ),
-                  )
-                else
-                  Positioned(
-                    top: 8,
-                    left: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: AppTheme.unidaNavy.withOpacity(0.85),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Text(
-                        'COD',
-                        style: TextStyle(
-                          color: AppTheme.unidaGold,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
+                ],
+              ),
             ),
 
             // Detail Produk
@@ -97,54 +97,48 @@ class ProductCard extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          p.name,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13,
-                            color: AppTheme.unidaText,
-                            height: 1.25,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 4),
-                        // Tautan Toko Interaktif
-                        GestureDetector(
-                          onTap: () {
-                            Navigator.of(context).push<void>(
-                              MaterialPageRoute<void>(
-                                builder: (_) => StoreDetailScreen(storeId: p.storeId),
-                              ),
-                            );
-                          },
-                          child: Row(
-                            children: [
-                              const Icon(Icons.storefront, size: 12, color: AppTheme.muted),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Text(
-                                  storeName ?? '-',
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: AppTheme.muted,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                    Text(
+                      p.name,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                        color: AppTheme.unidaText,
+                        height: 1.25,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 3),
+                    // Tautan Toko Interaktif
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) => StoreDetailScreen(storeId: p.storeId),
+                          ),
+                        );
+                      },
+                      child: Row(
+                        children: [
+                          const Icon(Icons.storefront, size: 12, color: AppTheme.muted),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              storeName ?? '-',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: AppTheme.muted,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Spacer(),
                     // Harga Produk
                     Text(
                       formatIDR(p.minPrice),

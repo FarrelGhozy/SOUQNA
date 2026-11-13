@@ -43,6 +43,7 @@ export interface OrderStatusHistory {
 export interface MockUser {
   id: string; full_name: string; email: string; role: 'buyer' | 'merchant' | 'admin';
   hasStore: boolean; store_id?: string; phone?: string; default_location?: string;
+  avatar_url?: string;
 }
 export interface WishlistItem { id: string; user_id: string; product_id: string; created_at: string }
 export interface Conversation { id: string; buyer_id: string; store_id: string; created_at: string }

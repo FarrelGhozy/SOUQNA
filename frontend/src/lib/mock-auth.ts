@@ -25,7 +25,7 @@ export const storage = {
   },
 };
 
-type Override = Partial<Pick<MockUser, 'full_name' | 'phone' | 'default_location' | 'hasStore' | 'store_id' | 'role'>>;
+type Override = Partial<Pick<MockUser, 'full_name' | 'phone' | 'default_location' | 'hasStore' | 'store_id' | 'role' | 'avatar_url'>>;
 
 function read<T>(key: string): T | null {
   try {
@@ -125,7 +125,7 @@ export function loginWithEmail(email: string): MockUser {
   const name = emailOf(email).split('@')[0].replace(/[._-]+/g, ' ').trim() || 'Pembeli Baru';
   const u: MockUser = {
     id: `user-local-${Date.now()}`, full_name: name, email: email.trim(),
-    role: 'buyer', hasStore: false,
+    role: 'buyer', hasStore: false, avatar_url: '/images/avatars/avatar-student-m1.svg',
   };
   const all = extraUsers();
   all.push(u);

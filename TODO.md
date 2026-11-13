@@ -101,6 +101,10 @@ Lihat `docs/implementation-audit.md` untuk gap yang masih ada.
 - [x] Penggantian emoji di modul Chat dengan komponen SVG resmi (`ClockIcon`).
 - [x] Penambahan unit test baru di `frontend/src/tests/cart_admin.test.ts` (31 unit test lulus 100%, TypeScript 0 error, `bun run build` sukses, `./scripts/demo-e2e.sh` lolos).
 - [x] Refactor navbar & layout Admin web: eliminasi sidebar desktop, adopsi top bar terpusat mengacu pada layout dashboard toko merchant (SOUQNA logo + badge Admin, menu navigasi top bar responsif, tombol 'Kembali ke Pasar', profil user & logout, serta konten full-width).
+- [x] Pengelolaan foto profil dinamis: pembuatan 6 avatar vektor mock civitas UNIDA Gontor di `frontend/public/images/avatars/`, modal pemilih avatar & unggah foto lokal di `ProfilePage.tsx`, serta penambahan field `avatar_url` pada `MockUser`, `extras.mock.ts`, dan `UserMock` Flutter.
+- [x] Relokasi navigasi Toko & Admin: penghapusan link Toko Saya dan Admin dari navbar pembeli, dialihkan menjadi kartu akses terpusat di Halaman Profil (`/me`) berdasarkan kepemilikan peran (`hasStore` & `role === 'admin'`).
+- [x] Audit komprehensif & sinkronisasi dokumentasi vs kode aktual: pemutakhiran tabel rute di `docs/pages-ux.md` (rute 404, reset password, admin stores), spesifikasi `docs/api-contract.md`, alur peran di `docs/roles-flows.md`, aturan kanonik di `AGENTS.md`, serta pencatatan audit di `docs/implementation-audit.md`.
+- [x] Pengujian & verifikasi kualitas: 37/37 unit test lolos (`frontend/src/tests/profile_avatar.test.ts`), `bunx tsc --noEmit` lolos 0 error, `bun run build` sukses, dan `./scripts/demo-e2e.sh` lulus 100%.
 
 ## Definition of Done demo akhir
 

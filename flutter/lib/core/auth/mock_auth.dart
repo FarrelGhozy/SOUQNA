@@ -50,6 +50,7 @@ class MockAuth {
             if (parts.isNotEmpty && parts[0].isNotEmpty) u = u.copyWith(fullName: parts[0]);
             if (parts.length > 1 && parts[1].isNotEmpty) u = u.copyWith(phone: parts[1]);
             if (parts.length > 2 && parts[2].isNotEmpty) u = u.copyWith(defaultLocation: parts[2]);
+            if (parts.length > 3 && parts[3].isNotEmpty) u = u.copyWith(avatarUrl: parts[3]);
           }
           session.value = u;
           await _loadSellerMode(u.id);
@@ -172,7 +173,7 @@ class MockAuth {
     return session.value!;
   }
 
-  Future<UserMock> updateProfile({String? fullName, String? phone, String? defaultLocation}) async {
+  Future<UserMock> updateProfile({String? fullName, String? phone, String? defaultLocation, String? avatarUrl}) async {
     final s = session.value;
     if (s == null) throw Exception('Belum login.');
     if (fullName != null && fullName.trim().isEmpty) throw Exception('Nama tidak boleh kosong.');
@@ -180,10 +181,11 @@ class MockAuth {
       fullName: fullName ?? s.fullName,
       phone: phone ?? s.phone,
       defaultLocation: defaultLocation ?? s.defaultLocation,
+      avatarUrl: avatarUrl ?? s.avatarUrl,
     );
     try {
       final sp = await SharedPreferences.getInstance();
-      await sp.setString('$_ovKey:${s.id}', '${session.value!.fullName}|${session.value!.phone ?? ''}|${session.value!.defaultLocation ?? ''}');
+      await sp.setString('$_ovKey:${s.id}', '${session.value!.fullName}|${session.value!.phone ?? ''}|${session.value!.defaultLocation ?? ''}|${session.value!.avatarUrl ?? ''}');
     } catch (_) {}
     await _persist();
     return session.value!;

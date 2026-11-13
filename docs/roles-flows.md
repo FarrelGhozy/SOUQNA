@@ -46,9 +46,13 @@ sembarangan, memproses pembayaran.
   preset.
 - Backend nanti wajib memvalidasi token dan kepemilikan di setiap endpoint.
 
-### 2.2a Mode Pembeli / Penjual (UI state, bukan otorisasi)
+### 2.2a Mode Pembeli / Penjual / Admin (UI state, bukan otorisasi)
 
-- Satu akun dua peran. Mode hanya preferensi UI; guard tetap cek `hasStore`.
+- Satu akun dua peran. Mode hanya preferensi UI; guard tetap cek `hasStore` dan `role`.
+- **Peralihan Peran melalui Profil**: Pengguna beralih ke Mode Penjual (Panel Merchant)
+  atau Panel Administrator melalui halaman Akun/Profil (`/me`). Bilah navigasi (navbar)
+  utama pembeli tidak lagi menampung tautan "Toko Saya" atau "Admin", melainkan fokus
+  penuh pada katalog pasar kampus.
 - Web: `isSellerMode()` / `setSellerMode()` di `frontend/src/lib/mock-auth.ts`,
   simpan `souqna:seller-mode` per-user. Masuk `/merchant*` otomatis aktif;
   keluar via `Kembali ke Pasar` di header/bottom-nav (sidebar merchant dihilangkan
@@ -59,6 +63,9 @@ sembarangan, memproses pembayaran.
   `BottomNav` ganti 5 tab saat mode aktif; AppBar `SOUQNA Seller — Mode Toko`.
 - Tanpa toko tidak bisa masuk mode penjual. Ganti akun tidak membawa mode
   user lain.
+- Akses Admin: hanya akun dengan `role === 'admin'` yang menampilkan kartu akses
+  Panel Administrator pada halaman profil `/me`. User biasa tidak memiliki akses
+  maupun visibilitas panel administratif.
 
 ## 2.3 Alur
 

@@ -20,8 +20,8 @@
 | Method | Endpoint | Akses |
 |---|---|---|
 | GET | `/health` | publik |
-| GET | `/me` | login |
-| PATCH | `/me` | login |
+| GET | `/me` | login (mengembalikan `MockUser` termasuk `avatar_url`) |
+| PATCH | `/me` | login (body: `{ full_name?, phone?, default_location?, avatar_url? }`) |
 | POST | `/me/delete-request` | login (opsional UX) |
 
 ## 7.3 Katalog & toko (publik)
@@ -100,6 +100,8 @@ Tanpa endpoint generik ubah status. Transisi ilegal → 409/422 + pesan jelas.
 - `POST /admin/users/:id/send-password-recovery`
 - `DELETE /admin/users/:id`
 - `POST/PATCH/DELETE /admin/categories/:id`
+- `GET /admin/stores`
+- `POST /admin/stores/:id/status`
 - `GET /admin/products`
 - `POST /admin/products/:id/hide|publish`
 - `GET /admin/orders`

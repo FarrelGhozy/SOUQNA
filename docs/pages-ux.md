@@ -33,20 +33,27 @@
 | `/admin` | Admin | admin | Dashboard admin | Ada |
 | `/admin/users` | Admin | admin | Users | Ada |
 | `/admin/categories` | Admin | admin | Kategori | Ada |
+| `/admin/stores` | Admin | admin | Moderasi toko merchant | Ada |
 | `/admin/products` | Admin | admin | Moderasi produk | Ada |
 | `/admin/orders` | Admin | admin | Semua order | Ada |
 | `/admin/vouchers` | Admin | admin | Voucher | Ada |
 | `/admin/audit-logs` | Admin | admin | Audit log | Ada |
-| `*` | Public | — | 404 | **Belum** (issue #17) |
-| `/reset-password` | Auth | — | Reset password | **Belum** (backlog #21) |
+| `*` | Public | — | 404 (Halaman tidak ditemukan) | Ada |
+| `/reset-password` | Auth | — | Reset password demo | Ada |
 
 Aturan: semua route tetap di `frontend/src/routes/router.tsx`; `pages/` tidak
 mengatur routing.
 
-### 8.1a Mode navbar
+### 8.1a Mode navbar & Navigasi Peran
 
-- Pembeli (default): Beranda, Cari, Kategori, Keranjang, Pesanan, Wishlist,
-  Chat. Mobile: Beranda, Cari, Keranjang, Pesanan, Akun.
+- Pembeli (default): Header desktop memuat Beranda, Cari, Kategori, Keranjang,
+  Pesanan, Wishlist, dan Profil Pengguna (dengan avatar dinamis) di sisi kanan.
+  Mobile: Beranda, Cari, Keranjang, Pesanan, Akun (`/me`).
+- **Peralihan Peran Terpusat di Profil**: Tautan langsung "Toko Saya" dan "Admin"
+  tidak berada di navbar pembeli, melainkan dialihkan secara terpusat melalui
+  halaman profil (`/me`) sesuai dengan hak akses sesi (`hasStore` untuk merchant
+  dan `role === 'admin'` untuk administrator). Hal ini menjaga antarmuka belanja
+  pembeli tetap bersih, terfokus, dan bebas polusi navigasi administratif.
 - Penjual (`seller_mode` + `hasStore`): header top bar & mobile bottom-nav ganti fokus
   jualan — Ringkasan, Produk, Pesanan Masuk, Pengaturan Toko, plus tombol
   persisten `Kembali ke Pasar` / `Ke Pembeli`. Sidebar merchant desktop dihilangkan
@@ -79,6 +86,12 @@ mengatur routing.
 
 ### Akun & transaksi
 
+- **Profil Pengguna (`/me`):**
+  - Pengelolaan foto profil dinamis: pemilihan avatar mock civitas akademika UNIDA Gontor (6 varian SVG resmi), pengunggahan foto dari perangkat (FileReader data-URL < 2MB), dan pemulihan inisial.
+  - Kartu peralihan Merchant Centre (bagi akun yang memiliki toko) dengan tombol "Masuk ke Panel Merchant" (`setSellerMode(true)`) dan tautan cepat produk/pesanan toko.
+  - Kartu promosi buka toko gratis bagi civitas yang belum memiliki toko.
+  - Kartu peralihan Administrator (khusus akun `admin`) dengan akses langsung ke seluruh modul admin.
+  - Formulir informasi pribadi (nama, nomor WhatsApp, lokasi default pengiriman) dan tombol keluar akun.
 - Profil, cart, checkout, sukses checkout, pesanan, detail pesanan, wishlist,
   chat, jadi merchant.
 - Cart dikelompokkan per toko; status blokir item terlihat.

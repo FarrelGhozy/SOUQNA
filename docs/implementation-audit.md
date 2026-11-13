@@ -161,3 +161,34 @@ Audit menyeluruh visual & fungsional menggunakan Playwright di seluruh rute (Des
    - `bun test`: 22/22 tes lolos.
    - `./scripts/demo-e2e.sh`: Lolos 100%.
    - Playwright automated audit: 0 console errors, seluruh alur interaksi terverifikasi.
+
+---
+
+## 6. Audit & Sinkronisasi Profil Dinamis, Relokasi Navigasi Toko/Admin & Dokumen (2026-11-13)
+
+Audit dan implementasi pembaruan profil pengguna dinamis, pembersihan bilah navigasi pembeli, dan sinkronisasi komprehensif antara dokumen proyek dengan aplikasi aktual.
+
+### Ringkasan Temuan & Sinkronisasi
+
+1. **Resolusi Gap Dokumentasi vs Kode Aktual**:
+   - **D13 (Tabel Rute)**: `docs/pages-ux.md` (§8.1) sebelumnya menandai rute `*` (404) dan `/reset-password` sebagai "Belum" padahal `NotFoundPage.tsx` dan `ResetPasswordPage.tsx` sudah aktif di aplikasi. Ditambah pula pencatatan rute `/admin/stores` (`AdminStoresPage.tsx`) yang sebelumnya absen dari tabel rute.
+   - **D14 (Kontrak API Admin Stores)**: `docs/api-contract.md` (§7.8) diperbarui dengan mendokumentasikan endpoint `GET /admin/stores` dan `POST /admin/stores/:id/status` yang sudah aktif di `src/lib/api-client.ts`.
+   - **D15 (Atribut Avatar Profil)**: `avatar_url` pada entitas profil di `docs/data-model.md` (§5) kini telah direfleksikan secara formal pada interface `MockUser` di `frontend/src/types/index.ts`, `UserMock` di `flutter/lib/mocks/users_mock.dart`, payload `PATCH /me` di `docs/api-contract.md`, serta metode `updateProfile` di `mock-auth`.
+
+2. **Pengelolaan Profil Dinamis & Aset Avatar Civitas**:
+   - Pembuatan 6 varian avatar vektor SVG resmi bertema civitas akademika UNIDA Gontor di `frontend/public/images/avatars/` (`avatar-student-m1.svg`, `avatar-student-f1.svg`, `avatar-student-m2.svg`, `avatar-student-f2.svg`, `avatar-lecturer-m.svg`, `avatar-staff-f.svg`).
+   - Penambahan modal pemilih avatar (Avatar Picker Modal) di `ProfilePage.tsx` lengkap dengan seleksi visual, opsi upload gambar lokal via FileReader (data-URL < 2MB), dan opsi pemulihan ke inisial nama.
+   - Sinkronisasi render avatar foto profil bulat (dengan aksen border emas UNIDA dan fallback `onError` ke inisial) di Header desktop dan Halaman Profil.
+
+3. **Relokasi Akses Toko & Admin ke Halaman Profil**:
+   - Penghapusan tautan `Toko Saya` dan `Admin` dari bilah navigasi desktop pembeli di `layouts.tsx`.
+   - Penyediaan kartu akses terpusat di `ProfilePage.tsx`:
+     - Kartu Merchant Centre: Hanya muncul jika `hasStore === true`, menyediakan tombol aktifasi mode penjual (`setSellerMode(true)` & redirect ke `/merchant`) serta shortcut cepat modul toko.
+     - Kartu Buka Toko: Muncul bagi pengguna non-merchant untuk pendaftaran toko baru kampus.
+     - Kartu Administrator: Hanya muncul jika `role === 'admin'`, menyediakan tombol langsung ke `/admin` dan shortcut cepat seluruh modul administrasi.
+
+4. **Verifikasi Kualitas**:
+   - `bun run build`: Lolos.
+   - `bunx tsc --noEmit`: 0 error.
+   - `bun test`: 37/37 tes lolos (termasuk 4 tes baru di `src/tests/profile_avatar.test.ts`).
+   - `./scripts/demo-e2e.sh`: Lolos 100% parity data web ↔ flutter dan kontrak mock.

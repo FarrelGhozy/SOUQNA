@@ -61,7 +61,7 @@ Aturan kerja agen di repo ini. Dibaca sebelum mengubah apa pun.
 
 ### 8.1 Alur Kanonik Aplikasi (End-to-End)
 1. **Discovery & Katalog**:
-   - Header sticky: Brand Biru UNIDA + gradient bar, live search, shortcut kategori, counter badge keranjang live, toggle pembeli/penjual.
+   - Header sticky: Brand Biru UNIDA + gradient bar, live search, shortcut kategori, counter badge keranjang live, akses profil pengguna dinamis (peralihan mode penjual/admin terpusat di halaman profil, bukan di navbar pembeli).
    - Home: Hero promo carousel interaktif (banner rotasi & navigasi dot), kategori pill cepat, section "Produk Terlaris & Rekomendasi" dengan badge promo, rating ⭐, wishlist toggle, dan tombol quick-add/pilih varian.
    - Pencarian: Filter drawer/sidebar responsif (kategori, filter harga min-max, rating bintang, metode penyerahan), dismissal chips untuk filter aktif, pagination/infinite list.
 2. **Detail Produk & Variasi**:
@@ -75,8 +75,8 @@ Aturan kerja agen di repo ini. Dibaca sebelum mengubah apa pun.
 4. **Pelacakan Pesanan (Order Tracking Stepper)**:
    - Visual timeline stepper 4 tahap: Menunggu Konfirmasi Toko → Diproses Penjual → Siap Diambil / Diantar → Selesai & Lunas.
    - Rincian serah terima COD: lokasi titik temu di kampus, total uang tunai yang harus disiapkan, tombol aksi kontekstual (Batalkan, Terima Barang, Hubungi Penjual via Chat).
-5. **Mode Toko & Manajemen Merchant**:
-   - Mode penjual terpisah tanpa polusi navbar pembeli, dashboard analitik ringkas, manajemen pesanan dengan filter status cepat (Tab: Menunggu, Diproses, Siap, Selesai), dan toggle stok produk instan.
+5. **Mode Toko & Manajemen Merchant / Admin**:
+   - Peralihan konteks penjual & admin terpusat di Halaman Profil (`/me`) tanpa polusi navbar pembeli, dashboard analitik ringkas, manajemen pesanan dengan filter status cepat (Tab: Menunggu, Diproses, Siap, Selesai), dan toggle stok produk instan.
 
 ## 9. Kualitas Kode, Keterbacaan Developer & Keamanan (Wajib)
 
