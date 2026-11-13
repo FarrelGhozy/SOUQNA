@@ -64,7 +64,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
 
     try {
-      await _auth.register(name, email);
+      await _auth.register(name, email, pass);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(

@@ -13,6 +13,8 @@ const OVERRIDES_KEY = 'souqna:profile-overrides';
 const MODE_KEY = 'souqna:seller-mode';
 const ACCESS_TOKEN_KEY = 'souqna:access_token';
 const REFRESH_TOKEN_KEY = 'souqna:refresh_token';
+const PASSWORDS_KEY = 'souqna:mock-passwords';
+const RESET_TOKENS_KEY = 'souqna:mock-reset-tokens';
 
 const memoryStore = new Map<string, string>();
 export const storage = {
@@ -106,6 +108,23 @@ export function currentSession(): MockUser | null {
   return s ? applyOverride(s) : null;
 }
 
+function mockPasswords(): Record<string, string> {
+  return read<Record<string, string>>(PASSWORDS_KEY) ?? {};
+}
+
+function getExpectedPassword(email: string): string {
+  const e = emailOf(email);
+  const passwords = mockPasswords();
+  return passwords[e] ?? 'password123';
+}
+
+function savePassword(email: string, pass: string): void {
+  const e = emailOf(email);
+  const passwords = mockPasswords();
+  passwords[e] = pass;
+  storage.setItem(PASSWORDS_KEY, JSON.stringify(passwords));
+}
+
 function findByEmail(email: string): MockUser | null {
   const e = emailOf(email);
   return (
@@ -115,48 +134,126 @@ function findByEmail(email: string): MockUser | null {
   );
 }
 
-/** Login dummy: email apa saja. Email dikenal → akun itu; asing → buyer baru. */
-export function loginWithEmail(email: string): MockUser {
+/** Login mock: validasi kredensial password; akun demo bawaan berpasangan dengan 'password123'. */
+export function loginWithEmail(email: string, password = 'password123'): MockUser {
   if (!validEmail(email)) throw new Error('Email tidak valid.');
-  const found = findByEmail(email);
+  clearTokens();
+
+  const e = emailOf(email);
+  const expected = getExpectedPassword(e);
+  if (password !== expected) {
+    throw new Error('Email atau kata sandi tidak cocok.');
+  }
+
+  const found = findByEmail(e);
   if (found) {
     const u = applyOverride(found);
     saveSession(u);
     return u;
   }
-  const name = emailOf(email).split('@')[0].replace(/[._-]+/g, ' ').trim() || 'Pembeli Baru';
+
+  const name = e.split('@')[0].replace(/[._-]+/g, ' ').trim() || 'Pembeli Baru';
   const u: MockUser = {
-    id: `user-local-${Date.now()}`, full_name: name, email: email.trim(),
-    role: 'buyer', hasStore: false, avatar_url: '/images/avatars/avatar-student-m1.svg',
+    id: `user-local-${Date.now()}`,
+    full_name: name,
+    email: e,
+    role: 'buyer',
+    hasStore: false,
+    avatar_url: '/images/avatars/avatar-student-m1.svg',
   };
   const all = extraUsers();
   all.push(u);
   storage.setItem(EXTRA_KEY, JSON.stringify(all));
+  savePassword(e, password);
   saveSession(u);
   return u;
 }
 
-/** Register dummy: selalu buyer baru (atau login bila email sudah ada). */
-export function register(name: string, email: string): MockUser {
+/** Register mock: tolak email duplikat sama seperti backend 409, simpan password akun baru. */
+export function register(name: string, email: string, password = 'password123'): MockUser {
   if (!name.trim()) throw new Error('Nama wajib diisi.');
   if (!validEmail(email)) throw new Error('Email tidak valid.');
-  const found = findByEmail(email);
-  const base = found ?? loginWithEmail(email);
-  const u = applyOverride({ ...base, full_name: name.trim() });
-  // Simpan override nama agar persist antar sesi.
-  const ov = overrides();
-  ov[u.id] = { ...ov[u.id], full_name: u.full_name };
-  storage.setItem(OVERRIDES_KEY, JSON.stringify(ov));
+  if (!password || password.length < 6) throw new Error('Kata sandi minimal 6 karakter.');
+
+  const e = emailOf(email);
+  const found = findByEmail(e);
+  if (found) {
+    throw new Error('Email sudah terdaftar dalam sistem.');
+  }
+
+  clearTokens();
+
+  const u: MockUser = {
+    id: `user-local-${Date.now()}`,
+    full_name: name.trim(),
+    email: e,
+    role: 'buyer',
+    hasStore: false,
+    avatar_url: '/images/avatars/avatar-student-m1.svg',
+  };
+  const all = extraUsers();
+  all.push(u);
+  storage.setItem(EXTRA_KEY, JSON.stringify(all));
+  savePassword(e, password);
   saveSession(u);
   return u;
 }
 
 /** Switch peran demo antar akun preset (bukan dari input user). */
 export function loginAs(role: MockUser['role']): MockUser {
+  clearTokens();
   const u = users.find((x) => x.role === role) ?? users[0];
   const merged = applyOverride(u);
   saveSession(merged);
   return merged;
+}
+
+/** Simulasi permintaan pemulihan kata sandi mock. */
+export function mockForgotPassword(email: string): { ok: true; message: string; debug_token?: string } {
+  if (!validEmail(email)) throw new Error('Format email tidak valid.');
+  const e = emailOf(email);
+  const found = findByEmail(e);
+  let debug_token: string | undefined;
+
+  if (found) {
+    const token = 'rst-' + Math.random().toString(36).slice(2, 10);
+    const tokens = read<Record<string, { email: string; expiresAt: number }>>(RESET_TOKENS_KEY) ?? {};
+    tokens[token] = { email: e, expiresAt: Date.now() + 3600 * 1000 };
+    storage.setItem(RESET_TOKENS_KEY, JSON.stringify(tokens));
+    debug_token = token;
+  }
+
+  return {
+    ok: true,
+    message: 'Jika alamat email terdaftar dalam sistem, petunjuk pemulihan kata sandi telah disiapkan.',
+    ...(debug_token ? { debug_token } : {}),
+  };
+}
+
+/** Simulasi pengaturan ulang kata sandi dengan token mock. */
+export function mockResetPassword(token: string, newPass: string): { ok: true; message: string } {
+  if (!newPass || newPass.length < 6) {
+    throw new Error('Kata sandi baru minimal 6 karakter.');
+  }
+  const tokens = read<Record<string, { email: string; expiresAt: number }>>(RESET_TOKENS_KEY) ?? {};
+  const item = tokens[token];
+
+  if (!item || item.expiresAt < Date.now()) {
+    if (token !== 'demo-reset') {
+      throw new Error('Tautan pemulihan kata sandi tidak valid atau telah kedaluwarsa.');
+    }
+  }
+
+  const targetEmail = item?.email ?? 'budi@kampus.ac.id';
+  savePassword(targetEmail, newPass);
+
+  delete tokens[token];
+  storage.setItem(RESET_TOKENS_KEY, JSON.stringify(tokens));
+
+  return {
+    ok: true,
+    message: 'Kata sandi berhasil diatur ulang. Silakan masuk dengan kata sandi baru Anda.',
+  };
 }
 
 export function updateProfile(patch: Override): MockUser {

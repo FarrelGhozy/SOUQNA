@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
-import { loginAs, loginWithEmail } from '../lib/mock-auth.js';
+import { loginAs } from '../lib/mock-auth.js';
+import { api } from '../lib/api-client.js';
 import { Button } from '../components/ui/Button.js';
 import { Input } from '../components/ui/Input.js';
 import { Alert } from '../components/ui/Alert.js';
+import { Badge } from '../components/ui/Badge.js';
 import { GoogleIcon } from '../components/ui/Icons.js';
 
 export function LoginPage() {
@@ -15,14 +17,37 @@ export function LoginPage() {
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const go = (fn: () => void) => {
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim()) {
+      setErr('Alamat email kampus wajib diisi.');
+      return;
+    }
+    if (!password.trim()) {
+      setErr('Kata sandi wajib diisi.');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setErr(null);
+      await api.login(email.trim(), password);
+      nav(from, { replace: true });
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Email atau kata sandi tidak cocok.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDemoSwitch = (fn: () => void) => {
     try {
       setLoading(true);
       setErr(null);
       fn();
       nav(from, { replace: true });
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Gagal masuk akun.');
+      setErr(e instanceof Error ? e.message : 'Gagal masuk akun demo.');
     } finally {
       setLoading(false);
     }
@@ -40,14 +65,7 @@ export function LoginPage() {
       {err && <Alert variant="danger">{err}</Alert>}
 
       <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!password.trim()) {
-            setErr('Kata sandi wajib diisi.');
-            return;
-          }
-          go(() => loginWithEmail(email));
-        }}
+        onSubmit={handleSubmit}
         style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}
       >
         <Input
@@ -65,6 +83,7 @@ export function LoginPage() {
           placeholder="Masukkan kata sandi"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          helperText="Kata sandi akun demo preset: password123"
           required
         />
 
@@ -80,29 +99,38 @@ export function LoginPage() {
         <div style={{ flex: 1, height: '1px', background: 'var(--border)' }} />
       </div>
 
-      {/* Tombol Masuk dengan Google (UI) */}
-      <Button
-        type="button"
-        variant="secondary"
-        size="lg"
-        onClick={() => {
-          setErr('Layanan SSO Google UNIDA sedang dalam pemeliharaan sistem. Silakan masuk menggunakan email kampus dan kata sandi.');
-        }}
-        style={{
-          width: '100%',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '10px',
-          background: 'var(--surface)',
-          borderColor: 'var(--border)',
-          color: 'var(--unida-text)',
-          fontWeight: 600,
-        }}
-      >
-        <GoogleIcon size={18} />
-        <span>Masuk dengan Google</span>
-      </Button>
+      {/* Tombol Masuk dengan Google (Segera Hadir) */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+        <Button
+          type="button"
+          variant="secondary"
+          size="lg"
+          disabled
+          style={{
+            width: '100%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '10px',
+            background: 'var(--surface)',
+            borderColor: 'var(--border)',
+            color: 'var(--muted)',
+            fontWeight: 600,
+            cursor: 'not-allowed',
+            opacity: 0.85,
+          }}
+          title="Integrasi SSO Google UNIDA Gontor segera hadir"
+        >
+          <GoogleIcon size={18} />
+          <span>Masuk dengan Google</span>
+          <Badge variant="muted" style={{ fontSize: '10px', padding: '2px 6px', marginLeft: 4 }}>
+            Segera
+          </Badge>
+        </Button>
+        <span style={{ fontSize: '11px', color: 'var(--muted)', textAlign: 'center' }}>
+          Integrasi Single Sign-On (SSO) Google UNIDA Gontor sedang disiapkan.
+        </span>
+      </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px', color: 'var(--muted)', marginTop: 'var(--space-1)' }}>
         <Link to="/reset-password" style={{ color: 'var(--unida-blue)' }}>
@@ -125,14 +153,14 @@ export function LoginPage() {
         }}
       >
         <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--unida-navy)', marginBottom: 'var(--space-2)' }}>
-          Pilih Akun Tersimpan:
+          Pilih Akun Demo Tersimpan:
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
           <Button
             type="button"
             variant="secondary"
             size="sm"
-            onClick={() => go(() => loginAs('buyer'))}
+            onClick={() => handleDemoSwitch(() => loginAs('buyer'))}
             title="Masuk sebagai Pembeli (Budi Santoso)"
           >
             Pembeli
@@ -141,7 +169,7 @@ export function LoginPage() {
             type="button"
             variant="secondary"
             size="sm"
-            onClick={() => go(() => loginAs('merchant'))}
+            onClick={() => handleDemoSwitch(() => loginAs('merchant'))}
             title="Masuk sebagai Penjual (Siti Kantin)"
           >
             Merchant
@@ -150,7 +178,7 @@ export function LoginPage() {
             type="button"
             variant="gold"
             size="sm"
-            onClick={() => go(() => loginAs('admin'))}
+            onClick={() => handleDemoSwitch(() => loginAs('admin'))}
             title="Masuk sebagai Pengelola (Admin)"
           >
             Admin

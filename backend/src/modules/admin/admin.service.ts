@@ -104,6 +104,104 @@ export class AdminService {
     return { id: updated.id, is_active: updated.isActive };
   }
 
+  async deleteUser(adminUserId: string, targetUserId: string) {
+    if (adminUserId === targetUserId) {
+      throw new AppError(400, 'BAD_REQUEST', 'Administrator tidak dapat menghapus akun sendiri.');
+    }
+
+    const targetUser = await prisma.user.findUnique({
+      where: { id: targetUserId },
+      include: {
+        roles: true,
+        store: true,
+      },
+    });
+
+    if (!targetUser) {
+      throw new AppError(404, 'NOT_FOUND', 'Pengguna tidak ditemukan.');
+    }
+
+    if (targetUser.roles.some((r) => r.role === 'ADMIN')) {
+      throw new AppError(400, 'BAD_REQUEST', 'Akun admin tidak dapat dihapus.');
+    }
+
+    // Cek apakah user memiliki pesanan aktif yang belum selesai
+    const activeOrders = await prisma.order.findMany({
+      where: {
+        OR: [
+          { buyerId: targetUserId },
+          ...(targetUser.store ? [{ storeId: targetUser.store.id }] : []),
+        ],
+        status: {
+          notIn: [OrderStatus.COMPLETED, OrderStatus.CANCELLED, OrderStatus.REJECTED],
+        },
+      },
+    });
+
+    if (activeOrders.length > 0) {
+      throw new AppError(
+        400,
+        'BAD_REQUEST',
+        `Gagal: Pengguna memiliki ${activeOrders.length} pesanan COD aktif yang belum selesai.`
+      );
+    }
+
+    await prisma.$transaction(async (tx) => {
+      // 1. Nonaktifkan akun user
+      await tx.user.update({
+        where: { id: targetUserId },
+        data: {
+          isActive: false,
+        },
+      });
+
+      // 2. Anonimisasi profil pengguna
+      await tx.profile.upsert({
+        where: { userId: targetUserId },
+        create: {
+          userId: targetUserId,
+          fullName: 'Pengguna Dinonaktifkan (Anonim)',
+        },
+        update: {
+          fullName: 'Pengguna Dinonaktifkan (Anonim)',
+          phone: null,
+          defaultLocation: null,
+          avatarUrl: null,
+        },
+      });
+
+      // 3. Jika memiliki toko, tangguhkan toko
+      if (targetUser.store) {
+        await tx.store.update({
+          where: { id: targetUser.store.id },
+          data: { status: StoreStatus.SUSPENDED },
+        });
+      }
+
+      // 4. Revoke semua sesi token aktif
+      await tx.refreshToken.updateMany({
+        where: { userId: targetUserId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+
+      // 5. Catat audit log penghapusan & anonimisasi akun
+      await tx.adminAuditLog.create({
+        data: {
+          adminUserId,
+          action: 'delete_user',
+          targetType: 'user',
+          targetId: targetUserId,
+          metadata: JSON.stringify({ anonymized: true, previous_email: targetUser.email }),
+        },
+      });
+    });
+
+    return {
+      ok: true,
+      message: `Akun ${targetUser.email} berhasil dinonaktifkan dan dianonimisasi.`,
+    };
+  }
+
   async getStores(statusFilter?: StoreStatus) {
     const where: any = {};
     if (statusFilter) {

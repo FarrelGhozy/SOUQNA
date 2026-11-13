@@ -117,4 +117,91 @@ describe('Integration Test: Admin RBAC, Moderation & Audit Logs API', () => {
     expect(Array.isArray(json.data)).toBe(true);
     expect(json.data.length).toBeGreaterThanOrEqual(1);
   });
+
+  it('DELETE /api/v1/admin/users/:id menolak penghapusan admin dan user dengan pesanan aktif', async () => {
+    // 1. Ditolak jika menghapus admin
+    const adminUser = await prisma.user.findFirst({
+      where: { email: 'admin@souqna.id' },
+    });
+    const delAdminRes = await app.handle(
+      new Request(`http://localhost/api/v1/admin/users/${adminUser?.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${adminToken}` },
+      })
+    );
+    expect(delAdminRes.status).toBe(400);
+
+    // 2. Buat user dummy yang memiliki pesanan aktif
+    const dummyUser = await prisma.user.create({
+      data: {
+        email: `delete.test.${Date.now()}@kampus.ac.id`,
+        passwordHash: 'dummyhash',
+        profile: { create: { fullName: 'User Untuk Dihapus' } },
+      },
+    });
+
+    // Buat checkout & pesanan pending untuk dummyUser
+    const checkout = await prisma.checkout.create({
+      data: {
+        buyerId: dummyUser.id,
+        checkoutCode: 'CHK-' + Date.now(),
+        subtotal: 15000,
+        discountTotal: 0,
+        grandTotal: 15000,
+      },
+    });
+
+    const order = await prisma.order.create({
+      data: {
+        checkoutId: checkout.id,
+        buyerId: dummyUser.id,
+        storeId: sampleStoreId,
+        buyerNameSnapshot: 'User Untuk Dihapus',
+        buyerPhoneSnapshot: '08123456789',
+        handoverLocationSnapshot: 'Depan Gedung Utama UNIDA',
+        subtotal: 15000,
+        discountAmount: 0,
+        deliveryFee: 0,
+        grandTotal: 15000,
+        deliveryMethod: 'PICKUP',
+        status: 'PENDING_MERCHANT_CONFIRMATION',
+      },
+    });
+
+    // Coba hapus saat pesanan masih pending -> wajib 400 gagal
+    const delActiveRes = await app.handle(
+      new Request(`http://localhost/api/v1/admin/users/${dummyUser.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${adminToken}` },
+      })
+    );
+    expect(delActiveRes.status).toBe(400);
+    const delActiveJson: any = await delActiveRes.json();
+    expect(delActiveJson.message).toContain('pesanan COD aktif');
+
+    // Selesaikan pesanan agar tidak aktif lagi
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { status: 'COMPLETED' },
+    });
+
+    // Sekarang hapus -> berhasil dan teranonimisasi
+    const delSuccessRes = await app.handle(
+      new Request(`http://localhost/api/v1/admin/users/${dummyUser.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${adminToken}` },
+      })
+    );
+    expect(delSuccessRes.status).toBe(200);
+    const delSuccessJson: any = await delSuccessRes.json();
+    expect(delSuccessJson.success).toBe(true);
+
+    // Verifikasi profil pengguna teranonimisasi dan dinonaktifkan di DB
+    const checkUser = await prisma.user.findUnique({
+      where: { id: dummyUser.id },
+      include: { profile: true },
+    });
+    expect(checkUser?.isActive).toBe(false);
+    expect(checkUser?.profile?.fullName).toBe('Pengguna Dinonaktifkan (Anonim)');
+  });
 });

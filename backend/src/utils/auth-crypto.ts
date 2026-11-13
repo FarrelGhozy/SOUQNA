@@ -34,6 +34,16 @@ export function generateRefreshTokenString(): string {
   return crypto.randomUUID() + '-' + crypto.randomUUID();
 }
 
+export function hashResetToken(token: string): string {
+  const hasher = new Bun.CryptoHasher('sha256');
+  hasher.update(token);
+  return hasher.digest('hex');
+}
+
+export function generateResetTokenString(): string {
+  return crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
+}
+
 export async function signAccessToken(payload: JwtUserPayload): Promise<string> {
   return await new SignJWT(payload)
     .setProtectedHeader({ alg: 'HS256' })

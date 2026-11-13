@@ -44,11 +44,16 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _handleEmailLogin() async {
     final email = _email.text.trim();
+    final pass = _password.text;
     if (email.isEmpty || !_auth.validEmail(email)) {
       setState(() => err = 'Masukkan alamat email kampus yang valid.');
       return;
     }
-    await _go(() => _auth.loginWithEmail(email));
+    if (pass.isEmpty) {
+      setState(() => err = 'Kata sandi wajib diisi.');
+      return;
+    }
+    await _go(() => _auth.loginWithEmail(email, pass));
   }
 
   void _openRegister() {
@@ -188,6 +193,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   obscureText: _obscurePassword,
                   decoration: InputDecoration(
                     hintText: 'Masukkan kata sandi akun',
+                    helperText: 'Kata sandi akun demo: password123',
                     prefixIcon: const Icon(Icons.lock_outline, size: 20, color: AppTheme.unidaBlue),
                     suffixIcon: IconButton(
                       icon: Icon(_obscurePassword ? Icons.visibility_off : Icons.visibility, size: 20),
@@ -226,18 +232,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Layanan SSO Google UNIDA sedang dalam pemeliharaan sistem. Silakan masuk menggunakan email kampus.',
-                          ),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                    },
+                    onPressed: null,
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppTheme.unidaText,
+                      foregroundColor: AppTheme.muted,
                       backgroundColor: Colors.white,
                       side: const BorderSide(color: AppTheme.border),
                       minimumSize: const Size(double.infinity, 46),
@@ -249,10 +246,34 @@ class _LoginScreenState extends State<LoginScreen> {
                       errorBuilder: (_, __, ___) => const Icon(
                         Icons.g_mobiledata,
                         size: 24,
-                        color: AppTheme.unidaBlue,
+                        color: AppTheme.muted,
                       ),
                     ),
-                    label: const Text('Masuk dengan Google'),
+                    label: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text('Masuk dengan Google'),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: AppTheme.border,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: const Text(
+                            'Segera',
+                            style: TextStyle(fontSize: 10, color: AppTheme.muted, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Center(
+                  child: Text(
+                    'Integrasi Single Sign-On (SSO) Google UNIDA sedang disiapkan.',
+                    style: TextStyle(fontSize: 11, color: AppTheme.muted),
                   ),
                 ),
               ],

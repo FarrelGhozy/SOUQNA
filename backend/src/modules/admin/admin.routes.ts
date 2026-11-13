@@ -57,6 +57,23 @@ export const adminRoutes = new Elysia({ prefix: '/admin' })
       },
     }
   )
+  .delete(
+    '/users/:id',
+    async ({ user, params }) => {
+      const authed = requireAdmin(user);
+      const result = await adminService.deleteUser(authed.id, params.id);
+      return ok(result, result.message);
+    },
+    {
+      params: t.Object({
+        id: t.String(),
+      }),
+      detail: {
+        tags: ['Admin Panel'],
+        summary: 'Menghapus, menonaktifkan dan menganonimisasi akun pengguna civitas',
+      },
+    }
+  )
 
   // 3. Stores Moderation
   .get(

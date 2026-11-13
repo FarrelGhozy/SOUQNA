@@ -4,11 +4,12 @@ import type { OrderStatus } from '../../types/index.js';
 export interface BadgeProps {
   variant?: 'warning' | 'info' | 'success' | 'danger' | 'gold' | 'muted';
   className?: string;
+  style?: React.CSSProperties;
   children: React.ReactNode;
 }
 
-export const Badge: React.FC<BadgeProps> = ({ variant = 'muted', className = '', children }) => {
-  return <span className={`badge badge-${variant} ${className}`}>{children}</span>;
+export const Badge: React.FC<BadgeProps> = ({ variant = 'muted', className = '', style, children }) => {
+  return <span className={`badge badge-${variant} ${className}`} style={style}>{children}</span>;
 };
 
 export const OrderStatusBadge: React.FC<{ status: OrderStatus | string }> = ({ status }) => {

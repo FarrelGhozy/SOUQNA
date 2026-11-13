@@ -1504,4 +1504,114 @@ class ApiClient {
     _storeOv[storeId] = updated;
     return updated;
   }
+
+  // --- Auth & Admin Recovery / User Deletion ---
+  Future<UserMock> login(String email, [String password = 'password123']) async {
+    if (!useMock) {
+      final res = await dio.post('/auth/login', data: {'email': email, 'password': password});
+      final data = res.data['data'] as Map<String, dynamic>;
+      final userMap = data['user'] as Map<String, dynamic>;
+      final profMap = data['profile'] as Map<String, dynamic>?;
+      await MockAuth.instance.saveTokens(
+        data['access_token'] as String,
+        data['refresh_token'] as String?,
+      );
+      final u = UserMock(
+        id: userMap['id'] as String,
+        fullName: profMap?['full_name'] as String? ?? 'User',
+        email: userMap['email'] as String,
+        role: (userMap['roles'] as List?)?.contains('ADMIN') == true ? 'admin' : (userMap['has_store'] == true ? 'merchant' : 'buyer'),
+        hasStore: userMap['has_store'] == true,
+        storeId: userMap['store_id'] as String?,
+        avatarUrl: profMap?['avatar_url'] as String?,
+      );
+      MockAuth.instance.session.value = u;
+      return u;
+    }
+    return MockAuth.instance.loginWithEmail(email, password);
+  }
+
+  Future<UserMock> register(String name, String email, [String password = 'password123']) async {
+    if (!useMock) {
+      final res = await dio.post('/auth/register', data: {
+        'full_name': name,
+        'email': email,
+        'password': password,
+      });
+      final data = res.data['data'] as Map<String, dynamic>;
+      final userMap = data['user'] as Map<String, dynamic>;
+      final profMap = data['profile'] as Map<String, dynamic>?;
+      await MockAuth.instance.saveTokens(
+        data['access_token'] as String,
+        data['refresh_token'] as String?,
+      );
+      final u = UserMock(
+        id: userMap['id'] as String,
+        fullName: profMap?['full_name'] as String? ?? name,
+        email: userMap['email'] as String,
+        role: 'buyer',
+        hasStore: false,
+        avatarUrl: profMap?['avatar_url'] as String?,
+      );
+      MockAuth.instance.session.value = u;
+      return u;
+    }
+    return MockAuth.instance.register(name, email, password);
+  }
+
+  Future<UserMock> loginWithGoogle(String idToken) async {
+    if (!useMock) {
+      final res = await dio.post('/auth/google', data: {'id_token': idToken});
+      final data = res.data['data'] as Map<String, dynamic>;
+      final userMap = data['user'] as Map<String, dynamic>;
+      final profMap = data['profile'] as Map<String, dynamic>?;
+      await MockAuth.instance.saveTokens(
+        data['access_token'] as String,
+        data['refresh_token'] as String?,
+      );
+      final u = UserMock(
+        id: userMap['id'] as String,
+        fullName: profMap?['full_name'] as String? ?? 'Civitas Google',
+        email: userMap['email'] as String,
+        role: (userMap['roles'] as List?)?.contains('ADMIN') == true ? 'admin' : (userMap['has_store'] == true ? 'merchant' : 'buyer'),
+        hasStore: userMap['has_store'] == true,
+        storeId: userMap['store_id'] as String?,
+        avatarUrl: profMap?['avatar_url'] as String?,
+      );
+      MockAuth.instance.session.value = u;
+      return u;
+    }
+    await _delay(40);
+    return MockAuth.instance.loginWithEmail('google.civitas@kampus.ac.id', 'password123');
+  }
+
+  Future<Map<String, dynamic>> forgotPassword(String email) async {
+    if (!useMock) {
+      final res = await dio.post('/auth/forgot-password', data: {'email': email});
+      return {'ok': true, 'message': res.data['message'] ?? 'Petunjuk pemulihan kata sandi telah dikirimkan.'};
+    }
+    await _delay(40);
+    return {'ok': true, 'message': 'Jika alamat email terdaftar dalam sistem, tautan pemulihan kata sandi telah disiapkan.'};
+  }
+
+  Future<Map<String, dynamic>> resetPassword(String token, String newPassword) async {
+    if (!useMock) {
+      final res = await dio.post('/auth/reset-password', data: {'token': token, 'new_password': newPassword});
+      return {'ok': true, 'message': res.data['message'] ?? 'Kata sandi berhasil diatur ulang.'};
+    }
+    await _delay(40);
+    return {'ok': true, 'message': 'Kata sandi berhasil diatur ulang. Silakan masuk dengan kata sandi baru Anda.'};
+  }
+
+  Future<Map<String, dynamic>> deleteAdminUser(String userId) async {
+    if (!useMock) {
+      final res = await dio.delete('/admin/users/$userId');
+      return {'ok': true, 'message': res.data['message'] ?? 'Pengguna berhasil dihapus.'};
+    }
+    final me = MockAuth.instance.session.value;
+    if (me?.role != 'admin') throw Exception('Hanya admin.');
+    await _delay(50);
+    if (userId == 'user-admin-1') throw Exception('Akun admin tidak dapat dihapus.');
+    return {'ok': true, 'message': 'Akun berhasil dinonaktifkan dan dianonimisasi.'};
+  }
 }

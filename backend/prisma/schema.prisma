@@ -65,22 +65,25 @@ model User {
   id           String   @id @default(uuid()) @db.VarChar(36)
   email        String   @unique @db.VarChar(255)
   passwordHash String   @map("password_hash") @db.VarChar(255)
+  googleSub    String?  @unique @map("google_sub") @db.VarChar(255)
+  emailVerified Boolean @default(false) @map("email_verified")
   isActive     Boolean  @default(true) @map("is_active")
   createdAt    DateTime @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt    DateTime @updatedAt @map("updated_at") @db.DateTime(3)
 
-  profile       Profile?
-  roles         UserRole[]
-  store         Store?
-  refreshTokens RefreshToken[]
-  cartItems     CartItem[]
-  checkouts     Checkout[]
-  orders        Order[]
-  wishlists     WishlistItem[]
-  reviews       Review[]
-  buyerChats    Conversation[]  @relation("BuyerConversations")
-  messages      Message[]
-  auditLogs     AdminAuditLog[]
+  profile             Profile?
+  roles               UserRole[]
+  store               Store?
+  refreshTokens       RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
+  cartItems           CartItem[]
+  checkouts           Checkout[]
+  orders              Order[]
+  wishlists           WishlistItem[]
+  reviews             Review[]
+  buyerChats          Conversation[]  @relation("BuyerConversations")
+  messages            Message[]
+  auditLogs           AdminAuditLog[]
 
   @@map("users")
 }
@@ -124,6 +127,20 @@ model RefreshToken {
 
   @@index([userId])
   @@map("refresh_tokens")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.VarChar(36)
+  userId    String    @map("user_id") @db.VarChar(36)
+  tokenHash String    @unique @map("token_hash") @db.VarChar(255)
+  expiresAt DateTime  @map("expires_at") @db.DateTime(3)
+  usedAt    DateTime? @map("used_at") @db.DateTime(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
 }
 
 // =============================================================================

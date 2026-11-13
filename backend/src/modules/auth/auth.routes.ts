@@ -82,4 +82,54 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
         summary: 'Keluar dan mencabut sesi token aktif',
       },
     }
+  )
+  .post(
+    '/google',
+    async ({ body }) => {
+      const result = await authService.googleLogin(body.id_token);
+      return ok(result, 'Berhasil masuk dengan akun Google.');
+    },
+    {
+      body: t.Object({
+        id_token: t.String({ minLength: 1 }),
+      }),
+      detail: {
+        tags: ['Authentication'],
+        summary: 'Masuk atau pendaftaran akun civitas melalui Google OAuth ID-Token',
+      },
+    }
+  )
+  .post(
+    '/forgot-password',
+    async ({ body, request }) => {
+      const clientIp = request.headers.get('x-forwarded-for') || '127.0.0.1';
+      const result = await authService.forgotPassword(body.email, clientIp);
+      return ok(result, result.message);
+    },
+    {
+      body: t.Object({
+        email: t.String({ format: 'email' }),
+      }),
+      detail: {
+        tags: ['Authentication'],
+        summary: 'Permintaan tautan pemulihan kata sandi civitas',
+      },
+    }
+  )
+  .post(
+    '/reset-password',
+    async ({ body }) => {
+      const result = await authService.resetPassword(body.token, body.new_password);
+      return ok(result, result.message);
+    },
+    {
+      body: t.Object({
+        token: t.String({ minLength: 1 }),
+        new_password: t.String({ minLength: 6 }),
+      }),
+      detail: {
+        tags: ['Authentication'],
+        summary: 'Mengatur ulang kata sandi dengan token pemulihan',
+      },
+    }
   );

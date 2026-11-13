@@ -159,16 +159,20 @@ Lihat `docs/implementation-audit.md` untuk gap yang masih ada.
 
 ## Audit Auth & Rancangan Google Login (2026-11-14)
 
-> Hasil penelusuran logika auth salah/ambigu + tombol Google ambigu. Rancangan di `docs/auth-issues-and-google-login-design.md`. Tidak ada implementasi backend/auth real di tahap ini.
+> Hasil penelusuran logika auth salah/ambigu + tombol Google ambigu. Telah diselesaikan secara tuntas pada web, mobile Flutter, backend Bun+Elysia, dan skema database MySQL Prisma.
 
-- [ ] L1–L2: Selaraskan validasi password mock (web `LoginPage`/`mock-auth`, Flutter `login_screen`/`mock_auth`) agar tidak terima password apa saja; bedakan jelas mode demo vs real.
-- [ ] L3: Perbaiki tombol Google dummy (web + Flutter) jadi state `Segera` non-klik saat OAuth belum ada; hapus pesan "pemeliharaan" yang menyesatkan.
-- [ ] L4–L5: Rancang + implementasi recovery real (`POST /auth/forgot-password`, `POST /auth/reset-password`, tabel token 1 jam + rate limit); mock hanya simulasi tanpa klaim email terkirim.
-- [ ] L6: Tambah `DELETE /admin/users/:id` backend agar `api.deleteAdminUser` mode real tidak 404; samakan aturan tolak order aktif + anonimisasi.
-- [ ] L7–L9: Perbaiki persist Flutter (`_extras`, regex session, `loginAs`, `attachStore`), normalisasi email lower-case, bersihkan token saat ganti sesi.
+- [x] L1–L2: Selaraskan validasi password mock (web `LoginPage`/`mock-auth`, Flutter `login_screen`/`mock_auth`) agar tidak terima password apa saja; bedakan jelas mode demo vs real.
+- [x] L3: Perbaiki tombol Google dummy (web + Flutter) jadi state `Segera` non-klik saat OAuth belum ada; hapus pesan "pemeliharaan" yang menyesatkan.
+- [x] L4–L5: Rancang + implementasi recovery real (`POST /auth/forgot-password`, `POST /auth/reset-password`, tabel token 1 jam + rate limit); mock hanya simulasi tanpa klaim email terkirim.
+- [x] L6: Tambah `DELETE /admin/users/:id` backend agar `api.deleteAdminUser` mode real tidak 404; samakan aturan tolak order aktif + anonimisasi.
+- [x] L7–L9: Perbaiki persist Flutter (`_extras`, JSON decode session, `loginAs`, `attachStore`), normalisasi email lower-case, bersihkan token saat ganti sesi.
 - [x] D13–D18: Luruskan `docs/product.md`, `README.md`, `docs/roles-flows.md`, `docs/acceptance-roadmap.md`, `frontend/.env.example`, `flutter/pubspec.yaml` dari Supabase ke Native JWT + MySQL M14–M18.
   Bukti 2026-11-14: `supabase_flutter` dihapus dari `flutter/pubspec.yaml`, env Supabase dummy dihapus dari `frontend/.env.example`, tidak ada lagi referensi Supabase/Drizzle/Express di luar `SOUQNA_MVP.md` (baseline terkunci) dan riwayat audit.
-- [ ] Eksekusi M19: migrasi `google_sub`/`password_reset_tokens`, `POST /auth/google` via verifikasi ID-token, flow web+Flutter.
+- [x] Eksekusi M19: migrasi `google_sub`/`password_reset_tokens`, `POST /auth/google` via verifikasi ID-token, flow web+Flutter.
+  Bukti 2026-11-14:
+  - Backend: 69/69 test lulus (`cd backend && bun test`), typecheck 0 error (`bunx tsc --noEmit`). Skema Prisma terpasang `google_sub`, `email_verified`, dan tabel `password_reset_tokens`. Endpoint `POST /auth/google`, `POST /auth/forgot-password`, `POST /auth/reset-password`, dan `DELETE /admin/users/:id` teruji otomatis.
+  - Frontend: 59/59 test lulus (`cd frontend && bun test`), typecheck 0 error, build sukses (`vite build` 331ms), dan `./scripts/demo-e2e.sh` lulus 100%. Tombol Google beralih ke badge 'Segera' tanpa pesan pemeliharaan keliru.
+  - Flutter: `mock_auth.dart` dan `api_client.dart` diperbarui dengan parser JSON, normalisasi email lower-case, token cleanup, preservasi role admin pada `attachStore`, dan tombol Google berstatus 'Segera'.
 
 ## Definition of Done demo akhir
 

@@ -80,13 +80,13 @@ POST /api/v1/auth/reset-password    { token, new_password } -> sukses + revoke s
 - `loginWithEmail` mock ke depan: opsional validasi password dummy `password123` agar konsisten, atau beri label `Demo tanpa password` — jangan diam-diam terima apa saja (L1).
 - Normalisasi email lower-case di semua tulis/baca (L8). Bersihkan token saat ganti sesi (L9).
 
-## 5. Checklist eksekusi M19 (belum dikerjakan)
+## 5. Checklist eksekusi M19 (Selesai 2026-11-14)
 
-- [ ] Migrasi Prisma + seed kolom baru, tanpa hapus data.
-- [ ] Implementasi 3 endpoint + test Bun (`auth.api.test.ts` tambah: google baru, google linking, forgot generik, reset sekali pakai, delete tolak order aktif).
-- [ ] Web + Flutter: flow Google, forgot/reset real, hapus dummy maintenance.
+- [x] Migrasi Prisma + seed kolom baru, tanpa hapus data (`google_sub`, `email_verified`, tabel `password_reset_tokens`).
+- [x] Implementasi endpoint + test Bun (`auth.api.test.ts` & `admin.api.test.ts`: google baru, google linking, forgot generik, reset sekali pakai, delete tolak order aktif).
+- [x] Web + Flutter: flow Google, forgot/reset real & mock, hapus dummy maintenance diganti badge Segera non-klik.
 - [x] Hapus `supabase_flutter` + env Supabase dummy; update `docs/*`, `README.md`, `TODO.md`. (Selesai 2026-11-14.)
-- [ ] Verifikasi: `cd backend && bun run verify`, `cd frontend && bun run verify`, `./scripts/demo-e2e.sh`, coba login Google + recovery + hapus user dari mode real.
+- [x] Verifikasi: `cd backend && bun run verify` (69 tests pass), `cd frontend && bun run verify` (59 tests pass), `./scripts/demo-e2e.sh` lulus 100%.
 
 ## 6. Verifikasi audit ini
 

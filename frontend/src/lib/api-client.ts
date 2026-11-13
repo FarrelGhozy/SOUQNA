@@ -13,7 +13,7 @@ import { delay } from './format.js';
 import {
   attachStore, currentSession, storage, updateProfile,
   getAccessToken, getRefreshToken, saveTokens, clearTokens, setSessionUser,
-  loginWithEmail, register as registerUser,
+  loginWithEmail, register as registerUser, mockForgotPassword, mockResetPassword,
 } from './mock-auth.js';
 
 function getEnv(key: string, fallback: string): string {
@@ -895,7 +895,7 @@ export const api = {
       });
       return user;
     }
-    return loginWithEmail(email);
+    return loginWithEmail(email, password);
   },
 
   async register(name: string, email: string, password = 'password123'): Promise<MockUser> {
@@ -908,7 +908,39 @@ export const api = {
       });
       return user;
     }
-    return registerUser(name, email);
+    return registerUser(name, email, password);
+  },
+
+  async loginWithGoogle(idToken: string): Promise<MockUser> {
+    if (!isMockActive()) {
+      const { data } = await http.post('/auth/google', { id_token: idToken });
+      const user = mapUserFromBackend(data.data.user);
+      setSessionUser(user, {
+        accessToken: data.data.access_token,
+        refreshToken: data.data.refresh_token,
+      });
+      return user;
+    }
+    await delay(40);
+    return loginWithEmail('google.civitas@kampus.ac.id', 'password123');
+  },
+
+  async forgotPassword(email: string): Promise<{ ok: boolean; message: string; debug_token?: string }> {
+    if (!isMockActive()) {
+      const { data } = await http.post('/auth/forgot-password', { email });
+      return { ok: true, message: data.message || 'Tautan pemulihan kata sandi telah dikirimkan.' };
+    }
+    await delay(40);
+    return mockForgotPassword(email);
+  },
+
+  async resetPassword(token: string, newPassword: string): Promise<{ ok: boolean; message: string }> {
+    if (!isMockActive()) {
+      const { data } = await http.post('/auth/reset-password', { token, new_password: newPassword });
+      return { ok: true, message: data.message || 'Kata sandi berhasil diatur ulang.' };
+    }
+    await delay(40);
+    return mockResetPassword(token, newPassword);
   },
 
   async getCategories(): Promise<Category[]> {

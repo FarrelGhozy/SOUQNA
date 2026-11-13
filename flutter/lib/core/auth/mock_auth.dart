@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../mocks/users_mock.dart';
@@ -16,6 +17,7 @@ class MockAuth {
   static const _modeKey = 'souqna:seller-mode';
   static const _accessTokenKey = 'souqna:access_token';
   static const _refreshTokenKey = 'souqna:refresh_token';
+  static const _passKey = 'souqna:mock-passwords';
 
   String? _accessToken;
   String? _refreshToken;
@@ -45,6 +47,18 @@ class MockAuth {
 
   bool _loaded = false;
 
+  UserMock _applyOverride(UserMock u, SharedPreferences sp) {
+    final ov = sp.getString('$_ovKey:${u.id}');
+    if (ov == null) return u;
+    final parts = ov.split('|');
+    var res = u;
+    if (parts.isNotEmpty && parts[0].isNotEmpty) res = res.copyWith(fullName: parts[0]);
+    if (parts.length > 1 && parts[1].isNotEmpty) res = res.copyWith(phone: parts[1]);
+    if (parts.length > 2 && parts[2].isNotEmpty) res = res.copyWith(defaultLocation: parts[2]);
+    if (parts.length > 3 && parts[3].isNotEmpty) res = res.copyWith(avatarUrl: parts[3]);
+    return res;
+  }
+
   Future<void> ensureLoaded() async {
     if (_loaded) return;
     _loaded = true;
@@ -52,49 +66,59 @@ class MockAuth {
       final sp = await SharedPreferences.getInstance();
       _accessToken = sp.getString(_accessTokenKey);
       _refreshToken = sp.getString(_refreshTokenKey);
+
+      // Muat daftar extra-users secara terstruktur (JSON)
+      final extraRaw = sp.getString(_extraKey);
+      if (extraRaw != null && extraRaw.isNotEmpty) {
+        try {
+          final decoded = jsonDecode(extraRaw);
+          if (decoded is List) {
+            _extras.clear();
+            for (final item in decoded) {
+              if (item is Map<String, dynamic>) {
+                _extras.add(UserMock(
+                  id: item['id']?.toString() ?? '',
+                  fullName: item['name']?.toString() ?? 'User',
+                  email: (item['email']?.toString() ?? '').toLowerCase().trim(),
+                  role: item['role']?.toString() ?? 'buyer',
+                  hasStore: item['hasStore'] == true,
+                  storeId: item['storeId']?.toString().isNotEmpty == true ? item['storeId']?.toString() : null,
+                  avatarUrl: item['avatarUrl']?.toString(),
+                ));
+              }
+            }
+          }
+        } catch (_) {}
+      }
+
       final raw = sp.getString(_key);
       if (raw != null) {
-        final id = _idOf(raw);
-        var u = _findById(id);
-        if (u == null) {
-          final nameMatch = RegExp(r'"name":"([^"]+)"').firstMatch(raw);
-          final emailMatch = RegExp(r'"email":"([^"]+)"').firstMatch(raw);
-          final roleMatch = RegExp(r'"role":"([^"]+)"').firstMatch(raw);
-          final hasStoreMatch = RegExp(r'"hasStore":(true|false)').firstMatch(raw);
-          final storeIdMatch = RegExp(r'"storeId":"([^"]*)"').firstMatch(raw);
-          if (emailMatch != null) {
+        try {
+          final data = jsonDecode(raw) as Map<String, dynamic>;
+          final id = data['id']?.toString() ?? '';
+          var u = _findById(id);
+          if (u == null) {
             u = UserMock(
               id: id,
-              fullName: nameMatch?.group(1) ?? 'User',
-              email: emailMatch.group(1) ?? '',
-              role: roleMatch?.group(1) ?? 'buyer',
-              hasStore: hasStoreMatch?.group(1) == 'true',
-              storeId: storeIdMatch?.group(1)?.isNotEmpty == true ? storeIdMatch?.group(1) : null,
+              fullName: data['name']?.toString() ?? 'User',
+              email: (data['email']?.toString() ?? '').toLowerCase().trim(),
+              role: data['role']?.toString() ?? 'buyer',
+              hasStore: data['hasStore'] == true,
+              storeId: data['storeId']?.toString().isNotEmpty == true ? data['storeId']?.toString() : null,
+              avatarUrl: data['avatarUrl']?.toString(),
             );
           }
-        }
-        if (u != null) {
-          final ov = sp.getString('$_ovKey:${u.id}');
-          if (ov != null) {
-            final parts = ov.split('|');
-            if (parts.isNotEmpty && parts[0].isNotEmpty) u = u.copyWith(fullName: parts[0]);
-            if (parts.length > 1 && parts[1].isNotEmpty) u = u.copyWith(phone: parts[1]);
-            if (parts.length > 2 && parts[2].isNotEmpty) u = u.copyWith(defaultLocation: parts[2]);
-            if (parts.length > 3 && parts[3].isNotEmpty) u = u.copyWith(avatarUrl: parts[3]);
-          }
-          session.value = u;
-          await _loadSellerMode(u.id);
-        }
+          session.value = _applyOverride(u, sp);
+          await _loadSellerMode(session.value!.id);
+        } catch (_) {}
       }
     } catch (_) {}
   }
 
-  String _idOf(String raw) {
-    final m = RegExp(r'"id":"([^"]+)"').firstMatch(raw);
-    return m?.group(1) ?? '';
-  }
-
   UserMock? _findById(String id) {
+    for (final u in _extras) {
+      if (u.id == id) return u;
+    }
     for (final u in usersMock) {
       if (u.id == id) return u;
     }
@@ -108,10 +132,16 @@ class MockAuth {
       if (s == null) {
         await sp.remove(_key);
       } else {
-        await sp.setString(
-          _key,
-          '{"id":"${s.id}","name":"${s.fullName}","email":"${s.email}","role":"${s.role}","hasStore":${s.hasStore},"storeId":"${s.storeId ?? ''}"}',
-        );
+        final map = {
+          'id': s.id,
+          'name': s.fullName,
+          'email': s.email,
+          'role': s.role,
+          'hasStore': s.hasStore,
+          'storeId': s.storeId ?? '',
+          'avatarUrl': s.avatarUrl ?? '',
+        };
+        await sp.setString(_key, jsonEncode(map));
       }
     } catch (_) {}
   }
@@ -145,13 +175,32 @@ class MockAuth {
 
   final List<UserMock> _extras = [];
 
+  Future<void> _saveExtras(SharedPreferences sp) async {
+    try {
+      final list = _extras
+          .map((u) => {
+                'id': u.id,
+                'name': u.fullName,
+                'email': u.email,
+                'role': u.role,
+                'hasStore': u.hasStore,
+                'storeId': u.storeId ?? '',
+                'avatarUrl': u.avatarUrl ?? '',
+                'phone': u.phone ?? '',
+                'defaultLocation': u.defaultLocation ?? '',
+              })
+          .toList();
+      await sp.setString(_extraKey, jsonEncode(list));
+    } catch (_) {}
+  }
+
   UserMock? _findByEmail(String email) {
     final e = email.trim().toLowerCase();
     for (final u in _extras) {
-      if (u.email.toLowerCase() == e) return u;
+      if (u.email.toLowerCase().trim() == e) return u;
     }
     for (final u in usersMock) {
-      if (u.email.toLowerCase() == e) return u;
+      if (u.email.toLowerCase().trim() == e) return u;
     }
     return null;
   }
@@ -159,45 +208,79 @@ class MockAuth {
   bool validEmail(String email) =>
       RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email.trim());
 
-  /// Login dummy: email apa saja. Dikenal → akun itu; asing → buyer baru.
-  Future<UserMock> loginWithEmail(String email) async {
+  /// Login mock: validasi kata sandi (default preset 'password123').
+  Future<UserMock> loginWithEmail(String email, [String password = 'password123']) async {
     if (!validEmail(email)) throw Exception('Email tidak valid.');
-    final found = _findByEmail(email);
+    final e = email.trim().toLowerCase();
+    await clearTokens();
+
+    final sp = await SharedPreferences.getInstance();
+    final expected = sp.getString('$_passKey:$e') ?? 'password123';
+    if (password != expected) {
+      throw Exception('Email atau kata sandi tidak cocok.');
+    }
+
+    final found = _findByEmail(e);
     if (found != null) {
-      session.value = found;
+      session.value = _applyOverride(found, sp);
     } else {
-      final name = email.trim().toLowerCase().split('@')[0].replaceAll(RegExp(r'[._-]+'), ' ').trim();
-      session.value = UserMock(
+      final name = e.split('@')[0].replaceAll(RegExp(r'[._-]+'), ' ').trim();
+      final u = UserMock(
         id: 'user-local-${DateTime.now().millisecondsSinceEpoch}',
         fullName: name.isEmpty ? 'Pembeli Baru' : name,
-        email: email.trim(),
+        email: e,
         role: 'buyer',
         hasStore: false,
+        avatarUrl: '/images/avatars/avatar-student-m1.svg',
       );
-      _extras.add(session.value!);
-      try {
-        final sp = await SharedPreferences.getInstance();
-        await sp.setString(_extraKey, _extras.map((u) => u.email).join(','));
-      } catch (_) {}
+      _extras.add(u);
+      await sp.setString('$_passKey:$e', password);
+      await _saveExtras(sp);
+      session.value = u;
     }
     await _persist();
     await _loadSellerMode(session.value!.id);
     return session.value!;
   }
 
-  /// Register dummy: selalu buyer baru (atau login bila email sudah ada).
-  Future<UserMock> register(String name, String email) async {
-    if (name.trim().isEmpty) throw Exception('Nama wajib diisi.');
+  /// Register mock: menolak email duplikat, simpan kata sandi dan extras JSON.
+  Future<UserMock> register(String name, String email, [String password = 'password123']) async {
+    if (name.trim().isEmpty) throw Exception('Nama lengkap wajib diisi.');
     if (!validEmail(email)) throw Exception('Email tidak valid.');
-    final u = await loginWithEmail(email);
-    session.value = u.copyWith(fullName: name.trim());
+    if (password.length < 6) throw Exception('Kata sandi minimal 6 karakter.');
+
+    final e = email.trim().toLowerCase();
+    if (_findByEmail(e) != null) {
+      throw Exception('Email sudah terdaftar dalam sistem.');
+    }
+
+    await clearTokens();
+
+    final sp = await SharedPreferences.getInstance();
+    final u = UserMock(
+      id: 'user-local-${DateTime.now().millisecondsSinceEpoch}',
+      fullName: name.trim(),
+      email: e,
+      role: 'buyer',
+      hasStore: false,
+      avatarUrl: '/images/avatars/avatar-student-m1.svg',
+    );
+    _extras.add(u);
+    await sp.setString('$_passKey:$e', password);
+    await _saveExtras(sp);
+
+    session.value = u;
     await _persist();
+    await _loadSellerMode(session.value!.id);
     return session.value!;
   }
 
   /// Switch peran demo antar akun preset (bukan dari input user).
   Future<UserMock> loginAs(String role) async {
-    session.value = usersMock.firstWhere((u) => u.role == role, orElse: () => usersMock[0]);
+    await clearTokens();
+    final sp = await SharedPreferences.getInstance();
+    final base = usersMock.firstWhere((u) => u.role == role, orElse: () => usersMock[0]);
+    session.value = _applyOverride(base, sp);
     await _persist();
     await _loadSellerMode(session.value!.id);
     return session.value!;
@@ -232,7 +315,8 @@ class MockAuth {
   Future<UserMock> attachStore(String storeId) async {
     final s = session.value;
     if (s == null) throw Exception('Belum login.');
-    session.value = s.copyWith(hasStore: true, storeId: storeId, role: 'merchant');
+    final nextRole = s.role == 'admin' ? 'admin' : 'merchant';
+    session.value = s.copyWith(hasStore: true, storeId: storeId, role: nextRole);
     await _persist();
     return session.value!;
   }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { register } from '../lib/mock-auth.js';
+import { api } from '../lib/api-client.js';
 import { Button } from '../components/ui/Button.js';
 import { Input } from '../components/ui/Input.js';
 import { Alert } from '../components/ui/Alert.js';
@@ -17,7 +17,7 @@ export function RegisterPage() {
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
       setErr('Nama lengkap wajib diisi.');
@@ -38,7 +38,7 @@ export function RegisterPage() {
     try {
       setLoading(true);
       setErr(null);
-      register(name.trim(), email.trim());
+      await api.register(name.trim(), email.trim(), password);
       nav(from, { replace: true });
     } catch (ex) {
       setErr(ex instanceof Error ? ex.message : 'Gagal melakukan pendaftaran.');
