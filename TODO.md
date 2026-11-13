@@ -131,15 +131,16 @@ Lihat `docs/implementation-audit.md` untuk gap yang masih ada.
 - [x] Verifikasi: database terisi dan terverifikasi via query Prisma (`cats: 6, stores: 4, prods: 20, vars: 27, users: 6, vouchers: 2, orders: 3`), verifikasi sandi Argon2id valid, dan koneksi `backend/src/index.ts` terhubung sukses.
   Bukti 2026-11-14: Container `souqna-mysql-db` status healthy, `bun run seed` lolos 100%, verifikasi `demo-e2e.sh` dan build lolos 0 error.
 
-## M16 — Implementasi Core Backend Elysia.js (Target Lanjutan)
+## M16 — Implementasi Core Backend Elysia.js (Selesai)
 
-- [ ] Inisialisasi Elysia server, plugin `@elysiajs/cors`, `@elysiajs/swagger`, `@elysiajs/static`.
-- [ ] Implementasi modul `IStorageService` (Local disk filesystem & S3-compatible driver via `@aws-sdk/client-s3`).
-- [ ] Implementasi modul Auth & Token Lifecycle (register, login, refresh token rotation, logout).
-- [ ] Implementasi modul Katalog & Toko (`/categories`, `/products`, `/stores`).
-- [ ] Implementasi modul Keranjang & Checkout Atomik multi-toko (`/cart`, `/checkout/preview`, `/checkout`).
-- [ ] Implementasi modul Pesanan COD 4 tahap (`/orders`, `/merchant/orders`).
-- [ ] Implementasi modul Ulasan, Wishlist, Chat (dengan auto-purge 7 hari), dan Admin Moderasi.
+- [x] Inisialisasi Elysia server, plugin `@elysiajs/cors`, `@elysiajs/swagger`, `@elysiajs/static`.
+- [x] Implementasi modul `IStorageService` (Local disk filesystem & S3-compatible driver via `@aws-sdk/client-s3`).
+- [x] Implementasi modul Auth & Token Lifecycle (register, login, refresh token rotation, logout).
+- [x] Implementasi modul Katalog & Toko (`/categories`, `/products`, `/stores`).
+- [x] Implementasi modul Keranjang & Checkout Atomik multi-toko (`/cart`, `/checkout/preview`, `/checkout`).
+- [x] Implementasi modul Pesanan COD 4 tahap (`/orders`, `/merchant/orders`).
+- [x] Implementasi modul Ulasan, Wishlist, Chat (dengan auto-purge 7 hari), dan Admin Moderasi.
+  Bukti 2026-11-14: Server berjalan di port 3000, 9/9 backend integration test lolos (`cd backend && bun test`), typecheck 0 error (`bunx tsc --noEmit`), frontend verify lolos 37/37 test, dan `./scripts/demo-e2e.sh` lulus 100%. Swagger UI aktif di `/swagger`.
 
 ## M17 — Backend Testing, Quality Gate & API Live (Target Lanjutan)
 

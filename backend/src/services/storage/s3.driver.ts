@@ -1,0 +1,102 @@
+import path from 'node:path';
+import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { env } from '../../config/env.js';
+import type { IStorageService, StorageUploadResult, UploadOptions } from './storage.interface.js';
+
+export class S3StorageDriver implements IStorageService {
+  private client: S3Client;
+  private bucket: string;
+  private publicUrlPrefix: string;
+
+  constructor() {
+    this.bucket = env.S3_BUCKET;
+    this.publicUrlPrefix = env.S3_PUBLIC_URL_PREFIX.replace(/\/$/, '');
+
+    this.client = new S3Client({
+      region: env.S3_REGION || 'auto',
+      endpoint: env.S3_ENDPOINT || undefined,
+      credentials: {
+        accessKeyId: env.S3_ACCESS_KEY_ID,
+        secretAccessKey: env.S3_SECRET_ACCESS_KEY,
+      },
+      forcePathStyle: env.S3_FORCE_PATH_STYLE,
+    });
+  }
+
+  private getExtension(mimeType: string, filename?: string): string {
+    switch (mimeType.toLowerCase()) {
+      case 'image/jpeg':
+      case 'image/jpg':
+        return '.jpg';
+      case 'image/png':
+        return '.png';
+      case 'image/webp':
+        return '.webp';
+      default:
+        if (filename && filename.includes('.')) {
+          const ext = path.extname(filename).toLowerCase();
+          if (['.jpg', '.jpeg', '.png', '.webp'].includes(ext)) {
+            return ext === '.jpeg' ? '.jpg' : ext;
+          }
+        }
+        return '.webp';
+    }
+  }
+
+  async upload(
+    file: Blob | Buffer | Uint8Array | ArrayBuffer,
+    options: UploadOptions
+  ): Promise<StorageUploadResult> {
+    const ext = this.getExtension(options.mimeType, options.originalFilename);
+    const filename = `${crypto.randomUUID()}${ext}`;
+    const key = `${options.folder}/${filename}`;
+
+    let buffer: Uint8Array;
+    if (file instanceof Blob) {
+      const arrayBuf = await file.arrayBuffer();
+      buffer = new Uint8Array(arrayBuf);
+    } else if (file instanceof ArrayBuffer) {
+      buffer = new Uint8Array(file);
+    } else {
+      buffer = file as Uint8Array;
+    }
+
+    await this.client.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Body: buffer,
+        ContentType: options.mimeType,
+      })
+    );
+
+    return {
+      key,
+      url: this.getUrl(key),
+      mimeType: options.mimeType,
+      sizeBytes: buffer.byteLength,
+    };
+  }
+
+  async delete(key: string): Promise<boolean> {
+    try {
+      await this.client.send(
+        new DeleteObjectCommand({
+          Bucket: this.bucket,
+          Key: key,
+        })
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  getUrl(key: string): string {
+    const cleanKey = key.replace(/^\/+/, '');
+    if (this.publicUrlPrefix) {
+      return `${this.publicUrlPrefix}/${cleanKey}`;
+    }
+    return `https://${this.bucket}.s3.amazonaws.com/${cleanKey}`;
+  }
+}
