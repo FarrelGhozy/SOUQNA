@@ -142,11 +142,12 @@ Lihat `docs/implementation-audit.md` untuk gap yang masih ada.
 - [x] Implementasi modul Ulasan, Wishlist, Chat (dengan auto-purge 7 hari), dan Admin Moderasi.
   Bukti 2026-11-14: Server berjalan di port 3000, 9/9 backend integration test lolos (`cd backend && bun test`), typecheck 0 error (`bunx tsc --noEmit`), frontend verify lolos 37/37 test, dan `./scripts/demo-e2e.sh` lulus 100%. Swagger UI aktif di `/swagger`.
 
-## M17 — Backend Testing, Quality Gate & API Live (Target Lanjutan)
+## M17 — Backend Testing, Quality Gate & API Live (Selesai)
 
-- [ ] Implementasi test suite Bun Test (`bun test`) untuk unit test & integrasi endpoint.
-- [ ] Verifikasi Swagger UI interaktif di `http://localhost:3000/swagger`.
-- [ ] Quality gate: zero error, zero leak, passing test suite.
+- [x] Implementasi test suite Bun Test (`bun test`) untuk unit test & integrasi endpoint (`backend/tests/unit/` dan `backend/tests/integration/`).
+- [x] Verifikasi Swagger UI interaktif di `http://localhost:3000/swagger` dan OpenAPI 3.0 JSON di `/swagger/json` (51 endpoint aktif).
+- [x] Quality gate: zero error, zero leak, passing test suite (66/66 backend tests pass, backend typecheck 0 error, frontend verify 37/37 tests pass & build lolos, `demo-e2e.sh` lolos 100%).
+  Bukti 2026-11-14: `cd backend && bun run verify` lolos (tsc 0 error, 66 pass across 12 test files dalam ~2.4s), `cd frontend && bun run verify` lolos (tsc 0 error, 37 unit tests pass, build 454ms), dan `./scripts/demo-e2e.sh` lulus 100%. Kasus uji kritis terverifikasi: transaksi atomik rollback checkout multi-toko, pembulatan diskon voucher kelipatan 100 (`round100`), anti-IDOR cart/order/chat, dan chat message auto-purge 7 hari.
 
 ## M18 — Integrasi Frontend Web & Flutter ke Real API (Target Lanjutan)
 

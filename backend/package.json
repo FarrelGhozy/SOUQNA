@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "bun --watch src/index.ts",
     "test": "bun test",
-    "typecheck": "bun check",
+    "typecheck": "tsc --noEmit",
+    "verify": "tsc --noEmit && bun test",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:push": "prisma db push",
@@ -19,7 +20,8 @@
   },
   "devDependencies": {
     "@types/bun": "latest",
-    "prisma": "^6.4.1"
+    "prisma": "^6.4.1",
+    "typescript": "^7.0.2"
   },
   "peerDependencies": {
     "typescript": "^7"

@@ -48,3 +48,17 @@ backend/
 - **Strategi Storage (Local ↔ S3)**: [docs/storage-strategy.md](file:///home/fazy/projek/SOUQNA/docs/storage-strategy.md)
 - **Panduan Docker MySQL**: [docs/docker-mysql-guide.md](file:///home/fazy/projek/SOUQNA/docs/docker-mysql-guide.md)
 - **Kontrak API & OpenAPI**: [docs/api-contract.md](file:///home/fazy/projek/SOUQNA/docs/api-contract.md)
+- **Strategi Pengujian & Quality Gate**: [docs/backend-testing-strategy.md](file:///home/fazy/projek/SOUQNA/docs/backend-testing-strategy.md)
+
+## 4. Perintah Pengujian & Quality Gate
+
+```bash
+# Menjalankan seluruh test suite (unit + integration tests)
+bun test
+
+# Menjalankan typecheck TypeScript
+bun run typecheck
+
+# Menjalankan quality gate backend (typecheck + test suite)
+bun run verify
+```
