@@ -13,6 +13,7 @@ import {
   ExternalLinkIcon,
   ArrowLeftIcon,
   SendIcon,
+  ClockIcon,
 } from '../ui/Icons.js';
 
 export function FloatingChatWidget() {
@@ -46,13 +47,14 @@ export function FloatingChatWidget() {
   const [loadingMsgs, setLoadingMsgs] = useState(false);
   const msgEndRef = useRef<HTMLDivElement>(null);
 
-  // Sembunyikan floating widget bila belum login, di admin panel, atau di halaman obrolan penuh /chat
+  // Sembunyikan floating widget bila belum login, di admin panel, atau di halaman auth / obrolan penuh
   const isHiddenPage =
     !s ||
     location.pathname.startsWith('/admin') ||
     location.pathname.startsWith('/chat') ||
     location.pathname.startsWith('/login') ||
-    location.pathname.startsWith('/register');
+    location.pathname.startsWith('/register') ||
+    location.pathname.startsWith('/reset-password');
 
   // Load pesan ketika activeThreadId berubah
   useEffect(() => {
@@ -339,7 +341,10 @@ export function FloatingChatWidget() {
 
                 {/* 7-Hari Purge Info Banner */}
                 <div className="floating-chat-purge-notice">
-                  <span>⏱️ Pesan obrolan &gt;7 hari otomatis dibersihkan.</span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <ClockIcon size={13} />
+                    <span>Pesan obrolan &gt;7 hari otomatis dibersihkan.</span>
+                  </span>
                   {hidden > 0 && <span> ({hidden} pesan diarsipkan)</span>}
                 </div>
 

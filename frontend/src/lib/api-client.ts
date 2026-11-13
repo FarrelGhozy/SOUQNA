@@ -7,9 +7,9 @@ import {
   checkouts as seedCheckouts, conversations, messages, orders as seedOrders,
   orderItems as seedOrderItems, reviews, users, vouchers, wishlist,
 } from '../mocks/extras.mock.js';
-import type { Checkout, AdminAuditLog, Category, Conversation, Message, MockUser, Order, OrderItem, OrderStatusHistory, Product, ProductVariant, Review, Store, Voucher, WishlistItem } from '../types/index.js';
+import type { Checkout, AdminAuditLog, AdminStoreItem, Category, Conversation, Message, MockUser, Order, OrderItem, OrderStatusHistory, Product, ProductVariant, Review, Store, Voucher, WishlistItem } from '../types/index.js';
 import { delay } from './format.js';
-import { attachStore, currentSession, updateProfile } from './mock-auth.js';
+import { attachStore, currentSession, storage, updateProfile } from './mock-auth.js';
 
 export type ProductSort = 'terbaru' | 'termurah' | 'termahal' | 'nama';
 export interface ProductQuery {
@@ -24,16 +24,14 @@ export const productMinPrice = (p: Product) => Math.min(...p.variants.map((v) =>
 export const isProductOutOfStock = (p: Product) => p.variants.every((v) => v.stock_quantity === 0);
 const activeStoreIds = () => new Set(allStores().filter((s) => s.status === 'active').map((s) => s.id));
 
-const hasStorage = () => typeof localStorage !== 'undefined';
 const readJSON = <T>(key: string, fallback: T): T => {
   try {
-    if (!hasStorage()) return fallback;
-    const raw = localStorage.getItem(key);
+    const raw = storage.getItem(key);
     return raw ? (JSON.parse(raw) as T) : fallback;
   } catch { return fallback; }
 };
 const writeJSON = (key: string, v: unknown) => {
-  try { if (hasStorage()) localStorage.setItem(key, JSON.stringify(v)); } catch { /* abaikan */ }
+  try { storage.setItem(key, JSON.stringify(v)); } catch { /* abaikan */ }
 };
 
 // --- Toko merchant dummy: base + extra (localStorage) + override profil ---
@@ -284,6 +282,11 @@ const seedCart: CartLine[] = [
   { id: 'cart-1', variant_id: 'var-01a', quantity: 2 },
   { id: 'cart-2', variant_id: 'var-04a', quantity: 1 },
 ];
+export function notifyCartChange() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('souqna:cart-changed'));
+  }
+}
 function cartKey(): string {
   const me = currentSession();
   return me ? `souqna:cart:${me.id}` : 'souqna:cart:guest';
@@ -294,11 +297,14 @@ function loadCart(): CartLine[] {
   if (raw !== null) return raw;
   const legacy = readJSON<CartLine[] | null>('souqna:cart', null);
   const me = currentSession();
-  const initial = (!me || me.id === 'user-buyer-1') ? (legacy ?? seedCart) : [];
+  const initial = (me && me.id === 'user-buyer-1') ? (legacy ?? seedCart) : [];
   writeJSON(key, initial);
   return [...initial];
 }
-function saveCart(c: CartLine[]) { writeJSON(cartKey(), c); }
+function saveCart(c: CartLine[]) {
+  writeJSON(cartKey(), c);
+  notifyCartChange();
+}
 
 function resolveVariant(variantId: string) {
   for (const p of allProducts()) {
@@ -417,16 +423,17 @@ export function previewCheckout(input: CheckoutInput): CheckoutPreview {
 
   if (errors.length > 0) throw new Error(errors.join(' '));
 
-  // Alokasi diskon proporsional per toko (pembulatan di toko terakhir).
+  // Alokasi diskon proporsional per toko (pembulatan pecahan tunai COD ke ratusan rupiah terdekat).
   const sids = [...byStore.keys()];
   const perStore: StoreBreakdown[] = sids.map((sid, idx) => {
     const ls = byStore.get(sid)!;
     const st = allStores().find((x) => x.id === sid)!;
     const f = input.fulfillment[sid];
     const sub = ls.reduce((s, l) => s + l.line_total, 0);
+    const round100 = (val: number) => Math.round(val / 100) * 100;
     const disc = idx < sids.length - 1
-      ? Math.round((discountTotal * sub) / subtotal)
-      : discountTotal - sids.slice(0, -1).reduce((s, _, j) => s + Math.round((discountTotal * byStore.get(sids[j])!.reduce((a, l) => a + l.line_total, 0)) / subtotal), 0);
+      ? round100((discountTotal * sub) / subtotal)
+      : discountTotal - sids.slice(0, -1).reduce((s, _, j) => s + round100((discountTotal * byStore.get(sids[j])!.reduce((a, l) => a + l.line_total, 0)) / subtotal), 0);
     const fee = f.method === 'pickup' ? 0 : st.delivery_fee;
     return {
       store_id: sid, store_name: st.name, subtotal: sub,
@@ -1311,6 +1318,39 @@ export const api = {
 
     logAdmin('delete_user', 'user', userId, { anonymized: true, previous_email: u.email });
     return { ok: true as const, message: `Akun ${u.email} berhasil dinonaktifkan dan dianonimisasi.` };
+  },
+  async getAdminStores(q?: string): Promise<AdminStoreItem[]> {
+    requireAdmin();
+    await delay(30);
+    const users = allUsers();
+    const prods = allProducts();
+    const ords = allOrders();
+    const query = (q ?? '').toLowerCase().trim();
+    return allStores()
+      .map((s) => {
+        const owner = users.find((u) => u.id === s.owner_id);
+        const storeProds = prods.filter((p) => p.store_id === s.id);
+        const storeOrders = ords.filter((o) => o.store_id === s.id);
+        return {
+          ...s,
+          owner_name: owner?.full_name ?? 'Civitas UNIDA',
+          owner_email: owner?.email ?? '-',
+          products_count: storeProds.length,
+          orders_count: storeOrders.length,
+        };
+      })
+      .filter((s) => !query || `${s.name} ${s.slug} ${s.pickup_location} ${s.owner_name} ${s.owner_email}`.toLowerCase().includes(query))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  },
+  async setStoreStatusAdmin(storeId: string, status: 'active' | 'inactive' | 'suspended') {
+    requireAdmin();
+    await delay(50);
+    const s = allStores().find((x) => x.id === storeId);
+    if (!s) throw new Error('Toko tidak ditemukan.');
+    s.status = status;
+    persistStore(s);
+    logAdmin('moderate_store', 'store', storeId, { status, store_name: s.name });
+    return { ...s };
   },
   async getAdminCategories() {
     requireAdmin();

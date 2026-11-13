@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, type CartDetailed } from '../lib/api-client.js';
+import { currentSession } from '../lib/mock-auth.js';
 import { formatIDR } from '../lib/format.js';
 import { Button } from '../components/ui/Button.js';
 import { Alert } from '../components/ui/Alert.js';
@@ -93,6 +94,12 @@ export function CartPage() {
       </div>
 
       {err && <Alert variant="danger">{err}</Alert>}
+
+      {!currentSession() && lines.length > 0 && (
+        <Alert variant="info">
+          Anda sedang melihat keranjang belanja sebagai tamu. Silakan masuk atau daftar akun untuk melanjutkan proses checkout COD kampus.
+        </Alert>
+      )}
 
       {lines.length === 0 ? (
         <EmptyState
@@ -321,10 +328,16 @@ export function CartPage() {
                 variant="primary"
                 size="lg"
                 disabled={!canCheckout}
-                onClick={() => nav('/checkout')}
+                onClick={() => {
+                  if (!currentSession()) {
+                    nav('/login', { state: { from: '/checkout' } });
+                  } else {
+                    nav('/checkout');
+                  }
+                }}
                 style={{ width: '100%', marginBottom: 'var(--space-3)' }}
               >
-                Lanjut ke Pembayaran
+                {currentSession() ? 'Lanjut ke Pembayaran' : 'Masuk untuk Checkout COD'}
               </Button>
 
               <Link to="/search" style={{ display: 'block', textAlign: 'center', fontSize: '13px', color: 'var(--unida-blue)' }}>

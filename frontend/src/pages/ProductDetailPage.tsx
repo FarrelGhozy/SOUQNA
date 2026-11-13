@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { api } from '../lib/api-client.js';
 import { formatDateWIB, formatIDR } from '../lib/format.js';
+import { currentSession } from '../lib/mock-auth.js';
 import type { Product, Review, Store } from '../types/index.js';
 import { Button } from '../components/ui/Button.js';
 import { Badge } from '../components/ui/Badge.js';
@@ -14,6 +15,7 @@ import { useChat } from '../components/chat/ChatContext.js';
 export function ProductDetailPage() {
   const { productId } = useParams();
   const nav = useNavigate();
+  const location = useLocation();
   const toast = useToast();
   const { openChat } = useChat();
 
@@ -111,6 +113,11 @@ export function ProductDetailPage() {
   };
 
   const handleToggleWishlist = async () => {
+    if (!currentSession()) {
+      toast.info('Silakan masuk akun terlebih dahulu untuk menyimpan wishlist.');
+      nav('/login', { state: { from: location.pathname + location.search } });
+      return;
+    }
     try {
       if (wished) {
         await api.removeFromWishlist(p.id);

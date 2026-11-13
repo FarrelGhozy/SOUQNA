@@ -13,7 +13,7 @@ const OVERRIDES_KEY = 'souqna:profile-overrides';
 const MODE_KEY = 'souqna:seller-mode';
 
 const memoryStore = new Map<string, string>();
-const storage = {
+export const storage = {
   getItem: (k: string) => (typeof localStorage !== 'undefined' ? localStorage.getItem(k) : memoryStore.get(k) ?? null),
   setItem: (k: string, v: string) => {
     if (typeof localStorage !== 'undefined') localStorage.setItem(k, v);
@@ -25,7 +25,7 @@ const storage = {
   },
 };
 
-type Override = Partial<Pick<MockUser, 'full_name' | 'phone' | 'default_location' | 'hasStore' | 'store_id'>>;
+type Override = Partial<Pick<MockUser, 'full_name' | 'phone' | 'default_location' | 'hasStore' | 'store_id' | 'role'>>;
 
 function read<T>(key: string): T | null {
   try {
@@ -47,8 +47,39 @@ function applyOverride(u: MockUser): MockUser {
   return o ? { ...u, ...o } : u;
 }
 
+function notifyAuthChange() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('souqna:auth-changed'));
+    window.dispatchEvent(new CustomEvent('souqna:cart-changed'));
+  }
+}
+
+function mergeGuestCart(userId: string) {
+  try {
+    const guestRaw = storage.getItem('souqna:cart:guest');
+    if (!guestRaw) return;
+    const guestCart = JSON.parse(guestRaw);
+    if (!Array.isArray(guestCart) || guestCart.length === 0) return;
+    const userKey = `souqna:cart:${userId}`;
+    const userRaw = storage.getItem(userKey);
+    const userCart = userRaw && Array.isArray(JSON.parse(userRaw)) ? JSON.parse(userRaw) : [];
+    for (const g of guestCart) {
+      const ex = userCart.find((it: { variant_id: string; quantity: number }) => it.variant_id === g.variant_id);
+      if (ex) {
+        ex.quantity += g.quantity;
+      } else {
+        userCart.push(g);
+      }
+    }
+    storage.setItem(userKey, JSON.stringify(userCart));
+    storage.removeItem('souqna:cart:guest');
+  } catch { /* ignore */ }
+}
+
 function saveSession(u: MockUser) {
   storage.setItem(KEY, JSON.stringify(u));
+  mergeGuestCart(u.id);
+  notifyAuthChange();
 }
 
 const emailOf = (email: string) => email.trim().toLowerCase();
@@ -151,14 +182,18 @@ export function setSellerMode(active: boolean): void {
   storage.setItem(MODE_KEY, JSON.stringify(m));
 }
 
-export function logout() { storage.removeItem(KEY); }
+export function logout() {
+  storage.removeItem(KEY);
+  notifyAuthChange();
+}
 
 /** Tandai sesi punya toko (dipanggil setelah createMyStore sukses). */
 export function attachStore(storeId: string): MockUser {
   const s = read<MockUser>(KEY);
   if (!s) throw new Error('Belum login.');
+  const nextRole = s.role === 'admin' ? 'admin' : 'merchant';
   const ov = overrides();
-  ov[s.id] = { ...ov[s.id], hasStore: true, store_id: storeId };
+  ov[s.id] = { ...ov[s.id], hasStore: true, store_id: storeId, role: nextRole };
   storage.setItem(OVERRIDES_KEY, JSON.stringify(ov));
   // Sinkronkan juga bila user ada di extra-users (akun buyer baru).
   try {
@@ -167,7 +202,7 @@ export function attachStore(storeId: string): MockUser {
       const arr = JSON.parse(raw) as MockUser[];
       const i = arr.findIndex((u) => u.id === s.id);
       if (i >= 0) {
-        arr[i] = { ...arr[i], hasStore: true, store_id: storeId };
+        arr[i] = { ...arr[i], hasStore: true, store_id: storeId, role: nextRole };
         storage.setItem(EXTRA_KEY, JSON.stringify(arr));
       }
     }

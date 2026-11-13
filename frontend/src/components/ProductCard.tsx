@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { formatIDR } from '../lib/format.js';
 import { isProductOutOfStock, productMinPrice, api } from '../lib/api-client.js';
 import { currentSession } from '../lib/mock-auth.js';
@@ -22,6 +22,7 @@ export function ProductCard({ p, storeName, onWishlistChange }: ProductCardProps
   const [addedSuccess, setAddedSuccess] = useState(false);
   const toast = useToast();
   const nav = useNavigate();
+  const location = useLocation();
 
   const habis = isProductOutOfStock(p);
   const minPrice = productMinPrice(p);
@@ -44,7 +45,7 @@ export function ProductCard({ p, storeName, onWishlistChange }: ProductCardProps
 
     if (!session) {
       toast.info('Silakan masuk akun terlebih dahulu untuk menyimpan wishlist.');
-      nav('/login');
+      nav('/login', { state: { from: location.pathname + location.search } });
       return;
     }
 

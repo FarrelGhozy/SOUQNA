@@ -7,6 +7,7 @@ import { Button } from '../components/ui/Button.js';
 import { OrderStatusBadge, PaymentBadge, DeliveryBadge } from '../components/ui/Badge.js';
 import { Skeleton } from '../components/ui/Skeleton.js';
 import { Alert } from '../components/ui/Alert.js';
+import { Modal } from '../components/ui/Modal.js';
 import { useToast } from '../components/ui/ToastContext.js';
 import { CheckIcon, ChatIcon, MapPinIcon, TruckIcon, StoreIcon } from '../components/ui/Icons.js';
 import { OrderTrackingStepper } from '../components/ui/OrderTrackingStepper.js';
@@ -26,6 +27,12 @@ export function OrderDetailPage() {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
+  const [confirmAction, setConfirmAction] = useState<{
+    action: OrderAction;
+    title: string;
+    desc: string;
+    variant: 'primary' | 'danger' | 'gold';
+  } | null>(null);
 
   const load = async (id: string) => {
     try {
@@ -216,7 +223,17 @@ export function OrderDetailPage() {
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             {/* Buyer actions */}
             {isBuyer && pending && (
-              <Button variant="danger" size="md" disabled={busy} onClick={() => act('cancel', 'Pembatalan Pesanan')}>
+              <Button
+                variant="danger"
+                size="md"
+                disabled={busy}
+                onClick={() => setConfirmAction({
+                  action: 'cancel',
+                  title: 'Batalkan Pesanan',
+                  desc: 'Apakah Anda yakin ingin membatalkan pesanan ini? Stok produk akan dikembalikan otomatis.',
+                  variant: 'danger',
+                })}
+              >
                 Batalkan Pesanan
               </Button>
             )}
@@ -233,7 +250,17 @@ export function OrderDetailPage() {
                 <Button variant="primary" size="md" disabled={busy} onClick={() => act('accept', 'Terima Pesanan')}>
                   Terima Pesanan
                 </Button>
-                <Button variant="danger" size="md" disabled={busy} onClick={() => act('reject', 'Tolak Pesanan')}>
+                <Button
+                  variant="danger"
+                  size="md"
+                  disabled={busy}
+                  onClick={() => setConfirmAction({
+                    action: 'reject',
+                    title: 'Tolak Pesanan',
+                    desc: 'Apakah Anda yakin ingin menolak pesanan ini? Stok produk akan dikembalikan kepada toko.',
+                    variant: 'danger',
+                  })}
+                >
                   Tolak Pesanan
                 </Button>
               </>
@@ -248,8 +275,18 @@ export function OrderDetailPage() {
                 Kirim Pesanan Sekarang
               </Button>
             )}
-            {isMerchant && order.payment_status === 'unpaid' && (
-              <Button variant="gold" size="md" disabled={busy} onClick={() => act('mark-paid', 'Tandai Lunas COD')}>
+            {isMerchant && (handed || order.status === 'received_by_buyer') && order.payment_status === 'unpaid' && (
+              <Button
+                variant="gold"
+                size="md"
+                disabled={busy}
+                onClick={() => setConfirmAction({
+                  action: 'mark-paid',
+                  title: 'Konfirmasi Pelunasan COD',
+                  desc: `Pastikan Anda telah menerima uang tunai COD pas sebesar ${formatIDR(order.grand_total)} dari pembeli.`,
+                  variant: 'gold',
+                })}
+              >
                 <CheckIcon size={16} />
                 <span>Konfirmasi Pembayaran Tunai (Lunas)</span>
               </Button>
@@ -364,6 +401,38 @@ export function OrderDetailPage() {
           )}
         </div>
       </div>
+
+      {/* Confirmation Modal */}
+      {confirmAction && (
+        <Modal
+          isOpen={true}
+          onClose={() => setConfirmAction(null)}
+          title={confirmAction.title}
+          footer={
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+              <Button variant="secondary" size="sm" onClick={() => setConfirmAction(null)} disabled={busy}>
+                Batal
+              </Button>
+              <Button
+                variant={confirmAction.variant}
+                size="sm"
+                loading={busy}
+                onClick={async () => {
+                  const actItem = confirmAction;
+                  await act(actItem.action, actItem.title);
+                  setConfirmAction(null);
+                }}
+              >
+                Konfirmasi
+              </Button>
+            </div>
+          }
+        >
+          <p style={{ margin: 0, fontSize: '14px', lineHeight: 1.6, color: 'var(--unida-text)' }}>
+            {confirmAction.desc}
+          </p>
+        </Modal>
+      )}
     </div>
   );
 }

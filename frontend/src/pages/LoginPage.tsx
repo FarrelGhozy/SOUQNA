@@ -10,8 +10,8 @@ export function LoginPage() {
   const nav = useNavigate();
   const loc = useLocation();
   const from = (loc.state as { from?: string } | null)?.from ?? '/';
-  const [email, setEmail] = useState('budi@kampus.ac.id');
-  const [password, setPassword] = useState('••••••••');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -42,6 +42,10 @@ export function LoginPage() {
       <form
         onSubmit={(e) => {
           e.preventDefault();
+          if (!password.trim()) {
+            setErr('Kata sandi wajib diisi.');
+            return;
+          }
           go(() => loginWithEmail(email));
         }}
         style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}

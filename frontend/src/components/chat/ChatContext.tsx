@@ -83,7 +83,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const openChat = useCallback(async (opts?: { threadId?: string; storeId?: string }) => {
     const s = currentSession();
     if (!s) {
-      navigate('/login');
+      navigate('/login', { state: { from: location.pathname + location.search } });
       return;
     }
 

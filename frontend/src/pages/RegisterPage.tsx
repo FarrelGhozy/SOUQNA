@@ -10,6 +10,8 @@ export function RegisterPage() {
   const nav = useNavigate();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -21,6 +23,14 @@ export function RegisterPage() {
     }
     if (!email.trim()) {
       setErr('Email wajib diisi.');
+      return;
+    }
+    if (!password || password.length < 6) {
+      setErr('Kata sandi minimal 6 karakter.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setErr('Konfirmasi kata sandi tidak cocok.');
       return;
     }
     try {
@@ -66,6 +76,24 @@ export function RegisterPage() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           helperText="Gunakan email institusi untuk verifikasi civitas UNIDA Gontor"
+          required
+        />
+
+        <Input
+          label="Kata Sandi"
+          type="password"
+          placeholder="Minimal 6 karakter"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
+
+        <Input
+          label="Konfirmasi Kata Sandi"
+          type="password"
+          placeholder="Ulangi kata sandi"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
           required
         />
 

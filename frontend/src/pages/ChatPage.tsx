@@ -8,7 +8,7 @@ import { Alert } from '../components/ui/Alert.js';
 import { EmptyState } from '../components/ui/EmptyState.js';
 import { Skeleton } from '../components/ui/Skeleton.js';
 import { useToast } from '../components/ui/ToastContext.js';
-import { ChatIcon, ArrowLeftIcon, SendIcon } from '../components/ui/Icons.js';
+import { ChatIcon, ArrowLeftIcon, SendIcon, ClockIcon } from '../components/ui/Icons.js';
 
 export function ChatPage() {
   const [params, setParams] = useSearchParams();
@@ -269,7 +269,7 @@ export function ChatPage() {
                 gap: 8,
               }}
             >
-              <span>⏱️</span>
+              <ClockIcon size={16} />
               <span>
                 <strong>Kebijakan Privasi:</strong> Pesan obrolan berumur &gt;7 hari otomatis dibersihkan secara berkala.
                 {hidden > 0 && ` (${hidden} pesan terdahulu telah diarsipkan).`}

@@ -18,26 +18,50 @@ import {
   FileTextIcon,
   SettingsIcon,
   ChatIcon,
+  ShieldIcon,
 } from '../components/ui/Icons.js';
 
 function Header() {
-  const s = currentSession();
+  const [s, setS] = useState(() => currentSession());
   const location = useLocation();
-  const sellerMode = Boolean(s?.hasStore && (isSellerMode() || location.pathname.startsWith('/merchant')));
+  const sellerMode = Boolean(s?.hasStore && location.pathname.startsWith('/merchant'));
   const nav = useNavigate();
   const [cartCount, setCartCount] = useState<number>(0);
 
   useEffect(() => {
+    setS(currentSession());
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const handleAuth = () => setS(currentSession());
+    window.addEventListener('souqna:auth-changed', handleAuth);
+    window.addEventListener('storage', handleAuth);
+    return () => {
+      window.removeEventListener('souqna:auth-changed', handleAuth);
+      window.removeEventListener('storage', handleAuth);
+    };
+  }, []);
+
+  const refreshCart = () => {
     if (sellerMode) {
       setCartCount(0);
       return;
     }
-    let mounted = true;
     api.getCart().then((c) => {
-      if (mounted) setCartCount(c.reduce((sum, i) => sum + i.quantity, 0));
+      setCartCount(c.reduce((sum, i) => sum + i.quantity, 0));
     }).catch(() => {});
-    return () => { mounted = false; };
-  }, [location.pathname, sellerMode]);
+  };
+
+  useEffect(() => {
+    refreshCart();
+  }, [location.pathname, sellerMode, s]);
+
+  useEffect(() => {
+    window.addEventListener('souqna:cart-changed', refreshCart);
+    return () => {
+      window.removeEventListener('souqna:cart-changed', refreshCart);
+    };
+  }, [sellerMode]);
 
   const navLinkStyle = ({ isActive }: { isActive: boolean }) => ({
     color: isActive ? 'var(--unida-gold)' : 'var(--surface)',
@@ -244,24 +268,47 @@ function Header() {
 }
 
 function MobileBottomNav() {
-  const s = currentSession();
+  const [s, setS] = useState(() => currentSession());
   const location = useLocation();
-  const sellerMode = Boolean(s?.hasStore && (isSellerMode() || location.pathname.startsWith('/merchant')));
+  const sellerMode = Boolean(s?.hasStore && location.pathname.startsWith('/merchant'));
   const isAdminArea = location.pathname.startsWith('/admin') || (s?.role === 'admin' && location.pathname === '/admin');
   const nav = useNavigate();
   const [cartCount, setCartCount] = useState<number>(0);
 
   useEffect(() => {
+    setS(currentSession());
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const handleAuth = () => setS(currentSession());
+    window.addEventListener('souqna:auth-changed', handleAuth);
+    window.addEventListener('storage', handleAuth);
+    return () => {
+      window.removeEventListener('souqna:auth-changed', handleAuth);
+      window.removeEventListener('storage', handleAuth);
+    };
+  }, []);
+
+  const refreshCart = () => {
     if (sellerMode || isAdminArea) {
       setCartCount(0);
       return;
     }
-    let mounted = true;
     api.getCart().then((c) => {
-      if (mounted) setCartCount(c.reduce((sum, i) => sum + i.quantity, 0));
+      setCartCount(c.reduce((sum, i) => sum + i.quantity, 0));
     }).catch(() => {});
-    return () => { mounted = false; };
-  }, [location.pathname, sellerMode, isAdminArea]);
+  };
+
+  useEffect(() => {
+    refreshCart();
+  }, [location.pathname, sellerMode, isAdminArea, s]);
+
+  useEffect(() => {
+    window.addEventListener('souqna:cart-changed', refreshCart);
+    return () => {
+      window.removeEventListener('souqna:cart-changed', refreshCart);
+    };
+  }, [sellerMode, isAdminArea]);
 
   const navItemStyle = ({ isActive }: { isActive: boolean }) => ({
     display: 'flex',
@@ -519,12 +566,99 @@ function AdminMobileNav() {
     >
       <NavLink to="/admin" end style={pillStyle}>Dashboard</NavLink>
       <NavLink to="/admin/users" style={pillStyle}>Pengguna</NavLink>
+      <NavLink to="/admin/stores" style={pillStyle}>Toko</NavLink>
       <NavLink to="/admin/categories" style={pillStyle}>Kategori</NavLink>
       <NavLink to="/admin/products" style={pillStyle}>Moderasi</NavLink>
       <NavLink to="/admin/orders" style={pillStyle}>Pesanan</NavLink>
       <NavLink to="/admin/vouchers" style={pillStyle}>Voucher</NavLink>
       <NavLink to="/admin/audit-logs" style={pillStyle}>Log Audit</NavLink>
     </div>
+  );
+}
+
+function AdminHeader() {
+  const s = currentSession();
+  const nav = useNavigate();
+  return (
+    <header
+      style={{
+        background: 'var(--unida-navy)',
+        color: 'var(--surface)',
+        borderBottom: '2px solid var(--unida-gold)',
+        position: 'sticky',
+        top: 0,
+        zIndex: 100,
+      }}
+    >
+      <div
+        className="container"
+        style={{
+          height: 64,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 'var(--space-4)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <Link to="/admin" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center' }} aria-label="SOUQNA Panel Admin">
+            <SouqnaLogo variant="horizontal" theme="dark" size="md" />
+          </Link>
+          <span
+            style={{
+              fontSize: '11px',
+              fontWeight: 800,
+              background: 'var(--unida-gold)',
+              color: 'var(--unida-navy)',
+              padding: '2px 8px',
+              borderRadius: 'var(--radius-sm)',
+              textTransform: 'uppercase',
+              letterSpacing: '0.5px',
+            }}
+          >
+            Administrator
+          </span>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <Link to="/" className="btn btn-sm btn-ghost" style={{ color: 'var(--surface)', fontSize: '13px' }}>
+            Lihat Pasar Publik ↗
+          </Link>
+          {s && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: '50%',
+                  background: 'var(--unida-blue)',
+                  color: 'var(--surface)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  border: '1px solid var(--unida-gold)',
+                }}
+              >
+                {s.full_name.charAt(0).toUpperCase()}
+              </div>
+              <span className="user-name-text" style={{ fontSize: '14px', fontWeight: 600 }}>{s.full_name}</span>
+              <button
+                onClick={() => {
+                  logout();
+                  nav('/');
+                }}
+                className="btn btn-sm btn-secondary"
+                style={{ fontSize: '12px', minHeight: 32, marginLeft: 6 }}
+              >
+                Keluar
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </header>
   );
 }
 
@@ -546,7 +680,7 @@ export function AdminLayout() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
       <a href="#main-content" className="skip-link">Lewati ke konten utama</a>
-      <Header />
+      <AdminHeader />
       <div className="container" style={{ display: 'flex', gap: 'var(--space-6)', padding: 'var(--space-6) var(--space-4)', flex: 1, paddingBottom: 80 }}>
         <aside
           style={{
@@ -580,12 +714,16 @@ export function AdminLayout() {
             <UserIcon size={18} />
             <span>Manajemen User</span>
           </NavLink>
+          <NavLink to="/admin/stores" style={navItem}>
+            <StoreIcon size={18} />
+            <span>Toko Merchant</span>
+          </NavLink>
           <NavLink to="/admin/categories" style={navItem}>
             <CategoryIcon size={18} />
             <span>Kategori</span>
           </NavLink>
           <NavLink to="/admin/products" style={navItem}>
-            <StoreIcon size={18} />
+            <ShieldIcon size={18} />
             <span>Moderasi Produk</span>
           </NavLink>
           <NavLink to="/admin/orders" style={navItem}>

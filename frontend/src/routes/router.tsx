@@ -26,6 +26,7 @@ import { WishlistPage } from '../pages/WishlistPage.js';
 import { ChatPage } from '../pages/ChatPage.js';
 import { AdminDashboardPage } from '../pages/AdminDashboardPage.js';
 import { AdminUsersPage } from '../pages/AdminUsersPage.js';
+import { AdminStoresPage } from '../pages/AdminStoresPage.js';
 import { AdminCategoriesPage } from '../pages/AdminCategoriesPage.js';
 import { AdminProductsPage } from '../pages/AdminProductsPage.js';
 import { AdminOrdersPage } from '../pages/AdminOrdersPage.js';
@@ -68,7 +69,7 @@ export const router = createBrowserRouter([
       {
         element: <AccountLayout />,
         children: [
-          { path: '/cart', element: <RequireAuth><CartPage /></RequireAuth> },
+          { path: '/cart', element: <CartPage /> },
           { path: '/checkout', element: <RequireAuth><CheckoutPage /></RequireAuth> },
           { path: '/checkout/success/:checkoutId', element: <RequireAuth><CheckoutSuccessPage /></RequireAuth> },
           { path: '/orders', element: <RequireAuth><OrdersPage /></RequireAuth> },
@@ -96,6 +97,7 @@ export const router = createBrowserRouter([
         children: [
           { path: '/admin', element: <RequireAdmin><AdminDashboardPage /></RequireAdmin> },
           { path: '/admin/users', element: <RequireAdmin><AdminUsersPage /></RequireAdmin> },
+          { path: '/admin/stores', element: <RequireAdmin><AdminStoresPage /></RequireAdmin> },
           { path: '/admin/categories', element: <RequireAdmin><AdminCategoriesPage /></RequireAdmin> },
           { path: '/admin/products', element: <RequireAdmin><AdminProductsPage /></RequireAdmin> },
           { path: '/admin/orders', element: <RequireAdmin><AdminOrdersPage /></RequireAdmin> },

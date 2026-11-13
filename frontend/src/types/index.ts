@@ -5,6 +5,12 @@ export interface Store {
   logo_url?: string; pickup_location: string; delivery_available: boolean;
   delivery_fee: number; status: 'active' | 'inactive' | 'suspended';
 }
+export interface AdminStoreItem extends Store {
+  owner_name: string;
+  owner_email: string;
+  products_count: number;
+  orders_count: number;
+}
 export interface ProductVariant {
   id: string; product_id: string; sku?: string; label: string;
   options: Record<string, string>; price: number; stock_quantity: number; is_active: boolean;

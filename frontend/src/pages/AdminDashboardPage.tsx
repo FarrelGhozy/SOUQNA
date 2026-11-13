@@ -41,7 +41,7 @@ export function AdminDashboardPage() {
 
   const statCards = [
     { label: 'Total Pengguna', value: String(s.users), sub: 'Civitas & Merchant', link: '/admin/users', border: 'var(--unida-blue)' },
-    { label: 'Toko Merchant', value: `${s.activeStores} / ${s.stores}`, sub: 'Toko berstatus aktif', link: '/admin/orders', border: 'var(--unida-navy)' },
+    { label: 'Toko Merchant', value: `${s.activeStores} / ${s.stores}`, sub: 'Toko berstatus aktif', link: '/admin/stores', border: 'var(--unida-navy)' },
     { label: 'Katalog Produk', value: `${s.publishedProducts} / ${s.products}`, sub: 'Produk aktif tayang', link: '/admin/products', border: 'var(--success)' },
     { label: 'Total Pesanan', value: String(s.orders), sub: 'Semua transaksi COD', link: '/admin/orders', border: 'var(--unida-gold)' },
     { label: 'Omzet COD Terverifikasi', value: formatIDR(s.revenue), sub: 'Pesanan selesai & lunas', link: '/admin/orders', border: 'var(--success)' },

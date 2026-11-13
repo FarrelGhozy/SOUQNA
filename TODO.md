@@ -86,6 +86,21 @@ Lihat `docs/implementation-audit.md` untuk gap yang masih ada.
 - [ ] Hapus akun + anonimisasi real.
 - [ ] Google OAuth dan recovery email real.
 
+## Evaluasi & Perbaikan Human-like FE Web (2026-11-13)
+
+- [x] Perbaikan ghost cart tamu & isolasi sesi keranjang: keranjang tamu baru dimulai dari `[]` (tanpa fallback ke seed Budi).
+- [x] Reaktivitas keranjang belanja via event kustom `souqna:cart-changed` dan `souqna:auth-changed` pada Header dan MobileBottomNav.
+- [x] Penggabungan otomatis item keranjang tamu (`souqna:cart:guest`) ke akun pengguna saat login/register (`mergeGuestCart`).
+- [x] Pembulatan alokasi diskon voucher COD multi-toko ke kelipatan Rp 100 terdekat (`round100`) di `previewCheckout()`.
+- [x] Akses Keranjang Belanja terbuka (`/cart` dapat diakses tamu, alert informatif untuk login, redirect login langsung ke `/checkout`).
+- [x] Isolasi navigasi layout Admin (`AdminHeader` mandiri tanpa polusi navbar pembeli/toko).
+- [x] Isolasi `sellerMode` terpusat hanya aktif di rute `/merchant/*` agar halaman pasar publik tetap menampilkan mode pembeli.
+- [x] Halaman & API Manajemen Toko Merchant di panel Admin (`/admin/stores`, `AdminStoresPage.tsx`, `getAdminStores`, `setStoreStatusAdmin`) lengkap dengan filter, modal dialog konfirmasi, dan pencatatan audit log `moderate_store`.
+- [x] Dialog konfirmasi (Modal) pada aksi kritis di `OrderDetailPage` (pembatalan pembeli, penolakan merchant, dan konfirmasi pelunasan COD tunai hanya setelah barang diserahkan).
+- [x] Input Kata Sandi & Konfirmasi Kata Sandi di `RegisterPage`, form `LoginPage` bersih tanpa credential dummy hardcoded, dan preservasi route redirect (`from`) dari Wishlist/Chat.
+- [x] Penggantian emoji di modul Chat dengan komponen SVG resmi (`ClockIcon`).
+- [x] Penambahan unit test baru di `frontend/src/tests/cart_admin.test.ts` (31 unit test lulus 100%, TypeScript 0 error, `bun run build` sukses, `./scripts/demo-e2e.sh` lolos).
+
 ## Definition of Done demo akhir
 
 - Web dan Android memakai data/perilaku parity.
