@@ -9,6 +9,7 @@ import { Alert } from '../components/ui/Alert.js';
 import { Skeleton } from '../components/ui/Skeleton.js';
 import { EmptyState } from '../components/ui/EmptyState.js';
 import { useToast } from '../components/ui/ToastContext.js';
+import { EditIcon, EyeIcon, EyeOffIcon, TrashIcon } from '../components/ui/Icons.js';
 
 export function MerchantProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -157,29 +158,118 @@ export function MerchantProductsPage() {
                 </div>
 
                 {/* Actions */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Link to={`/merchant/products/${p.id}/edit`}>
-                    <Button variant="secondary" size="sm">
-                      Edit
-                    </Button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <Link to={`/merchant/products/${p.id}/edit`} style={{ textDecoration: 'none' }}>
+                    <button
+                      type="button"
+                      className="btn"
+                      style={{
+                        height: 34,
+                        padding: '0 12px',
+                        fontSize: '13px',
+                        fontWeight: 600,
+                        background: 'var(--surface)',
+                        border: '1.5px solid var(--unida-blue)',
+                        color: 'var(--unida-blue)',
+                        borderRadius: 'var(--radius-sm)',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        cursor: 'pointer',
+                        transition: 'all var(--transition-fast)',
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.background = 'var(--info-soft)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.background = 'var(--surface)';
+                      }}
+                    >
+                      <EditIcon size={14} />
+                      <span>Edit</span>
+                    </button>
                   </Link>
 
-                  <Button
-                    variant={p.status === 'published' ? 'secondary' : 'primary'}
-                    size="sm"
+                  <button
+                    type="button"
+                    className="btn"
                     onClick={() => handleToggleStatus(p)}
+                    style={{
+                      height: 34,
+                      padding: '0 12px',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      background: p.status === 'published' ? 'var(--surface)' : 'var(--unida-blue)',
+                      border: p.status === 'published' ? '1.5px solid var(--border-strong)' : '1.5px solid var(--unida-blue)',
+                      color: p.status === 'published' ? 'var(--unida-navy)' : 'var(--surface)',
+                      borderRadius: 'var(--radius-sm)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      cursor: 'pointer',
+                      transition: 'all var(--transition-fast)',
+                    }}
+                    onMouseEnter={(e) => {
+                      if (p.status === 'published') {
+                        e.currentTarget.style.background = 'var(--surface-muted)';
+                        e.currentTarget.style.borderColor = 'var(--unida-navy)';
+                      } else {
+                        e.currentTarget.style.background = 'var(--unida-blue-hover)';
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      if (p.status === 'published') {
+                        e.currentTarget.style.background = 'var(--surface)';
+                        e.currentTarget.style.borderColor = 'var(--border-strong)';
+                      } else {
+                        e.currentTarget.style.background = 'var(--unida-blue)';
+                      }
+                    }}
                   >
-                    {p.status === 'published' ? 'Sembunyikan' : 'Tayangkan'}
-                  </Button>
+                    {p.status === 'published' ? (
+                      <>
+                        <EyeOffIcon size={14} />
+                        <span>Sembunyikan</span>
+                      </>
+                    ) : (
+                      <>
+                        <EyeIcon size={14} />
+                        <span>Tayangkan</span>
+                      </>
+                    )}
+                  </button>
 
-                  <Button
-                    variant="ghost"
-                    size="sm"
+                  <button
+                    type="button"
+                    className="btn"
                     onClick={() => handleDelete(p)}
-                    style={{ color: 'var(--danger)' }}
+                    style={{
+                      height: 34,
+                      padding: '0 12px',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      background: 'var(--danger-soft)',
+                      border: '1.5px solid rgba(185, 28, 28, 0.35)',
+                      color: 'var(--danger)',
+                      borderRadius: 'var(--radius-sm)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      cursor: 'pointer',
+                      transition: 'all var(--transition-fast)',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = 'var(--danger)';
+                      e.currentTarget.style.color = 'var(--surface)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = 'var(--danger-soft)';
+                      e.currentTarget.style.color = 'var(--danger)';
+                    }}
                   >
-                    Hapus
-                  </Button>
+                    <TrashIcon size={14} />
+                    <span>Hapus</span>
+                  </button>
                 </div>
               </div>
             );

@@ -17,6 +17,7 @@ import {
   ChevronDown,
   ChevronLeft,
   SlidersHorizontal,
+  Pencil,
   Star,
   MessageSquare,
   Settings,
@@ -169,6 +170,10 @@ export function ClockIcon({ size = 20, ...props }: IconProps) {
 
 export function SendIcon({ size = 20, ...props }: IconProps) {
   return <Send size={size} aria-hidden="true" {...(props as any)} />;
+}
+
+export function EditIcon({ size = 20, ...props }: IconProps) {
+  return <Pencil size={size} aria-hidden="true" {...(props as any)} />;
 }
 
 export function EyeIcon({ size = 20, ...props }: IconProps) {
