@@ -13,18 +13,13 @@ import {
   UserIcon,
   StoreIcon,
   DashboardIcon,
-  CategoryIcon,
-  VoucherIcon,
-  FileTextIcon,
-  SettingsIcon,
-  ChatIcon,
-  ShieldIcon,
 } from '../components/ui/Icons.js';
 
 function Header() {
   const [s, setS] = useState(() => currentSession());
   const location = useLocation();
   const sellerMode = Boolean(s?.hasStore && location.pathname.startsWith('/merchant'));
+  const adminMode = Boolean(s?.role === 'admin' && location.pathname.startsWith('/admin'));
   const nav = useNavigate();
   const [cartCount, setCartCount] = useState<number>(0);
 
@@ -43,7 +38,7 @@ function Header() {
   }, []);
 
   const refreshCart = () => {
-    if (sellerMode) {
+    if (sellerMode || adminMode) {
       setCartCount(0);
       return;
     }
@@ -54,27 +49,28 @@ function Header() {
 
   useEffect(() => {
     refreshCart();
-  }, [location.pathname, sellerMode, s]);
+  }, [location.pathname, sellerMode, adminMode, s]);
 
   useEffect(() => {
     window.addEventListener('souqna:cart-changed', refreshCart);
     return () => {
       window.removeEventListener('souqna:cart-changed', refreshCart);
     };
-  }, [sellerMode]);
+  }, [sellerMode, adminMode]);
 
   const navLinkStyle = ({ isActive }: { isActive: boolean }) => ({
     color: isActive ? 'var(--unida-gold)' : 'var(--surface)',
     fontWeight: isActive ? 700 : 500,
     textDecoration: 'none',
-    fontSize: '14px',
+    fontSize: '13px',
     display: 'inline-flex',
     alignItems: 'center',
     gap: '6px',
-    padding: '6px 12px',
+    padding: '6px 10px',
     borderRadius: 'var(--radius-sm)',
     transition: 'color var(--transition-fast), background var(--transition-fast)',
-    background: isActive ? 'rgba(212, 175, 55, 0.1)' : 'transparent',
+    background: isActive ? 'rgba(212, 175, 55, 0.15)' : 'transparent',
+    whiteSpace: 'nowrap' as const,
   });
 
   return (
@@ -99,15 +95,15 @@ function Header() {
         }}
       >
         {/* Brand */}
-        <div style={{ display: 'flex', alignItems: 'center' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
           <Link
-            to={sellerMode ? '/merchant' : '/'}
+            to={adminMode ? '/admin' : sellerMode ? '/merchant' : '/'}
             style={{
               textDecoration: 'none',
               display: 'flex',
               alignItems: 'center',
             }}
-            aria-label={sellerMode ? 'SOUQNA Dashboard Toko' : 'SOUQNA Beranda'}
+            aria-label={adminMode ? 'SOUQNA Panel Admin' : sellerMode ? 'SOUQNA Dashboard Toko' : 'SOUQNA Beranda'}
           >
             <SouqnaLogo
               variant="horizontal"
@@ -115,19 +111,73 @@ function Header() {
               size="md"
             />
           </Link>
+          {adminMode && (
+            <span
+              style={{
+                fontSize: '11px',
+                fontWeight: 800,
+                background: 'var(--unida-gold)',
+                color: 'var(--unida-navy)',
+                padding: '2px 8px',
+                borderRadius: 'var(--radius-sm)',
+                textTransform: 'uppercase',
+                letterSpacing: '0.5px',
+                lineHeight: 1.2,
+                display: 'inline-block',
+              }}
+            >
+              Admin
+            </span>
+          )}
         </div>
 
-        {/* Desktop Navigation Links: mode penjual sembunyikan navbar pembeli, ganti fokus jualan */}
+        {/* Desktop Navigation Links: mode admin & penjual sembunyikan navbar pembeli */}
         <nav
           style={{
             display: 'flex',
             alignItems: 'center',
             gap: 4,
+            overflowX: 'auto',
+            scrollbarWidth: 'none',
           }}
           className="desktop-nav"
-          aria-label={sellerMode ? 'Navigasi Penjual' : 'Navigasi Utama'}
+          aria-label={adminMode ? 'Navigasi Admin' : sellerMode ? 'Navigasi Penjual' : 'Navigasi Utama'}
         >
-          {sellerMode ? (
+          {adminMode ? (
+            <>
+              <NavLink to="/admin" end style={navLinkStyle}>
+                Dashboard
+              </NavLink>
+              <NavLink to="/admin/users" style={navLinkStyle}>
+                Pengguna
+              </NavLink>
+              <NavLink to="/admin/stores" style={navLinkStyle}>
+                Toko
+              </NavLink>
+              <NavLink to="/admin/categories" style={navLinkStyle}>
+                Kategori
+              </NavLink>
+              <NavLink to="/admin/products" style={navLinkStyle}>
+                Produk
+              </NavLink>
+              <NavLink to="/admin/orders" style={navLinkStyle}>
+                Pesanan
+              </NavLink>
+              <NavLink to="/admin/vouchers" style={navLinkStyle}>
+                Voucher
+              </NavLink>
+              <NavLink to="/admin/audit-logs" style={navLinkStyle}>
+                Log Audit
+              </NavLink>
+              <button
+                onClick={() => nav('/')}
+                className="btn btn-sm btn-gold"
+                style={{ fontSize: '12px', minHeight: 32, marginLeft: 8 }}
+              >
+                Kembali ke Pasar
+              </button>
+            </>
+          ) : sellerMode ? (
             <>
               <NavLink to="/merchant" end style={navLinkStyle}>
                 Ringkasan
@@ -176,36 +226,12 @@ function Header() {
               </NavLink>
               {s && <NavLink to="/orders" style={navLinkStyle}>Pesanan</NavLink>}
               {s && <NavLink to="/wishlist" style={navLinkStyle}>Wishlist</NavLink>}
-              {s?.hasStore && (
-                <NavLink
-                  to="/merchant"
-                  onClick={() => setSellerMode(true)}
-                  style={({ isActive }) => ({
-                    ...navLinkStyle({ isActive }),
-                    background: 'rgba(255,255,255,0.1)',
-                  })}
-                >
-                  Toko Saya
-                </NavLink>
-              )}
-              {s?.role === 'admin' && (
-                <NavLink
-                  to="/admin"
-                  style={({ isActive }) => ({
-                    ...navLinkStyle({ isActive }),
-                    background: 'rgba(212, 175, 55, 0.2)',
-                    color: 'var(--unida-gold)',
-                  })}
-                >
-                  Admin
-                </NavLink>
-              )}
             </>
           )}
         </nav>
 
         {/* User Account / Auth Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexShrink: 0 }}>
           {s ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <Link
@@ -221,6 +247,25 @@ function Header() {
                 }}
                 aria-label={`Profil ${s.full_name}`}
               >
+                {s.avatar_url ? (
+                  <img
+                    src={s.avatar_url}
+                    alt={s.full_name}
+                    style={{
+                      width: 32,
+                      height: 32,
+                      borderRadius: '50%',
+                      objectFit: 'cover',
+                      border: '1.5px solid var(--unida-gold)',
+                      background: 'var(--surface)',
+                    }}
+                    onError={(e) => {
+                      (e.currentTarget as HTMLElement).style.display = 'none';
+                      const fb = e.currentTarget.nextElementSibling as HTMLElement;
+                      if (fb) fb.style.display = 'flex';
+                    }}
+                  />
+                ) : null}
                 <div
                   style={{
                     width: 32,
@@ -228,7 +273,7 @@ function Header() {
                     borderRadius: '50%',
                     background: 'var(--unida-blue)',
                     color: 'var(--surface)',
-                    display: 'flex',
+                    display: s.avatar_url ? 'none' : 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     fontSize: '13px',
@@ -512,8 +557,6 @@ export function AccountLayout() {
   );
 }
 
-const varSpace2 = 'var(--space-2)';
-
 export function MerchantLayout() {
   const s = currentSession();
   useEffect(() => {
@@ -576,175 +619,13 @@ function AdminMobileNav() {
   );
 }
 
-function AdminHeader() {
-  const s = currentSession();
-  const nav = useNavigate();
-  return (
-    <header
-      style={{
-        background: 'var(--unida-navy)',
-        color: 'var(--surface)',
-        borderBottom: '2px solid var(--unida-gold)',
-        position: 'sticky',
-        top: 0,
-        zIndex: 100,
-      }}
-    >
-      <div
-        className="container"
-        style={{
-          height: 64,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 'var(--space-4)',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <Link to="/admin" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center' }} aria-label="SOUQNA Panel Admin">
-            <SouqnaLogo variant="horizontal" theme="dark" size="md" />
-          </Link>
-          <span
-            style={{
-              fontSize: '11px',
-              fontWeight: 800,
-              background: 'var(--unida-gold)',
-              color: 'var(--unida-navy)',
-              padding: '2px 8px',
-              borderRadius: 'var(--radius-sm)',
-              textTransform: 'uppercase',
-              letterSpacing: '0.5px',
-            }}
-          >
-            Administrator
-          </span>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <Link to="/" className="btn btn-sm btn-ghost" style={{ color: 'var(--surface)', fontSize: '13px' }}>
-            Lihat Pasar Publik ↗
-          </Link>
-          {s && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <div
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: '50%',
-                  background: 'var(--unida-blue)',
-                  color: 'var(--surface)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '13px',
-                  fontWeight: 700,
-                  border: '1px solid var(--unida-gold)',
-                }}
-              >
-                {s.full_name.charAt(0).toUpperCase()}
-              </div>
-              <span className="user-name-text" style={{ fontSize: '14px', fontWeight: 600 }}>{s.full_name}</span>
-              <button
-                onClick={() => {
-                  logout();
-                  nav('/');
-                }}
-                className="btn btn-sm btn-secondary"
-                style={{ fontSize: '12px', minHeight: 32, marginLeft: 6 }}
-              >
-                Keluar
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-    </header>
-  );
-}
-
 export function AdminLayout() {
-  const navItem = ({ isActive }: { isActive: boolean }) => ({
-    display: 'flex',
-    alignItems: 'center',
-    gap: 10,
-    padding: '10px 14px',
-    borderRadius: 'var(--radius-md)',
-    textDecoration: 'none',
-    fontSize: '14px',
-    fontWeight: isActive ? 700 : 500,
-    color: isActive ? 'var(--surface)' : 'rgba(255,255,255,0.75)',
-    background: isActive ? 'var(--unida-navy-dark)' : 'transparent',
-    borderLeft: isActive ? '4px solid var(--unida-gold)' : '4px solid transparent',
-  });
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
       <a href="#main-content" className="skip-link">Lewati ke konten utama</a>
-      <AdminHeader />
-      <div className="container" style={{ display: 'flex', gap: 'var(--space-6)', padding: 'var(--space-6) var(--space-4)', flex: 1, paddingBottom: 80 }}>
-        <aside
-          style={{
-            width: 240,
-            flexShrink: 0,
-            background: 'var(--unida-navy)',
-            borderRadius: 'var(--radius-lg)',
-            padding: 'var(--space-4)',
-            color: 'var(--surface)',
-            height: 'fit-content',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 6,
-          }}
-          className="desktop-sidebar"
-          aria-label="Sidebar Admin"
-        >
-          <div style={{ padding: 'var(--space-2) var(--space-3)', marginBottom: varSpace2 }}>
-            <SouqnaLogo
-              variant="horizontal"
-              theme="dark"
-              size="sm"
-              subtext="Admin Panel"
-            />
-          </div>
-          <NavLink to="/admin" end style={navItem}>
-            <DashboardIcon size={18} />
-            <span>Dashboard</span>
-          </NavLink>
-          <NavLink to="/admin/users" style={navItem}>
-            <UserIcon size={18} />
-            <span>Manajemen User</span>
-          </NavLink>
-          <NavLink to="/admin/stores" style={navItem}>
-            <StoreIcon size={18} />
-            <span>Toko Merchant</span>
-          </NavLink>
-          <NavLink to="/admin/categories" style={navItem}>
-            <CategoryIcon size={18} />
-            <span>Kategori</span>
-          </NavLink>
-          <NavLink to="/admin/products" style={navItem}>
-            <ShieldIcon size={18} />
-            <span>Moderasi Produk</span>
-          </NavLink>
-          <NavLink to="/admin/orders" style={navItem}>
-            <OrdersIcon size={18} />
-            <span>Semua Pesanan</span>
-          </NavLink>
-          <NavLink to="/admin/vouchers" style={navItem}>
-            <VoucherIcon size={18} />
-            <span>Voucher Promo</span>
-          </NavLink>
-          <NavLink to="/admin/audit-logs" style={navItem}>
-            <FileTextIcon size={18} />
-            <span>Log Audit</span>
-          </NavLink>
-          <hr style={{ borderColor: 'rgba(255,255,255,0.15)', margin: '8px 0' }} />
-          <Link to="/" style={{ color: 'rgba(255,255,255,0.7)', fontSize: '13px', padding: '8px 14px', textDecoration: 'none' }}>
-            Kembali ke Beranda
-          </Link>
-        </aside>
-
-        <main id="main-content" style={{ flex: 1, minWidth: 0 }}>
+      <Header />
+      <div className="container" style={{ padding: 'var(--space-6) var(--space-4)', flex: 1, paddingBottom: 80 }}>
+        <main id="main-content" style={{ width: '100%' }}>
           <AdminMobileNav />
           <Outlet />
         </main>

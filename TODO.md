@@ -100,6 +100,7 @@ Lihat `docs/implementation-audit.md` untuk gap yang masih ada.
 - [x] Input Kata Sandi & Konfirmasi Kata Sandi di `RegisterPage`, form `LoginPage` bersih tanpa credential dummy hardcoded, dan preservasi route redirect (`from`) dari Wishlist/Chat.
 - [x] Penggantian emoji di modul Chat dengan komponen SVG resmi (`ClockIcon`).
 - [x] Penambahan unit test baru di `frontend/src/tests/cart_admin.test.ts` (31 unit test lulus 100%, TypeScript 0 error, `bun run build` sukses, `./scripts/demo-e2e.sh` lolos).
+- [x] Refactor navbar & layout Admin web: eliminasi sidebar desktop, adopsi top bar terpusat mengacu pada layout dashboard toko merchant (SOUQNA logo + badge Admin, menu navigasi top bar responsif, tombol 'Kembali ke Pasar', profil user & logout, serta konten full-width).
 
 ## Definition of Done demo akhir
 

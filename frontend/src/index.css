@@ -484,6 +484,10 @@ img {
 }
 
 /* Responsive Nav & Sidebar */
+.desktop-nav::-webkit-scrollbar {
+  display: none;
+}
+
 .mobile-admin-bar {
   display: none;
 }
