@@ -157,6 +157,18 @@ Lihat `docs/implementation-audit.md` untuk gap yang masih ada.
 - [x] Pengujian E2E integrasi penuh web & mobile ke backend nyata (`frontend/src/tests/m18_real_api_integration.test.ts` — 10 skenario E2E live lolos 100%).
   Bukti 2026-11-14: `cd frontend && bun run verify` lolos (tsc 0 error, 47 unit & E2E integration tests pass dalam ~2.0s, build sukses dalam 274ms), `cd backend && bun test` lolos (66/66 test pass), dan `./scripts/demo-e2e.sh` lulus 100%. Skenario kritis terverifikasi: query riil MySQL 8.0, login JWT + refresh token rotation pada status 401, cart multi-toko live, validasi voucher COD, dan pembuatan transaksi atomik checkout secara live.
 
+## Audit Auth & Rancangan Google Login (2026-11-14)
+
+> Hasil penelusuran logika auth salah/ambigu + tombol Google ambigu. Rancangan di `docs/auth-issues-and-google-login-design.md`. Tidak ada implementasi backend/auth real di tahap ini.
+
+- [ ] L1–L2: Selaraskan validasi password mock (web `LoginPage`/`mock-auth`, Flutter `login_screen`/`mock_auth`) agar tidak terima password apa saja; bedakan jelas mode demo vs real.
+- [ ] L3: Perbaiki tombol Google dummy (web + Flutter) jadi state `Segera` non-klik saat OAuth belum ada; hapus pesan "pemeliharaan" yang menyesatkan.
+- [ ] L4–L5: Rancang + implementasi recovery real (`POST /auth/forgot-password`, `POST /auth/reset-password`, tabel token 1 jam + rate limit); mock hanya simulasi tanpa klaim email terkirim.
+- [ ] L6: Tambah `DELETE /admin/users/:id` backend agar `api.deleteAdminUser` mode real tidak 404; samakan aturan tolak order aktif + anonimisasi.
+- [ ] L7–L9: Perbaiki persist Flutter (`_extras`, regex session, `loginAs`, `attachStore`), normalisasi email lower-case, bersihkan token saat ganti sesi.
+- [ ] D13–D18: Luruskan `docs/product.md`, `README.md`, `docs/roles-flows.md`, `docs/acceptance-roadmap.md`, `frontend/.env.example`, `flutter/pubspec.yaml` dari Supabase ke Native JWT + MySQL M14–M18.
+- [ ] Eksekusi M19: migrasi `google_sub`/`password_reset_tokens`, `POST /auth/google` via verifikasi ID-token, flow web+Flutter, hapus `supabase_flutter` + env dummy.
+
 ## Definition of Done demo akhir
 
 - Web dan Android memakai data/perilaku parity.

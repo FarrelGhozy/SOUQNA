@@ -28,6 +28,7 @@ satunya harus diperbaiki lewat issue — lihat `implementation-audit.md`.
 | `business-rules.md` | Harga, stok, voucher, metrik, otorisasi, snapshot historis | Baseline §9 |
 | `api-contract.md` | Spesifikasi lengkap endpoint REST `/api/v1` & envelope | Diperbarui M14 |
 | `auth-security-spec.md` | Native JWT, Argon2id hashing, rotasi token, RBAC & anti-IDOR | Baru M14 |
+| `auth-issues-and-google-login-design.md` | Audit logika auth mock vs real + rancangan Google OAuth native / recovery / hapus akun (L1–L9, D13–D18) | Baru 2026-11-14 |
 | `openapi.yaml` | Spesifikasi OpenAPI 3.1 untuk antarmuka Swagger | Diperbarui M14 |
 | `backend-testing-strategy.md` | Strategi uji Bun Test, integrasi DB, atomic testing & quality gate | Baru M14 |
 | `fe-be-integration-plan.md` | Rencana migrasi bertahap frontend & Flutter dari mock ke backend nyata | Baru M14 |

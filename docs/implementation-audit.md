@@ -218,3 +218,19 @@ Audit implementasi integrasi lapisan antarmuka Web React (`frontend/src/lib/api-
    - `bun run verify` di `frontend/`: 47/47 tes lolos (typecheck 0 error, build 274ms).
    - `bun test` di `backend/`: 66/66 tes lolos.
    - `./scripts/demo-e2e.sh`: Lolos 100%.
+
+---
+
+## 8. Audit Auth & Google Login (2026-11-14)
+
+Penelusuran logika auth yang salah/ambigu + tombol Google ambigu. Rancangan penuh di `docs/auth-issues-and-google-login-design.md`; status di `TODO.md` Audit Auth & Rancangan Google Login.
+
+- L1 password mock diabaikan (web `LoginPage.tsx:49`, Flutter `login_screen.dart:45-52`).
+- L2 register abaikan password, duplikat malah login (`mock-auth.ts:140-152` vs backend `409`).
+- L3 tombol Google dummy pesan "pemeliharaan" (`LoginPage.tsx:83-105`, Flutter `226-257`).
+- L4 reset password `setTimeout` tanpa token (`ResetPasswordPage.tsx:27-50`).
+- L5 admin recovery hanya audit log, backend tanpa endpoint (`api-client.ts:2213-2220`).
+- L6 `DELETE /admin/users/:id` mode real 404 — backend hanya `PATCH /users/:id/status`.
+- L7 persist Flutter rapuh (`mock_auth.dart:48-90,180,198-238`).
+- L8 duplikat email beda casing; L9 token basi tidak dibersihkan saat ganti sesi.
+- D13–D18: `docs/product.md`, `README.md`, `roles-flows.md`, `acceptance-roadmap.md`, `frontend/.env.example`, `flutter/pubspec.yaml` masih sebut Supabase — seharusnya Native JWT + MySQL M14–M18.
