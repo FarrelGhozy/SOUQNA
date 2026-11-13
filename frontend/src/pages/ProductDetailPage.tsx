@@ -135,6 +135,11 @@ export function ProductDetailPage() {
 
   const handleChatStore = async () => {
     if (!p) return;
+    const me = currentSession();
+    if (store && me && store.owner_id === me.id) {
+      toast.info('Ini adalah toko milikmu sendiri.');
+      return;
+    }
     try {
       await openChat({ storeId: p.store_id });
     } catch (e) {
@@ -228,10 +233,18 @@ export function ProductDetailPage() {
                     </div>
                   </div>
                 </div>
-                <Button variant="secondary" size="sm" onClick={handleChatStore}>
-                  <ChatIcon size={16} />
-                  <span>Chat Toko</span>
-                </Button>
+                {Boolean(currentSession() && store && store.owner_id === currentSession()?.id) ? (
+                  <Link to="/merchant/orders">
+                    <Button variant="secondary" size="sm">
+                      Ini tokomu - Kelola Pesanan
+                    </Button>
+                  </Link>
+                ) : (
+                  <Button variant="secondary" size="sm" onClick={handleChatStore}>
+                    <ChatIcon size={16} />
+                    <span>Chat Toko</span>
+                  </Button>
+                )}
               </div>
             </div>
           )}

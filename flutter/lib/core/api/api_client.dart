@@ -4,6 +4,7 @@ import '../auth/mock_auth.dart';
 import '../../mocks/categories_mock.dart';
 import '../../mocks/products_mock.dart';
 import '../../mocks/stores_mock.dart';
+import '../../mocks/users_mock.dart';
 import '../../mocks/vouchers_mock.dart';
 
 // Model dipakai UI lewat api_client (bukan import mocks langsung).
@@ -1295,8 +1296,53 @@ class ApiClient {
       String buyerId, String storeId) async {
     await _delay(40);
     if (buyerId.isEmpty) throw Exception('Wajib login untuk chat.');
-    if (_allStores().every((s) => s.id != storeId)) {
+    final stores = _allStores();
+    StoreMock? targetStore;
+    for (final s in stores) {
+      if (s.id == storeId) {
+        targetStore = s;
+        break;
+      }
+    }
+    if (targetStore == null) {
       throw Exception('Toko tidak ditemukan.');
+    }
+    if (targetStore.ownerId == buyerId) {
+      throw Exception('Tidak bisa chat toko sendiri.');
+    }
+    for (final c in _convs) {
+      if (c.buyerId == buyerId && c.storeId == storeId) return c;
+    }
+    final c = ConversationMock(
+      id: 'conv-${DateTime.now().millisecondsSinceEpoch}',
+      buyerId: buyerId,
+      storeId: storeId,
+      createdAt: DateTime.now().toIso8601String(),
+    );
+    _convs.add(c);
+    return c;
+  }
+
+  Future<ConversationMock> getOrCreateConversationForOrder(
+      String storeId, String buyerId, String callerId) async {
+    await _delay(40);
+    if (callerId.isEmpty) throw Exception('Wajib login untuk chat.');
+    final stores = _allStores();
+    StoreMock? targetStore;
+    for (final s in stores) {
+      if (s.id == storeId) {
+        targetStore = s;
+        break;
+      }
+    }
+    if (targetStore == null) {
+      throw Exception('Toko tidak ditemukan.');
+    }
+    if (targetStore.ownerId == buyerId) {
+      throw Exception('Tidak bisa chat toko sendiri.');
+    }
+    if (callerId != buyerId && callerId != targetStore.ownerId) {
+      throw Exception('Bukan peserta pesanan ini.');
     }
     for (final c in _convs) {
       if (c.buyerId == buyerId && c.storeId == storeId) return c;
@@ -1370,6 +1416,7 @@ class ApiClient {
   Future<({
     List<ConversationMock> conversations,
     Map<String, StoreMock> stores,
+    Map<String, UserMock> users,
     Map<String, MessageMock> lastMessages,
     Map<String, int> unreadCounts,
     int totalUnread,
@@ -1379,6 +1426,7 @@ class ApiClient {
       return (
         conversations: <ConversationMock>[],
         stores: <String, StoreMock>{},
+        users: <String, UserMock>{},
         lastMessages: <String, MessageMock>{},
         unreadCounts: <String, int>{},
         totalUnread: 0,
@@ -1386,9 +1434,14 @@ class ApiClient {
     }
     final convs = await getConversations(userId, storeIds);
     final storesMap = <String, StoreMock>{};
+    final usersMap = <String, UserMock>{};
     final lastMsgMap = <String, MessageMock>{};
     final unreadMap = <String, int>{};
     int totalUnread = 0;
+
+    for (final u in usersMock) {
+      usersMap[u.id] = u;
+    }
 
     final allStoresList = _allStores();
     final cutoff = DateTime.now().subtract(const Duration(days: 7));
@@ -1427,6 +1480,7 @@ class ApiClient {
     return (
       conversations: convs,
       stores: storesMap,
+      users: usersMap,
       lastMessages: lastMsgMap,
       unreadCounts: unreadMap,
       totalUnread: totalUnread,

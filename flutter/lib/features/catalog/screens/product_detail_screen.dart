@@ -8,6 +8,7 @@ import '../../../mocks/stores_mock.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/widgets/product_image.dart';
 import '../../chat/widgets/floating_chat_sheet.dart';
+import '../../orders/screens/merchant_orders_screen.dart';
 import 'store_detail_screen.dart';
 
 /// Detail produk komprehensif: varian, harga & stok, profil toko, ulasan, wishlist, dan chat.
@@ -281,11 +282,21 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: OutlinedButton.icon(
-                icon: const Icon(Icons.chat_outlined, color: AppTheme.unidaBlue),
-                label: const Text('Chat Toko'),
-                onPressed: () => FloatingChatSheet.show(context, storeId: prod.storeId),
-              ),
+              child: (_auth.session.value?.hasStore == true && _auth.session.value?.storeId == prod.storeId)
+                  ? OutlinedButton.icon(
+                      icon: const Icon(Icons.store_outlined, color: AppTheme.unidaNavy, size: 16),
+                      label: const Text('Ini tokomu - Kelola Pesanan', style: TextStyle(fontSize: 11)),
+                      onPressed: () => Navigator.of(context).push<void>(
+                        MaterialPageRoute<void>(
+                          builder: (_) => MerchantOrdersScreen(ownerId: _auth.session.value!.id),
+                        ),
+                      ),
+                    )
+                  : OutlinedButton.icon(
+                      icon: const Icon(Icons.chat_outlined, color: AppTheme.unidaBlue),
+                      label: const Text('Chat Toko'),
+                      onPressed: () => FloatingChatSheet.show(context, storeId: prod.storeId),
+                    ),
             ),
           ],
         ),

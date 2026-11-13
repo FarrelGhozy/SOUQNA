@@ -185,6 +185,28 @@ export function OrderDetailPage() {
                   Chat Toko
                 </button>
               )}
+              {isMerchant && (
+                <button
+                  type="button"
+                  onClick={() => openChat({ storeId: order.store_id, buyerId: order.buyer_id })}
+                  style={{
+                    background: 'var(--info-soft)',
+                    border: '1px solid var(--unida-blue)',
+                    color: 'var(--unida-blue)',
+                    borderRadius: 'var(--radius-sm)',
+                    padding: '2px 8px',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                  }}
+                >
+                  <ChatIcon size={12} />
+                  Chat Pembeli
+                </button>
+              )}
             </div>
           </div>
 

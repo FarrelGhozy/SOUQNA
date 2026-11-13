@@ -1877,10 +1877,46 @@ export const api = {
     if (!me) throw new Error('Wajib login untuk chat.');
     const st = allStores().find((x) => x.id === storeId);
     if (!st) throw new Error('Toko tidak ditemukan.');
+    if (st.owner_id === me.id) {
+      throw new Error('Tidak bisa chat toko sendiri.');
+    }
     const ex = allConversations().find((c) => c.buyer_id === me.id && c.store_id === storeId);
     if (ex) return ex;
     const c: Conversation = {
       id: `conv-${Date.now()}`, buyer_id: me.id, store_id: storeId,
+      created_at: new Date().toISOString(),
+    };
+    extraConversations().push(c);
+    saveConversations();
+    return c;
+  },
+  async getOrCreateConversationForOrder(storeId: string, buyerId: string): Promise<Conversation> {
+    if (!isMockActive()) {
+      const { data } = await http.post('/conversations', { store_id: storeId, buyer_id: buyerId });
+      return {
+        id: data.data.id,
+        buyer_id: data.data.buyerId,
+        store_id: data.data.storeId,
+        created_at: data.data.createdAt,
+      };
+    }
+    await delay(40);
+    const me = currentSession();
+    if (!me) throw new Error('Wajib login untuk chat.');
+    const st = allStores().find((x) => x.id === storeId);
+    if (!st) throw new Error('Toko tidak ditemukan.');
+    if (st.owner_id === buyerId) {
+      throw new Error('Tidak bisa chat toko sendiri.');
+    }
+    if (me.id !== buyerId && me.id !== st.owner_id) {
+      throw new Error('Bukan peserta pesanan ini.');
+    }
+    const ex = allConversations().find((c) => c.buyer_id === buyerId && c.store_id === storeId);
+    if (ex) return ex;
+    const c: Conversation = {
+      id: `conv-${Date.now()}`,
+      buyer_id: buyerId,
+      store_id: storeId,
       created_at: new Date().toISOString(),
     };
     extraConversations().push(c);
@@ -1953,16 +1989,18 @@ export const api = {
   async getChatOverview(): Promise<{
     conversations: Conversation[];
     stores: Record<string, Store>;
+    users: Record<string, { full_name: string; avatar_url?: string }>;
     lastMessages: Record<string, Message>;
     unreadCounts: Record<string, number>;
     totalUnread: number;
   }> {
     const me = currentSession();
     if (!me) {
-      return { conversations: [], stores: {}, lastMessages: {}, unreadCounts: {}, totalUnread: 0 };
+      return { conversations: [], stores: {}, users: {}, lastMessages: {}, unreadCounts: {}, totalUnread: 0 };
     }
     const convs = await this.getConversations();
     const storesMap: Record<string, Store> = {};
+    const usersMap: Record<string, { full_name: string; avatar_url?: string }> = {};
     const lastMsgMap: Record<string, Message> = {};
     const unreadMap: Record<string, number> = {};
     let totalUnread = 0;
@@ -1970,6 +2008,14 @@ export const api = {
     const allStoresList = await this.getStores();
     for (const s of allStoresList) {
       storesMap[s.id] = s;
+    }
+
+    const uList = allUsers();
+    for (const u of uList) {
+      usersMap[u.id] = {
+        full_name: u.full_name,
+        avatar_url: u.avatar_url,
+      };
     }
 
     const cutoff = Date.now() - 7 * 86400000;
@@ -2001,6 +2047,7 @@ export const api = {
     return {
       conversations: convs,
       stores: storesMap,
+      users: usersMap,
       lastMessages: lastMsgMap,
       unreadCounts: unreadMap,
       totalUnread,

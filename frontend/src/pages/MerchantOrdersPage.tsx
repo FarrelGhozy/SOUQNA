@@ -8,11 +8,13 @@ import { OrderStatusBadge, PaymentBadge, DeliveryBadge } from '../components/ui/
 import { Skeleton } from '../components/ui/Skeleton.js';
 import { Alert } from '../components/ui/Alert.js';
 import { EmptyState } from '../components/ui/EmptyState.js';
-import { TruckIcon } from '../components/ui/Icons.js';
+import { TruckIcon, ChatIcon } from '../components/ui/Icons.js';
+import { useChat } from '../components/chat/ChatContext.js';
 
 type MerchantOrderTab = 'all' | 'pending' | 'active' | 'completed' | 'cancelled';
 
 export function MerchantOrdersPage() {
+  const { openChat } = useChat();
   const [orders, setOrders] = useState<Order[]>([]);
   const [tab, setTab] = useState<MerchantOrderTab>('all');
   const [loading, setLoading] = useState(true);
@@ -135,11 +137,24 @@ export function MerchantOrdersPage() {
                   </strong>
                 </div>
 
-                <Link to={`/merchant/orders/${o.id}`}>
-                  <Button variant="primary" size="sm">
-                    Proses & Perbarui Status
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => openChat({ storeId: o.store_id, buyerId: o.buyer_id })}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                  >
+                    <ChatIcon size={14} />
+                    <span>Chat Pembeli</span>
                   </Button>
-                </Link>
+
+                  <Link to={`/merchant/orders/${o.id}`}>
+                    <Button variant="primary" size="sm">
+                      Proses & Perbarui Status
+                    </Button>
+                  </Link>
+                </div>
               </div>
             </div>
           ))}

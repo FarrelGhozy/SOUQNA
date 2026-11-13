@@ -3,6 +3,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/utils/money.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/widgets/status_badge.dart';
+import '../../chat/widgets/floating_chat_sheet.dart';
 import 'order_detail_screen.dart';
 
 /// Daftar pesanan masuk untuk toko merchant yang sedang login.
@@ -152,10 +153,25 @@ class _MerchantOrdersScreenState extends State<MerchantOrdersScreen> {
                           ],
                         ),
                         Row(
-                          children: const [
-                            Text('Detail', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.unidaBlue)),
-                            SizedBox(width: 4),
-                            Icon(Icons.arrow_forward_ios, size: 12, color: AppTheme.unidaBlue),
+                          children: [
+                            OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              icon: const Icon(Icons.chat_outlined, size: 14),
+                              label: const Text('Chat Pembeli', style: TextStyle(fontSize: 11)),
+                              onPressed: () => FloatingChatSheet.show(
+                                context,
+                                storeId: o.storeId,
+                                buyerId: o.buyerId,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const Text('Detail', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.unidaBlue)),
+                            const SizedBox(width: 4),
+                            const Icon(Icons.arrow_forward_ios, size: 12, color: AppTheme.unidaBlue),
                           ],
                         ),
                       ],

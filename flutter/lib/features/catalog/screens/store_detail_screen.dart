@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../../core/api/api_client.dart';
+import '../../../core/auth/mock_auth.dart';
 import '../../../mocks/products_mock.dart';
 import '../../../mocks/stores_mock.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/widgets/product_card.dart';
 import '../../chat/widgets/floating_chat_sheet.dart';
+import '../../orders/screens/merchant_orders_screen.dart';
 import 'product_detail_screen.dart';
 
 // Detail toko + produk toko; inactive diberi banner.
@@ -73,11 +75,21 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
         const SizedBox(height: 10),
         SizedBox(
           width: double.infinity,
-          child: OutlinedButton.icon(
-            icon: const Icon(Icons.chat_outlined, color: AppTheme.unidaBlue, size: 18),
-            label: const Text('Chat Toko'),
-            onPressed: () => FloatingChatSheet.show(context, storeId: s.id),
-          ),
+          child: (MockAuth.instance.session.value?.id == s.ownerId)
+              ? OutlinedButton.icon(
+                  icon: const Icon(Icons.store_outlined, color: AppTheme.unidaNavy, size: 18),
+                  label: const Text('Ini tokomu - Kelola Pesanan'),
+                  onPressed: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => MerchantOrdersScreen(ownerId: s.ownerId),
+                    ),
+                  ),
+                )
+              : OutlinedButton.icon(
+                  icon: const Icon(Icons.chat_outlined, color: AppTheme.unidaBlue, size: 18),
+                  label: const Text('Chat Toko'),
+                  onPressed: () => FloatingChatSheet.show(context, storeId: s.id),
+                ),
         ),
         const SizedBox(height: 14),
         Text('Produk toko (${prods.length})', style: const TextStyle(fontWeight: FontWeight.bold)),

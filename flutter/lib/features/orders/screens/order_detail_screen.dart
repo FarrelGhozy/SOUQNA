@@ -151,6 +151,16 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         label: const Text('Hubungi Penjual'),
         onPressed: () => FloatingChatSheet.show(context, storeId: order.storeId),
       ));
+    } else {
+      buttons.add(OutlinedButton.icon(
+        icon: const Icon(Icons.chat_outlined, size: 16),
+        label: const Text('Chat Pembeli'),
+        onPressed: () => FloatingChatSheet.show(
+          context,
+          storeId: order.storeId,
+          buyerId: order.buyerId,
+        ),
+      ));
     }
     if (!widget.isMerchant && pending) {
       buttons.add(OutlinedButton(

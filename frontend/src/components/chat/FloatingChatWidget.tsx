@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useChat } from './ChatContext.js';
 import { api } from '../../lib/api-client.js';
-import { currentSession } from '../../lib/mock-auth.js';
+import { currentSession, isSellerMode } from '../../lib/mock-auth.js';
 import { formatDateWIB } from '../../lib/format.js';
+import { resolveCounterpart, getMyRoleInThread } from '../../lib/chat-helpers.js';
 import type { Message, Store } from '../../types/index.js';
 import {
   ChatIcon,
@@ -16,6 +17,8 @@ import {
   ClockIcon,
 } from '../ui/Icons.js';
 
+type ChatTab = 'all' | 'buyer' | 'merchant';
+
 export function FloatingChatWidget() {
   const {
     isOpen,
@@ -24,6 +27,7 @@ export function FloatingChatWidget() {
     mobileShowThread,
     threads,
     stores,
+    users,
     lastMessages,
     unreadCounts,
     totalUnread,
@@ -39,6 +43,7 @@ export function FloatingChatWidget() {
   const navigate = useNavigate();
   const s = currentSession();
 
+  const [tab, setTab] = useState<ChatTab>(() => (isSellerMode() ? 'merchant' : 'all'));
   const [searchQuery, setSearchQuery] = useState('');
   const [msgs, setMsgs] = useState<Message[]>([]);
   const [hidden, setHidden] = useState(0);
@@ -103,7 +108,7 @@ export function FloatingChatWidget() {
       setHidden(r.hidden);
       await refreshChat();
     } catch {
-      // Error feedback via disabled state/toast
+      // Error feedback
     } finally {
       setSending(false);
     }
@@ -111,25 +116,70 @@ export function FloatingChatWidget() {
 
   const handleOpenFullPage = () => {
     closeChat();
-    navigate(activeThreadId ? `/chat?thread=${activeThreadId}` : '/chat');
+    navigate(activeThreadId ? `/chat?thread=${activeThreadId}&tab=${tab}` : `/chat?tab=${tab}`);
   };
+
+  // Hitung jumlah per tab
+  const { buyerCount, merchantCount } = useMemo(() => {
+    let b = 0;
+    let m = 0;
+    for (const t of threads) {
+      const r = getMyRoleInThread(t, s?.id, stores[t.store_id]);
+      if (r === 'as_buyer' || r === 'both') b++;
+      if (r === 'as_merchant' || r === 'both') m++;
+    }
+    return { buyerCount: b, merchantCount: m };
+  }, [threads, stores, s]);
+
+  // Filter threads berdasarkan tab dan search query
+  const filteredThreads = useMemo(() => {
+    return threads.filter((t) => {
+      const store = stores[t.store_id];
+      const ctx = resolveCounterpart(
+        t,
+        s?.id,
+        store,
+        users,
+        tab === 'merchant' ? 'as_merchant' : tab === 'buyer' ? 'as_buyer' : undefined
+      );
+
+      if (tab === 'buyer' && ctx.role !== 'as_buyer' && ctx.role !== 'both') return false;
+      if (tab === 'merchant' && ctx.role !== 'as_merchant' && ctx.role !== 'both') return false;
+
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase().trim();
+        const titleMatch = ctx.title.toLowerCase().includes(q);
+        const subMatch = ctx.subtitle.toLowerCase().includes(q);
+        const storeMatch = (store?.name || '').toLowerCase().includes(q);
+        if (!titleMatch && !subMatch && !storeMatch) return false;
+      }
+      return true;
+    });
+  }, [threads, stores, users, s, tab, searchQuery]);
+
+  const activeThread = activeThreadId ? threads.find((t) => t.id === activeThreadId) : undefined;
+  const activeStore: Store | undefined = activeThread ? stores[activeThread.store_id] : undefined;
+  const activeCtx = activeThread
+    ? resolveCounterpart(
+        activeThread,
+        s?.id,
+        activeStore,
+        users,
+        tab === 'merchant' ? 'as_merchant' : tab === 'buyer' ? 'as_buyer' : undefined
+      )
+    : undefined;
 
   if (isHiddenPage) {
     return null;
   }
 
-  // Filter threads berdasarkan query pencarian nama toko
-  const filteredThreads = threads.filter((t) => {
-    const store = stores[t.store_id];
-    const name = (store?.name || t.store_id).toLowerCase();
-    return name.includes(searchQuery.toLowerCase().trim());
-  });
-
-  const activeStore: Store | undefined = activeThreadId
-    ? stores[threads.find((t) => t.id === activeThreadId)?.store_id ?? '']
-    : undefined;
-
   const isWidgetVisible = isOpen && !isMinimized;
+  const searchPlaceholder =
+    tab === 'merchant'
+      ? 'Cari nama pembeli...'
+      : tab === 'buyer'
+        ? 'Cari nama toko...'
+        : 'Cari toko atau pembeli...';
 
   return (
     <>
@@ -156,14 +206,14 @@ export function FloatingChatWidget() {
       <div
         className={`floating-chat-dock ${isWidgetVisible ? 'is-open' : 'is-closed'}`}
         role="dialog"
-        aria-label="Jendela Obrolan Penjual"
+        aria-label="Jendela Obrolan Kampus"
         aria-modal="false"
       >
         {/* Header Bar */}
         <div className="floating-chat-header">
           <div className="floating-chat-header-title">
             <ChatIcon size={18} />
-            <span>Chat</span>
+            <span>Chat SOUQNA</span>
             {totalUnread > 0 && (
               <span className="floating-chat-counter-pill">
                 ({totalUnread})
@@ -205,12 +255,70 @@ export function FloatingChatWidget() {
         <div className={`floating-chat-body ${mobileShowThread ? 'mobile-thread-active' : ''}`}>
           {/* Kolom Kiri: Daftar Percakapan & Pencarian */}
           <div className="floating-chat-threads">
+            {/* Tab Filter Sederhana */}
+            <div style={{ display: 'flex', gap: 4, padding: '8px 10px', background: 'var(--surface)', borderBottom: '1px solid var(--border)' }}>
+              <button
+                type="button"
+                onClick={() => setTab('all')}
+                style={{
+                  flex: 1,
+                  padding: '4px 6px',
+                  borderRadius: '14px',
+                  border: 'none',
+                  background: tab === 'all' ? 'var(--unida-navy)' : 'transparent',
+                  color: tab === 'all' ? '#fff' : 'var(--muted)',
+                  fontSize: '11px',
+                  fontWeight: tab === 'all' ? 700 : 500,
+                  cursor: 'pointer',
+                  transition: 'background var(--transition-fast)',
+                }}
+              >
+                Semua
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab('buyer')}
+                style={{
+                  flex: 1,
+                  padding: '4px 6px',
+                  borderRadius: '14px',
+                  border: 'none',
+                  background: tab === 'buyer' ? 'var(--unida-navy)' : 'transparent',
+                  color: tab === 'buyer' ? '#fff' : 'var(--muted)',
+                  fontSize: '11px',
+                  fontWeight: tab === 'buyer' ? 700 : 500,
+                  cursor: 'pointer',
+                  transition: 'background var(--transition-fast)',
+                }}
+              >
+                Pembeli ({buyerCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab('merchant')}
+                style={{
+                  flex: 1,
+                  padding: '4px 6px',
+                  borderRadius: '14px',
+                  border: 'none',
+                  background: tab === 'merchant' ? 'var(--unida-navy)' : 'transparent',
+                  color: tab === 'merchant' ? '#fff' : 'var(--muted)',
+                  fontSize: '11px',
+                  fontWeight: tab === 'merchant' ? 700 : 500,
+                  cursor: 'pointer',
+                  transition: 'background var(--transition-fast)',
+                }}
+              >
+                Toko ({merchantCount})
+              </button>
+            </div>
+
             {/* Search Input */}
             <div className="floating-chat-search">
               <SearchIcon size={15} className="floating-chat-search-icon" />
               <input
                 type="text"
-                placeholder="Cari nama toko..."
+                placeholder={searchPlaceholder}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="floating-chat-search-input"
@@ -231,11 +339,24 @@ export function FloatingChatWidget() {
             <div className="floating-chat-thread-list">
               {filteredThreads.length === 0 ? (
                 <div className="floating-chat-empty-threads">
-                  {searchQuery ? 'Toko tidak ditemukan' : 'Belum ada percakapan'}
+                  {searchQuery
+                    ? 'Percakapan tidak ditemukan'
+                    : tab === 'merchant'
+                      ? 'Belum ada pesan dari pembeli'
+                      : tab === 'buyer'
+                        ? 'Belum ada obrolan dengan toko'
+                        : 'Belum ada percakapan'}
                 </div>
               ) : (
                 filteredThreads.map((t) => {
                   const store = stores[t.store_id];
+                  const ctx = resolveCounterpart(
+                    t,
+                    s?.id,
+                    store,
+                    users,
+                    tab === 'merchant' ? 'as_merchant' : tab === 'buyer' ? 'as_buyer' : undefined
+                  );
                   const isSelected = t.id === activeThreadId;
                   const lastMsg = lastMessages[t.id];
                   const unread = unreadCounts[t.id] || 0;
@@ -248,15 +369,33 @@ export function FloatingChatWidget() {
                       className={`floating-chat-thread-item ${isSelected ? 'is-selected' : ''}`}
                     >
                       {/* Avatar */}
-                      <div className="floating-chat-avatar">
-                        {store?.name?.charAt(0).toUpperCase() || 'S'}
+                      <div
+                        className="floating-chat-avatar"
+                        style={{
+                          background: ctx.role === 'as_merchant' ? 'var(--unida-blue)' : 'var(--unida-navy)',
+                          color: 'var(--unida-gold)',
+                          overflow: 'hidden',
+                          position: 'relative',
+                        }}
+                      >
+                        {ctx.avatarUrl ? (
+                          <img
+                            src={ctx.avatarUrl}
+                            alt={ctx.title}
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          />
+                        ) : null}
+                        <span>{ctx.avatarText}</span>
                       </div>
 
                       {/* Detail Info */}
                       <div className="floating-chat-thread-meta">
                         <div className="floating-chat-thread-row">
                           <span className="floating-chat-store-name">
-                            {store?.name || t.store_id}
+                            {ctx.title}
                           </span>
                           <span className="floating-chat-time">
                             {lastMsg ? formatDateWIB(lastMsg.created_at) : formatDateWIB(t.created_at)}
@@ -264,7 +403,7 @@ export function FloatingChatWidget() {
                         </div>
                         <div className="floating-chat-thread-row">
                           <span className="floating-chat-last-snippet">
-                            {lastMsg ? lastMsg.body : 'Percakapan baru dibuat'}
+                            {lastMsg ? lastMsg.body : ctx.subtitle}
                           </span>
                           {unread > 0 && (
                             <span className="floating-chat-unread-badge">
@@ -283,7 +422,7 @@ export function FloatingChatWidget() {
           {/* Kolom Kanan: Obrolan Aktif atau Empty State Greeting */}
           <div className="floating-chat-messages-pane">
             {!activeThreadId ? (
-              /* Empty Greeting State (seperti Shopee "Selamat Datang di Chat") */
+              /* Empty Greeting State */
               <div className="floating-chat-welcome">
                 <div className="floating-chat-welcome-illustration">
                   <svg width="84" height="84" viewBox="0 0 84 84" fill="none" aria-hidden="true">
@@ -299,13 +438,13 @@ export function FloatingChatWidget() {
                 </div>
                 <h3 className="floating-chat-welcome-title">Selamat Datang di Chat SOUQNA</h3>
                 <p className="floating-chat-welcome-desc">
-                  Mulai mengobrol dengan penjual kampus kami untuk bertanya stok barang, jadwal serah terima COD, atau varian produk!
+                  Mulai mengobrol dengan penjual atau pembeli kampus kami untuk bertanya stok barang, jadwal serah terima COD, atau varian produk!
                 </p>
               </div>
             ) : (
-              /* Ruang Obrolan dengan Toko */
+              /* Ruang Obrolan dengan Lawan Bicara */
               <>
-                {/* Header Toko */}
+                {/* Header Obrolan Aktif */}
                 <div className="floating-chat-pane-header">
                   <div className="floating-chat-pane-store-info">
                     <button
@@ -318,17 +457,27 @@ export function FloatingChatWidget() {
                     </button>
                     <div>
                       <strong className="floating-chat-active-name">
-                        {activeStore?.name || 'Obrolan Penjual'}
+                        {activeCtx?.title || 'Obrolan'}
                       </strong>
-                      {activeStore?.pickup_location && (
-                        <div className="floating-chat-active-pickup">
-                          COD: {activeStore.pickup_location}
-                        </div>
-                      )}
+                      <div className="floating-chat-active-pickup">
+                        {activeCtx?.role === 'as_merchant'
+                          ? `Untuk toko: ${activeStore?.name || activeThread?.store_id}`
+                          : activeStore?.pickup_location
+                            ? `COD: ${activeStore.pickup_location}`
+                            : 'Kampus UNIDA'}
+                      </div>
                     </div>
                   </div>
 
-                  {activeStore && (
+                  {activeCtx?.role === 'as_merchant' ? (
+                    <Link
+                      to="/merchant/orders"
+                      className="floating-chat-visit-store"
+                      onClick={closeChat}
+                    >
+                      Pesanan Toko
+                    </Link>
+                  ) : activeStore ? (
                     <Link
                       to={`/stores/${activeStore.id}`}
                       className="floating-chat-visit-store"
@@ -336,7 +485,7 @@ export function FloatingChatWidget() {
                     >
                       Kunjungi Toko
                     </Link>
-                  )}
+                  ) : null}
                 </div>
 
                 {/* 7-Hari Purge Info Banner */}
@@ -354,16 +503,16 @@ export function FloatingChatWidget() {
                     <div className="floating-chat-loading">Memuat obrolan...</div>
                   ) : msgs.length === 0 ? (
                     <div className="floating-chat-pane-empty">
-                      Belum ada pesan. Ketik pesan pertama Anda untuk penjual di bawah!
+                      Belum ada pesan. Ketik pesan pertama Anda di bawah!
                     </div>
                   ) : (
                     msgs.map((m) => {
-                      const isStoreSender = m.sender_id.includes('merchant');
+                      const isMe = s ? m.sender_id === s.id : false;
                       return (
                         <div
                           key={m.id}
                           className={`floating-chat-bubble-wrap ${
-                            isStoreSender ? 'is-store' : 'is-me'
+                            isMe ? 'is-me' : 'is-store'
                           }`}
                         >
                           <div className="floating-chat-bubble">{m.body}</div>
@@ -383,7 +532,11 @@ export function FloatingChatWidget() {
                     type="text"
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
-                    placeholder="Ketik pesan untuk penjual..."
+                    placeholder={
+                      activeCtx?.role === 'as_merchant'
+                        ? 'Ketik pesan untuk pembeli...'
+                        : 'Ketik pesan untuk penjual...'
+                    }
                     maxLength={2000}
                     className="floating-chat-text-input"
                   />

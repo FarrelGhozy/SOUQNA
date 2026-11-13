@@ -11,11 +11,12 @@ interface ChatContextValue {
   mobileShowThread: boolean;
   threads: Conversation[];
   stores: Record<string, Store>;
+  users: Record<string, { full_name: string; avatar_url?: string }>;
   lastMessages: Record<string, Message>;
   unreadCounts: Record<string, number>;
   totalUnread: number;
   loading: boolean;
-  openChat: (opts?: { threadId?: string; storeId?: string }) => Promise<void>;
+  openChat: (opts?: { threadId?: string; storeId?: string; buyerId?: string }) => Promise<void>;
   closeChat: () => void;
   minimizeChat: () => void;
   maximizeChat: () => void;
@@ -34,6 +35,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const [mobileShowThread, setMobileShowThread] = useState(false);
   const [threads, setThreads] = useState<Conversation[]>([]);
   const [stores, setStores] = useState<Record<string, Store>>({});
+  const [users, setUsers] = useState<Record<string, { full_name: string; avatar_url?: string }>>({});
   const [lastMessages, setLastMessages] = useState<Record<string, Message>>({});
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
   const [totalUnread, setTotalUnread] = useState(0);
@@ -47,6 +49,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     if (!s) {
       setThreads([]);
       setStores({});
+      setUsers({});
       setLastMessages({});
       setUnreadCounts({});
       setTotalUnread(0);
@@ -56,6 +59,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       const overview = await api.getChatOverview();
       setThreads(overview.conversations);
       setStores(overview.stores);
+      setUsers(overview.users || {});
       setLastMessages(overview.lastMessages);
       setUnreadCounts(overview.unreadCounts);
       setTotalUnread(overview.totalUnread);
@@ -80,7 +84,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     setTotalUnread((prev) => Math.max(0, prev - (unreadCounts[id] || 0)));
   }, [unreadCounts]);
 
-  const openChat = useCallback(async (opts?: { threadId?: string; storeId?: string }) => {
+  const openChat = useCallback(async (opts?: { threadId?: string; storeId?: string; buyerId?: string }) => {
     const s = currentSession();
     if (!s) {
       navigate('/login', { state: { from: location.pathname + location.search } });
@@ -94,7 +98,10 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     try {
       let targetThreadId = opts?.threadId;
 
-      if (opts?.storeId) {
+      if (opts?.storeId && opts?.buyerId) {
+        const conv = await api.getOrCreateConversationForOrder(opts.storeId, opts.buyerId);
+        targetThreadId = conv.id;
+      } else if (opts?.storeId) {
         const conv = await api.getOrCreateConversation(opts.storeId);
         targetThreadId = conv.id;
       }
@@ -150,6 +157,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         mobileShowThread,
         threads,
         stores,
+        users,
         lastMessages,
         unreadCounts,
         totalUnread,

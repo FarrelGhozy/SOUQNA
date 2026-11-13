@@ -7,7 +7,16 @@ import '../../../shared/theme/app_theme.dart';
 // Isi thread: pesan terlihat + penghitung pesan lama + kirim teks.
 class ThreadScreen extends StatefulWidget {
   final String convId;
-  const ThreadScreen({super.key, required this.convId});
+  final String? title;
+  final String? subtitle;
+
+  const ThreadScreen({
+    super.key,
+    required this.convId,
+    this.title,
+    this.subtitle,
+  });
+
   @override
   State<ThreadScreen> createState() => _ThreadScreenState();
 }
@@ -53,7 +62,21 @@ class _ThreadScreenState extends State<ThreadScreen> {
     return Scaffold(
       appBar: AppBar(
         flexibleSpace: AppTheme.topBarFlexibleSpace,
-        title: Text(widget.convId),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              widget.title ?? widget.convId,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+            if (widget.subtitle != null)
+              Text(
+                widget.subtitle!,
+                style: const TextStyle(fontSize: 11, color: Colors.white70),
+              ),
+          ],
+        ),
       ),
       body: loading
           ? const Center(child: CircularProgressIndicator())

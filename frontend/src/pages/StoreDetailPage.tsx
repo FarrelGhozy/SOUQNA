@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api-client.js';
 import { formatIDR } from '../lib/format.js';
+import { currentSession } from '../lib/mock-auth.js';
 import type { Product, Store } from '../types/index.js';
 import { ProductCard } from '../components/ProductCard.js';
 import { ProductCardSkeleton, Skeleton } from '../components/ui/Skeleton.js';
@@ -76,6 +77,11 @@ export function StoreDetailPage() {
   const off = store.status !== 'active';
 
   const handleChat = async () => {
+    const me = currentSession();
+    if (me && store.owner_id === me.id) {
+      toast.info('Ini adalah toko milikmu sendiri.');
+      return;
+    }
     try {
       await openChat({ storeId: store.id });
     } catch (e) {
@@ -135,10 +141,18 @@ export function StoreDetailPage() {
             </div>
           </div>
 
-          <Button variant="primary" size="md" onClick={handleChat}>
-            <ChatIcon size={16} />
-            <span>Chat Penjual</span>
-          </Button>
+          {Boolean(currentSession() && store.owner_id === currentSession()?.id) ? (
+            <Link to="/merchant/orders">
+              <Button variant="secondary" size="md">
+                Ini tokomu - Kelola Pesanan
+              </Button>
+            </Link>
+          ) : (
+            <Button variant="primary" size="md" onClick={handleChat}>
+              <ChatIcon size={16} />
+              <span>Chat Penjual</span>
+            </Button>
+          )}
         </div>
 
         {off && (

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/mock_auth.dart';
+import '../../../core/utils/chat_helpers.dart';
 import '../../../core/utils/date_id.dart';
+import '../../../mocks/users_mock.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../auth/screens/login_screen.dart';
 
@@ -10,11 +12,13 @@ import '../../auth/screens/login_screen.dart';
 class FloatingChatSheet extends StatefulWidget {
   final String? initialStoreId;
   final String? initialConvId;
+  final String? initialBuyerId;
 
   const FloatingChatSheet({
     super.key,
     this.initialStoreId,
     this.initialConvId,
+    this.initialBuyerId,
   });
 
   /// Buka floating chat modal dari halaman mana saja (Beranda, Detail Produk, Pesanan, dsb).
@@ -22,6 +26,7 @@ class FloatingChatSheet extends StatefulWidget {
     BuildContext context, {
     String? storeId,
     String? convId,
+    String? buyerId,
   }) async {
     final auth = MockAuth.instance;
     if (auth.session.value == null) {
@@ -47,6 +52,7 @@ class FloatingChatSheet extends StatefulWidget {
       builder: (_) => FloatingChatSheet(
         initialStoreId: storeId,
         initialConvId: convId,
+        initialBuyerId: buyerId,
       ),
     );
   }
@@ -64,8 +70,10 @@ class _FloatingChatSheetState extends State<FloatingChatSheet> {
   String? _activeStoreName;
   String? _activeStorePickup;
 
+  int _selectedTab = 0; // 0: Semua, 1: Pembeli, 2: Toko
   List<ConversationMock> _threads = [];
   Map<String, StoreMock> _stores = {};
+  Map<String, UserMock> _users = {};
   Map<String, MessageMock> _lastMessages = {};
   Map<String, int> _unreadCounts = {};
   int _totalUnread = 0;
@@ -88,6 +96,7 @@ class _FloatingChatSheetState extends State<FloatingChatSheet> {
   @override
   void initState() {
     super.initState();
+    _selectedTab = _auth.sellerMode.value ? 2 : 0;
     _initChat();
   }
 
@@ -106,7 +115,14 @@ class _FloatingChatSheetState extends State<FloatingChatSheet> {
     }
 
     try {
-      if (widget.initialStoreId != null) {
+      if (widget.initialStoreId != null && widget.initialBuyerId != null) {
+        final conv = await _api.getOrCreateConversationForOrder(
+          widget.initialStoreId!,
+          widget.initialBuyerId!,
+          uid,
+        );
+        _activeConvId = conv.id;
+      } else if (widget.initialStoreId != null) {
         final conv = await _api.getOrCreateConversation(uid, widget.initialStoreId!);
         _activeConvId = conv.id;
       } else if (widget.initialConvId != null) {
@@ -135,6 +151,7 @@ class _FloatingChatSheetState extends State<FloatingChatSheet> {
         setState(() {
           _threads = overview.conversations;
           _stores = overview.stores;
+          _users = overview.users;
           _lastMessages = overview.lastMessages;
           _unreadCounts = overview.unreadCounts;
           _totalUnread = overview.totalUnread;
@@ -148,8 +165,21 @@ class _FloatingChatSheetState extends State<FloatingChatSheet> {
             );
             if (activeThread.id.isNotEmpty) {
               final st = _stores[activeThread.storeId];
-              _activeStoreName = st?.name ?? activeThread.storeId;
-              _activeStorePickup = st?.pickupLocation;
+              final ctx = resolveCounterpart(
+                activeThread,
+                uid,
+                st,
+                _users,
+                preferredRole: _selectedTab == 2
+                    ? ThreadRole.asMerchant
+                    : _selectedTab == 1
+                        ? ThreadRole.asBuyer
+                        : null,
+              );
+              _activeStoreName = ctx.title;
+              _activeStorePickup = ctx.role == ThreadRole.asMerchant
+                  ? 'Untuk toko: ${ctx.storeName}'
+                  : 'COD: ${ctx.pickupLocation}';
             }
           }
         });
@@ -179,8 +209,21 @@ class _FloatingChatSheetState extends State<FloatingChatSheet> {
           );
           if (activeThread.id.isNotEmpty) {
             final st = _stores[activeThread.storeId];
-            _activeStoreName = st?.name ?? activeThread.storeId;
-            _activeStorePickup = st?.pickupLocation;
+            final ctx = resolveCounterpart(
+              activeThread,
+              uid,
+              st,
+              _users,
+              preferredRole: _selectedTab == 2
+                  ? ThreadRole.asMerchant
+                  : _selectedTab == 1
+                      ? ThreadRole.asBuyer
+                      : null,
+            );
+            _activeStoreName = ctx.title;
+            _activeStorePickup = ctx.role == ThreadRole.asMerchant
+                ? 'Untuk toko: ${ctx.storeName}'
+                : 'COD: ${ctx.pickupLocation}';
           }
         });
 
@@ -296,7 +339,7 @@ class _FloatingChatSheetState extends State<FloatingChatSheet> {
                   Row(
                     children: [
                       Text(
-                        _activeConvId != null ? (_activeStoreName ?? 'Obrolan Penjual') : 'Chat SOUQNA',
+                        _activeConvId != null ? (_activeStoreName ?? 'Obrolan') : 'Chat SOUQNA',
                         style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
@@ -321,7 +364,7 @@ class _FloatingChatSheetState extends State<FloatingChatSheet> {
                   ),
                   if (_activeConvId != null && _activeStorePickup != null)
                     Text(
-                      'COD: $_activeStorePickup',
+                      _activeStorePickup!,
                       style: const TextStyle(color: Colors.white70, fontSize: 11),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -341,20 +384,73 @@ class _FloatingChatSheetState extends State<FloatingChatSheet> {
   }
 
   Widget _buildThreadListView() {
+    final uid = _auth.session.value?.id ?? '';
+    final preferred = _selectedTab == 2
+        ? ThreadRole.asMerchant
+        : _selectedTab == 1
+            ? ThreadRole.asBuyer
+            : null;
+
     final filtered = _threads.where((t) {
-      final name = (_stores[t.storeId]?.name ?? t.storeId).toLowerCase();
-      return name.contains(_searchQuery.toLowerCase().trim());
+      final st = _stores[t.storeId];
+      final ctx = resolveCounterpart(t, uid, st, _users, preferredRole: preferred);
+
+      if (_selectedTab == 1 && ctx.role != ThreadRole.asBuyer && ctx.role != ThreadRole.both) {
+        return false;
+      }
+      if (_selectedTab == 2 && ctx.role != ThreadRole.asMerchant && ctx.role != ThreadRole.both) {
+        return false;
+      }
+
+      if (_searchQuery.trim().isNotEmpty) {
+        final q = _searchQuery.toLowerCase().trim();
+        final titleMatch = ctx.title.toLowerCase().contains(q);
+        final subMatch = ctx.subtitle.toLowerCase().contains(q);
+        final storeMatch = (st?.name ?? '').toLowerCase().contains(q);
+        if (!titleMatch && !subMatch && !storeMatch) return false;
+      }
+
+      return true;
     }).toList();
+
+    int buyerCount = 0;
+    int merchantCount = 0;
+    for (final t in _threads) {
+      final r = getMyRoleInThread(t, uid, _stores[t.storeId]);
+      if (r == ThreadRole.asBuyer || r == ThreadRole.both) buyerCount++;
+      if (r == ThreadRole.asMerchant || r == ThreadRole.both) merchantCount++;
+    }
+
+    final searchHint = _selectedTab == 2
+        ? 'Cari nama pembeli...'
+        : _selectedTab == 1
+            ? 'Cari nama toko...'
+            : 'Cari toko atau pembeli...';
 
     return Column(
       children: [
+        // Tabs Pill Filter
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          color: AppTheme.surface,
+          child: Row(
+            children: [
+              _buildTabPill(0, 'Semua'),
+              const SizedBox(width: 6),
+              _buildTabPill(1, 'Pembeli ($buyerCount)'),
+              const SizedBox(width: 6),
+              _buildTabPill(2, 'Toko ($merchantCount)'),
+            ],
+          ),
+        ),
+
         // Kotak Pencarian
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 6),
           child: TextField(
             onChanged: (v) => setState(() => _searchQuery = v),
             decoration: InputDecoration(
-              hintText: 'Cari nama toko...',
+              hintText: searchHint,
               hintStyle: const TextStyle(fontSize: 13, color: AppTheme.muted),
               prefixIcon: const Icon(Icons.search, size: 18, color: AppTheme.muted),
               filled: true,
@@ -387,8 +483,15 @@ class _FloatingChatSheetState extends State<FloatingChatSheet> {
                       const Icon(Icons.chat_outlined, size: 48, color: AppTheme.muted),
                       const SizedBox(height: 10),
                       Text(
-                        _searchQuery.isNotEmpty ? 'Toko tidak ditemukan' : 'Belum ada percakapan',
+                        _searchQuery.isNotEmpty
+                            ? 'Percakapan tidak ditemukan'
+                            : _selectedTab == 2
+                                ? 'Belum ada pesan dari pembeli untuk tokomu.'
+                                : _selectedTab == 1
+                                    ? 'Belum ada obrolan dengan gerai toko.'
+                                    : 'Belum ada percakapan',
                         style: const TextStyle(color: AppTheme.muted, fontSize: 13),
+                        textAlign: TextAlign.center,
                       ),
                     ],
                   ),
@@ -399,25 +502,40 @@ class _FloatingChatSheetState extends State<FloatingChatSheet> {
                   itemBuilder: (_, index) {
                     final t = filtered[index];
                     final st = _stores[t.storeId];
+                    final ctx = resolveCounterpart(
+                      t,
+                      uid,
+                      st,
+                      _users,
+                      preferredRole: _selectedTab == 2
+                          ? ThreadRole.asMerchant
+                          : _selectedTab == 1
+                              ? ThreadRole.asBuyer
+                              : null,
+                    );
                     final lastMsg = _lastMessages[t.id];
                     final unread = _unreadCounts[t.id] ?? 0;
 
                     return ListTile(
                       onTap: () => _loadMessages(t.id),
                       leading: CircleAvatar(
-                        backgroundColor: AppTheme.unidaNavy,
+                        backgroundColor: ctx.role == ThreadRole.asMerchant
+                            ? AppTheme.unidaBlue
+                            : AppTheme.unidaNavy,
                         foregroundColor: AppTheme.unidaGold,
                         child: Text(
-                          (st?.name.isNotEmpty == true ? st!.name[0] : 'S').toUpperCase(),
+                          ctx.avatarText,
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
                       title: Text(
-                        st?.name ?? t.storeId,
+                        ctx.title,
                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                       subtitle: Text(
-                        lastMsg?.body ?? 'Percakapan baru dibuat',
+                        lastMsg?.body ?? ctx.subtitle,
                         style: const TextStyle(color: AppTheme.muted, fontSize: 12),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -459,6 +577,36 @@ class _FloatingChatSheetState extends State<FloatingChatSheet> {
     );
   }
 
+  Widget _buildTabPill(int index, String label) {
+    final isSelected = _selectedTab == index;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _selectedTab = index),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          decoration: BoxDecoration(
+            color: isSelected ? AppTheme.unidaNavy : AppTheme.surfaceMuted,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isSelected ? AppTheme.unidaNavy : AppTheme.border,
+            ),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+              color: isSelected ? Colors.white : AppTheme.unidaText,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildThreadView() {
     final uid = _auth.session.value?.id ?? '';
 
@@ -483,7 +631,7 @@ class _FloatingChatSheetState extends State<FloatingChatSheet> {
               : _activeMsgs.isEmpty
                   ? const Center(
                       child: Text(
-                        'Belum ada pesan. Mulai obrolan dengan penjual di bawah!',
+                        'Belum ada pesan. Mulai obrolan dengan mengirim pesan di bawah!',
                         style: TextStyle(color: AppTheme.muted, fontSize: 13),
                         textAlign: TextAlign.center,
                       ),
@@ -547,28 +695,26 @@ class _FloatingChatSheetState extends State<FloatingChatSheet> {
                     ),
         ),
 
-        // Form Input Pesan
-        SafeArea(
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-            decoration: const BoxDecoration(
-              color: AppTheme.surface,
-              border: Border(top: BorderSide(color: AppTheme.border)),
-            ),
+        // Input Pengiriman Pesan
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: const BoxDecoration(
+            color: AppTheme.surface,
+            border: Border(top: BorderSide(color: AppTheme.border)),
+          ),
+          child: SafeArea(
             child: Row(
               children: [
                 Expanded(
                   child: TextField(
                     controller: _draftCtrl,
-                    maxLength: 2000,
                     decoration: InputDecoration(
-                      hintText: 'Tulis pesan untuk penjual...',
+                      hintText: 'Ketik pesan...',
                       hintStyle: const TextStyle(fontSize: 13, color: AppTheme.muted),
-                      counterText: '',
                       filled: true,
                       fillColor: AppTheme.surfaceMuted,
                       isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(20),
                         borderSide: const BorderSide(color: AppTheme.border),
@@ -585,19 +731,15 @@ class _FloatingChatSheetState extends State<FloatingChatSheet> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                IconButton.filled(
-                  style: IconButton.styleFrom(
-                    backgroundColor: AppTheme.unidaBlue,
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: _sending ? null : _handleSend,
+                IconButton(
                   icon: _sending
                       ? const SizedBox(
                           width: 18,
                           height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(Icons.send, size: 18),
+                      : const Icon(Icons.send, color: AppTheme.unidaBlue),
+                  onPressed: _sending ? null : _handleSend,
                   tooltip: 'Kirim Pesan',
                 ),
               ],
