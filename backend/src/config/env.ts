@@ -1,3 +1,16 @@
+import path from 'path';
+import fs from 'fs';
+
+// Muat .env dari root repositori bila belum ada di process.env
+if (!process.env.DATABASE_URL) {
+  const rootEnvPath = path.resolve(import.meta.dir, '../../../.env');
+  if (fs.existsSync(rootEnvPath) && typeof process.loadEnvFile === 'function') {
+    try {
+      process.loadEnvFile(rootEnvPath);
+    } catch (_) {}
+  }
+}
+
 export const env = {
   PORT: Number(process.env.PORT || 3000),
   NODE_ENV: process.env.NODE_ENV || 'development',
