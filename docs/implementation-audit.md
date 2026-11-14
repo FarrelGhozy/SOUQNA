@@ -234,3 +234,13 @@ Penelusuran logika auth yang salah/ambigu + tombol Google ambigu. Rancangan penu
 - L7 persist Flutter rapuh (`mock_auth.dart:48-90,180,198-238`).
 - L8 duplikat email beda casing; L9 token basi tidak dibersihkan saat ganti sesi.
 - D13–D18: `docs/product.md`, `README.md`, `roles-flows.md`, `acceptance-roadmap.md`, `frontend/.env.example`, `flutter/pubspec.yaml` masih sebut Supabase — seharusnya Native JWT + MySQL M14–M18. **Diperbaiki 2026-11-14** (lihat TODO Audit Auth & `auth-issues-and-google-login-design.md` §3).
+
+---
+
+## 9. Audit Bug Logic & Flow Data vs Real Usage (2026-11-14)
+
+Temuan bedah kode aktual (bukan klaim dokumen). Rincian penuh: `docs/logic-bugs-audit-2026-11-14.md`; status pengerjaan: `TODO.md` M19.
+
+- P0: `mark-paid` real salah endpoint; `RECEIVED_BY_BUYER` hilang di Prisma; `ready/out` tanpa guard; preview lolos hidden/inactive; sortir harga + paginasi; filter harga web vs backend beda; lokasi serah terima digabung; race stok/voucher; gambar real hilang.
+- P1: JWT `has_store` basi + guard sinkron; token nonaktif lolos; Flutter merchant/cart hilang restart; direct URL bocor; varian `is_active` mati; merge over-stok; cascade cart; voucher limit/persen; kode checkout; catatan per-toko; history `PENDING→PENDING`; review snapshot; chat merchant + read receipt + purge; pendapatan 3 definisi; hapus user mock dangkal; wishlist N+1; fee basi; default produk live.
+- P2: checkout buta total; cart all-or-nothing; `Beli Sekarang` ke cart; label pembayaran; koersi fee; min negatif; dashboard hardcode; mapping status real.

@@ -174,6 +174,41 @@ Lihat `docs/implementation-audit.md` untuk gap yang masih ada.
   - Frontend: 59/59 test lulus (`cd frontend && bun test`), typecheck 0 error, build sukses (`vite build` 331ms), dan `./scripts/demo-e2e.sh` lulus 100%. Tombol Google beralih ke badge 'Segera' tanpa pesan pemeliharaan keliru.
   - Flutter: `mock_auth.dart` dan `api_client.dart` diperbarui dengan parser JSON, normalisasi email lower-case, token cleanup, preservasi role admin pada `attachStore`, dan tombol Google berstatus 'Segera'.
 
+## M19 — Perbaikan Bug Logic & Flow Data (Audit 2026-11-14, Belum Dikerjakan)
+
+> Rincian: `docs/logic-bugs-audit-2026-11-14.md`. Status: temuan tercatat, belum ada fix.
+> Gate tiap item: `cd backend && bun run verify`, `cd frontend && bun run verify`, `./scripts/demo-e2e.sh`.
+
+### P0 — Transaksi/keamanan/data (kerjakan dulu)
+
+- [ ] P0-1 COD lunas: tambah `POST /merchant/orders/:id/mark-paid`, pisah dari `POST /orders/:id/confirm-received`; perbaiki `transitionOrder` real (`frontend/src/lib/api-client.ts:1481-1500`).
+- [ ] P0-2 Status order: migrasi Prisma tambah `RECEIVED_BY_BUYER`; pecah `confirmReceived` vs `markPaid`; perbaiki `mapOrderFromBackend` + stepper (`api-client.ts:216-247`, `order.service.ts:234-288`, `schema.prisma:31-39`).
+- [ ] P0-3 Guard merchant: `readyForPickup`/`outForDelivery` wajib cek `from==ACCEPTED` + `delivery_method` cocok (`merchant.service.ts:616-684`).
+- [ ] P0-4 Validasi checkout: tolak produk hidden/suspend + toko inactive/suspend di preview + transaksi (`cart-checkout.service.ts:240-287`).
+- [ ] P0-5 Sortir harga: perbaiki sortir global sebelum paginasi (`catalog.service.ts:74-79,166-172`); tambah test sortir.
+- [ ] P0-6 Filter harga: samakan web ke semantik `variants.some` + clamp min/max `>=0` (`api-client.ts:1005-1007`, `SearchPage.tsx:369-391`).
+- [ ] P0-7 Lokasi per-toko: kirim/simpan `handover_location` per order, bukan gabungan (`api-client.ts:1278-1281`, `cart-checkout.service.ts:495-498`).
+- [ ] P0-8 Race: stok decrement bersyarat + voucher increment atomik + uji konkurensi (`cart-checkout.service.ts:308,405-468`).
+- [ ] P0-9 Gambar real: petakan `images[0]` → `image_url` web + Flutter + fallback `onError` (`catalog.service.ts:88-229`, web `api-client.ts:200-214`, Flutter `api_client.dart:601-619`).
+
+### P1 — Flow data (setelah P0)
+
+- [ ] Auth JWT basi + guard sinkron: refresh sesi/`GET /me` setelah bikin toko; cek `isActive` di middleware + revoke (`auth.service.ts`, `auth.middleware.ts:14-40`, `guards.tsx:13-18`, `admin.service.ts:80-104`).
+- [ ] Parity Flutter: persist `attachStore`/role/stok/cart ke `SharedPreferences` per-user (`mock_auth.dart:98-111,315-322`, Flutter `api_client.dart:688-763`).
+- [ ] Tutup direct URL: filter status di `getProduct`/`getStore`/`getStoreProducts` web + Flutter + backend (`api-client.ts:1026-1059`, `catalog.service.ts:187-370`).
+- [ ] Varian `is_active`: disable di UI + cek di `detailLine`/`addToCart`/`validateCheckout` web + Flutter (`ProductDetailPage.tsx:301-339`, `products_mock.dart:2-8`).
+- [ ] Merge guest clamp stok + warning; ubah cascade cart jadi `Restrict` + blocked (`mock-auth.ts:77-87`, Flutter `739-758`, `schema.prisma:258`).
+- [ ] Voucher parity: mock simulasikan `usage_limit`; Flutter dukung persen + `maximum_discount` + `round100` (`api-client.ts:633-644`, Flutter `860-872`, `vouchers_mock.dart`).
+- [ ] Kode checkout unik: retry/collision handling backend + mock (`cart-checkout.service.ts:432-435`, `api-client.ts:1338`).
+- [ ] History awal `CREATED→PENDING`; izinkan review dari snapshot bila `productId` null (`cart-checkout.service.ts:523-531`, `extra.service.ts:139-141`).
+- [ ] Chat real: endpoint merchant-initiated; endpoint mark-read + unread server; filter latest 7 hari + placeholder purge (`extra.routes.ts:103-118`, `extra.service.ts:199-300`, web `api-client.ts:2013-2019`).
+- [ ] Satu definisi pendapatan `completed+paid`; mock hapus user ikut suspend toko + clear sesi; wishlist pakai payload langsung (tanpa N+1); backend nol-kan fee saat delivery off; default produk `DRAFT`.
+
+### P2 — UX menyesatkan
+
+- [ ] Checkout: auto-recalc/disable sampai preview valid; sembunyikan opsi antar bila tidak tersedia; exclude blocked (`CheckoutPage.tsx:213-393`, `CartPage.tsx:66-67`).
+- [ ] `Beli Sekarang` → checkout langsung atau ganti label; label COD; validasi fee mentah; tolak min negatif; dashboard real tanpa hardcode; mapping status real (`ProductDetailPage.tsx:411-419`, `CartPage.tsx:340`, `BecomeMerchantPage.tsx:85`, `SearchPage.tsx`, `api-client.ts:216-247,2202-2212`).
+
 ## Definition of Done demo akhir
 
 - Web dan Android memakai data/perilaku parity.
