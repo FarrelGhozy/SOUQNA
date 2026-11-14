@@ -45,13 +45,14 @@ export interface MockUser {
   hasStore: boolean; store_id?: string; phone?: string; default_location?: string;
   avatar_url?: string;
 }
-export interface WishlistItem { id: string; user_id: string; product_id: string; created_at: string }
+export interface WishlistItem { id: string; user_id: string; product_id: string; created_at: string; product?: Product }
 export interface Conversation { id: string; buyer_id: string; store_id: string; created_at: string }
 export interface Message { id: string; conversation_id: string; sender_id: string; body: string; created_at: string }
 export interface Review { id: string; order_item_id: string; product_id: string; buyer_id: string; rating: number; review_text?: string; created_at: string }
 export interface Voucher {
   id: string; code: string; description: string; discount_type: 'percentage' | 'fixed_amount';
   discount_value: number; minimum_subtotal: number; maximum_discount?: number;
+  usage_limit?: number; used_count?: number;
   starts_at: string; ends_at: string; is_active: boolean;
 }
 export interface AdminAuditLog {

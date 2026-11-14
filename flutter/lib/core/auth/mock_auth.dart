@@ -49,7 +49,31 @@ class MockAuth {
 
   UserMock _applyOverride(UserMock u, SharedPreferences sp) {
     final ov = sp.getString('$_ovKey:${u.id}');
-    if (ov == null) return u;
+    if (ov == null || ov.isEmpty) return u;
+
+    if (ov.startsWith('{')) {
+      try {
+        final map = jsonDecode(ov) as Map<String, dynamic>;
+        var res = u;
+        if (map['fullName'] != null && map['fullName'].toString().isNotEmpty) {
+          res = res.copyWith(fullName: map['fullName'].toString());
+        }
+        if (map['phone'] != null) res = res.copyWith(phone: map['phone'].toString());
+        if (map['defaultLocation'] != null) res = res.copyWith(defaultLocation: map['defaultLocation'].toString());
+        if (map['avatarUrl'] != null && map['avatarUrl'].toString().isNotEmpty) {
+          res = res.copyWith(avatarUrl: map['avatarUrl'].toString());
+        }
+        if (map['hasStore'] != null) {
+          res = res.copyWith(
+            hasStore: map['hasStore'] == true,
+            storeId: map['storeId']?.toString().isNotEmpty == true ? map['storeId'].toString() : null,
+            role: map['role']?.toString().isNotEmpty == true ? map['role'].toString() : res.role,
+          );
+        }
+        return res;
+      } catch (_) {}
+    }
+
     final parts = ov.split('|');
     var res = u;
     if (parts.isNotEmpty && parts[0].isNotEmpty) res = res.copyWith(fullName: parts[0]);
@@ -106,6 +130,13 @@ class MockAuth {
               hasStore: data['hasStore'] == true,
               storeId: data['storeId']?.toString().isNotEmpty == true ? data['storeId']?.toString() : null,
               avatarUrl: data['avatarUrl']?.toString(),
+            );
+          }
+          if (data['hasStore'] == true && !u.hasStore) {
+            u = u.copyWith(
+              hasStore: true,
+              storeId: data['storeId']?.toString().isNotEmpty == true ? data['storeId']?.toString() : u.storeId,
+              role: data['role']?.toString() ?? u.role,
             );
           }
           session.value = _applyOverride(u, sp);
@@ -298,7 +329,16 @@ class MockAuth {
     );
     try {
       final sp = await SharedPreferences.getInstance();
-      await sp.setString('$_ovKey:${s.id}', '${session.value!.fullName}|${session.value!.phone ?? ''}|${session.value!.defaultLocation ?? ''}|${session.value!.avatarUrl ?? ''}');
+      final ovData = {
+        'fullName': session.value!.fullName,
+        'phone': session.value!.phone ?? '',
+        'defaultLocation': session.value!.defaultLocation ?? '',
+        'avatarUrl': session.value!.avatarUrl ?? '',
+        'hasStore': session.value!.hasStore,
+        'storeId': session.value!.storeId ?? '',
+        'role': session.value!.role,
+      };
+      await sp.setString('$_ovKey:${s.id}', jsonEncode(ovData));
     } catch (_) {}
     await _persist();
     return session.value!;
@@ -316,7 +356,27 @@ class MockAuth {
     final s = session.value;
     if (s == null) throw Exception('Belum login.');
     final nextRole = s.role == 'admin' ? 'admin' : 'merchant';
-    session.value = s.copyWith(hasStore: true, storeId: storeId, role: nextRole);
+    final updated = s.copyWith(hasStore: true, storeId: storeId, role: nextRole);
+    session.value = updated;
+    try {
+      final sp = await SharedPreferences.getInstance();
+      final ovData = {
+        'fullName': updated.fullName,
+        'phone': updated.phone ?? '',
+        'defaultLocation': updated.defaultLocation ?? '',
+        'avatarUrl': updated.avatarUrl ?? '',
+        'hasStore': true,
+        'storeId': storeId,
+        'role': nextRole,
+      };
+      await sp.setString('$_ovKey:${s.id}', jsonEncode(ovData));
+
+      final idx = _extras.indexWhere((u) => u.id == s.id);
+      if (idx >= 0) {
+        _extras[idx] = updated;
+        await _saveExtras(sp);
+      }
+    } catch (_) {}
     await _persist();
     return session.value!;
   }

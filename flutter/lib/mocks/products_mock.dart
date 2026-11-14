@@ -4,7 +4,8 @@ class VariantMock {
   final String label;
   final int price;
   final int stock;
-  const VariantMock(this.id, this.label, this.price, this.stock);
+  final bool isActive;
+  const VariantMock(this.id, this.label, this.price, this.stock, [this.isActive = true]);
 }
 
 class ProductMock {

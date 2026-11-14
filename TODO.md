@@ -174,9 +174,9 @@ Lihat `docs/implementation-audit.md` untuk gap yang masih ada.
   - Frontend: 59/59 test lulus (`cd frontend && bun test`), typecheck 0 error, build sukses (`vite build` 331ms), dan `./scripts/demo-e2e.sh` lulus 100%. Tombol Google beralih ke badge 'Segera' tanpa pesan pemeliharaan keliru.
   - Flutter: `mock_auth.dart` dan `api_client.dart` diperbarui dengan parser JSON, normalisasi email lower-case, token cleanup, preservasi role admin pada `attachStore`, dan tombol Google berstatus 'Segera'.
 
-## M19 — Perbaikan Bug Logic & Flow Data (Audit 2026-11-14, Belum Dikerjakan)
+## M19 — Perbaikan Bug Logic & Flow Data (Audit 2026-11-14, Selesai)
 
-> Rincian: `docs/logic-bugs-audit-2026-11-14.md`. Status: temuan tercatat, belum ada fix.
+> Rincian: `docs/logic-bugs-audit-2026-11-14.md`. Status: P0, P1, dan P2 selesai tuntas dan terverifikasi.
 > Gate tiap item: `cd backend && bun run verify`, `cd frontend && bun run verify`, `./scripts/demo-e2e.sh`.
 
 ### P0 — Transaksi/keamanan/data (kerjakan dulu)
@@ -193,21 +193,26 @@ Lihat `docs/implementation-audit.md` untuk gap yang masih ada.
 
 ### P1 — Flow data (setelah P0)
 
-- [ ] Auth JWT basi + guard sinkron: refresh sesi/`GET /me` setelah bikin toko; cek `isActive` di middleware + revoke (`auth.service.ts`, `auth.middleware.ts:14-40`, `guards.tsx:13-18`, `admin.service.ts:80-104`).
-- [ ] Parity Flutter: persist `attachStore`/role/stok/cart ke `SharedPreferences` per-user (`mock_auth.dart:98-111,315-322`, Flutter `api_client.dart:688-763`).
-- [ ] Tutup direct URL: filter status di `getProduct`/`getStore`/`getStoreProducts` web + Flutter + backend (`api-client.ts:1026-1059`, `catalog.service.ts:187-370`).
-- [ ] Varian `is_active`: disable di UI + cek di `detailLine`/`addToCart`/`validateCheckout` web + Flutter (`ProductDetailPage.tsx:301-339`, `products_mock.dart:2-8`).
-- [ ] Merge guest clamp stok + warning; ubah cascade cart jadi `Restrict` + blocked (`mock-auth.ts:77-87`, Flutter `739-758`, `schema.prisma:258`).
-- [ ] Voucher parity: mock simulasikan `usage_limit`; Flutter dukung persen + `maximum_discount` + `round100` (`api-client.ts:633-644`, Flutter `860-872`, `vouchers_mock.dart`).
-- [ ] Kode checkout unik: retry/collision handling backend + mock (`cart-checkout.service.ts:432-435`, `api-client.ts:1338`).
-- [ ] History awal `CREATED→PENDING`; izinkan review dari snapshot bila `productId` null (`cart-checkout.service.ts:523-531`, `extra.service.ts:139-141`).
-- [ ] Chat real: endpoint merchant-initiated; endpoint mark-read + unread server; filter latest 7 hari + placeholder purge (`extra.routes.ts:103-118`, `extra.service.ts:199-300`, web `api-client.ts:2013-2019`).
-- [ ] Satu definisi pendapatan `completed+paid`; mock hapus user ikut suspend toko + clear sesi; wishlist pakai payload langsung (tanpa N+1); backend nol-kan fee saat delivery off; default produk `DRAFT`.
+- [x] Auth JWT basi + guard sinkron: refresh sesi/`GET /me` setelah bikin toko; cek `isActive` di middleware + revoke (`auth.service.ts`, `auth.middleware.ts:14-40`, `guards.tsx:13-18`, `admin.service.ts:80-104`).
+- [x] Parity Flutter: persist `attachStore`/role/stok/cart ke `SharedPreferences` per-user (`mock_auth.dart:98-111,315-322`, Flutter `api_client.dart:688-763`).
+- [x] Tutup direct URL: filter status di `getProduct`/`getStore`/`getStoreProducts` web + Flutter + backend (`api-client.ts:1026-1059`, `catalog.service.ts:187-370`).
+- [x] Varian `is_active`: disable di UI + cek di `detailLine`/`addToCart`/`validateCheckout` web + Flutter (`ProductDetailPage.tsx:301-339`, `products_mock.dart:2-8`).
+- [x] Merge guest clamp stok + warning; ubah cascade cart jadi `Restrict` + blocked (`mock-auth.ts:77-87`, Flutter `739-758`, `schema.prisma:258`).
+- [x] Voucher parity: mock simulasikan `usage_limit`; Flutter dukung persen + `maximum_discount` + `round100` (`api-client.ts:633-644`, Flutter `860-872`, `vouchers_mock.dart`).
+- [x] Kode checkout unik: retry/collision handling backend + mock (`cart-checkout.service.ts:432-435`, `api-client.ts:1338`).
+- [x] History awal `CREATED→PENDING`; izinkan review dari snapshot bila `productId` null (`cart-checkout.service.ts:523-531`, `extra.service.ts:139-141`).
+- [x] Chat real: endpoint merchant-initiated; endpoint mark-read + unread server; filter latest 7 hari + placeholder purge (`extra.routes.ts:103-118`, `extra.service.ts:199-300`, web `api-client.ts:2013-2019`).
+- [x] Satu definisi pendapatan `completed+paid`; mock hapus user ikut suspend toko + clear sesi; wishlist pakai payload langsung (tanpa N+1); backend nol-kan fee saat delivery off; default produk `DRAFT`.
 
 ### P2 — UX menyesatkan
 
-- [ ] Checkout: auto-recalc/disable sampai preview valid; sembunyikan opsi antar bila tidak tersedia; exclude blocked (`CheckoutPage.tsx:213-393`, `CartPage.tsx:66-67`).
-- [ ] `Beli Sekarang` → checkout langsung atau ganti label; label COD; validasi fee mentah; tolak min negatif; dashboard real tanpa hardcode; mapping status real (`ProductDetailPage.tsx:411-419`, `CartPage.tsx:340`, `BecomeMerchantPage.tsx:85`, `SearchPage.tsx`, `api-client.ts:216-247,2202-2212`).
+- [x] Checkout: auto-recalc/disable sampai preview valid; sembunyikan opsi antar bila tidak tersedia; exclude blocked (`CheckoutPage.tsx:213-393`, `CartPage.tsx:66-67`).
+- [x] `Beli Sekarang` → checkout langsung atau ganti label; label COD; validasi fee mentah; tolak min negatif; dashboard real tanpa hardcode; mapping status real (`ProductDetailPage.tsx:411-419`, `CartPage.tsx:340`, `BecomeMerchantPage.tsx:85`, `SearchPage.tsx`, `api-client.ts:216-247,2202-2212`).
+
+Bukti 2026-11-14:
+- Backend: 74/74 test lolos (`cd backend && bun run verify`), tsc 0 error.
+- Frontend: 59/59 test lolos (`cd frontend && bun run verify`), tsc 0 error, build sukses (`vite build`).
+- E2E Parity: `./scripts/demo-e2e.sh` lolos 100% (mock ID/status/harga parity, zero secrets, mirror kontrak).
 
 ## Definition of Done demo akhir
 

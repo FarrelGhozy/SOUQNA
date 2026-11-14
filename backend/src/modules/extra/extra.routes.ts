@@ -103,16 +103,34 @@ export const extraRoutes = new Elysia()
     '/conversations',
     async ({ user, body }) => {
       const authed = requireAuth(user);
-      const data = await extraService.startConversation(authed.id, body.store_id);
+      const data = await extraService.startConversation(authed.id, body.store_id, body.buyer_id);
       return ok(data, 'Obrolan berhasil dimulai.');
     },
     {
       body: t.Object({
         store_id: t.String(),
+        buyer_id: t.Optional(t.String()),
       }),
       detail: {
         tags: ['Wishlist, Reviews & Chat'],
         summary: 'Memulai obrolan baru antara pembeli dan gerai toko',
+      },
+    }
+  )
+  .post(
+    '/conversations/:id/read',
+    async ({ user, params }) => {
+      const authed = requireAuth(user);
+      const data = await extraService.markAsRead(params.id, authed.id);
+      return ok(data, 'Pesan ditandai telah dibaca.');
+    },
+    {
+      params: t.Object({
+        id: t.String(),
+      }),
+      detail: {
+        tags: ['Wishlist, Reviews & Chat'],
+        summary: 'Menandai seluruh pesan dari lawan bicara telah dibaca',
       },
     }
   )

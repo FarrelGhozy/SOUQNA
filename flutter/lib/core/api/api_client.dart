@@ -708,7 +708,9 @@ class ApiClient {
     return _allProducts().where((p) => p.storeId == storeId && p.status == 'published').toList();
   }
 
-  // --- Cart multi-toko (scoped per user, in-memory dummy, reaktif) ---
+  // --- Cart multi-toko (scoped per user, persisted dummy, reaktif) ---
+  static const _cartPrefix = 'souqna:cart:';
+  static const _stockOvKey = 'souqna:stock-overrides';
   static final ValueNotifier<int> cartCount = ValueNotifier<int>(0);
   static final Map<String, List<CartLine>> _userCarts = {};
   static bool _initialized = false;
@@ -721,13 +723,17 @@ class ApiClient {
     if (_initialized) return;
     _initialized = true;
     MockAuth.instance.session.addListener(_onAuthChanged);
+    _loadPersistedStock();
+    _loadPersistedCart(_currentCartKey);
     _notifyCart();
   }
 
   static void _onAuthChanged() {
     final s = MockAuth.instance.session.value;
     if (s != null) {
-      mergeGuestCart(s.id);
+      _loadPersistedCart(s.id).then((_) {
+        mergeGuestCart(s.id);
+      });
     }
     _notifyCart();
   }
@@ -735,6 +741,56 @@ class ApiClient {
   static String get _currentCartKey {
     final s = MockAuth.instance.session.value;
     return s != null ? s.id : 'guest';
+  }
+
+  static Future<void> _saveCart(String key) async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      final list = _userCarts[key];
+      if (list == null) return;
+      final jsonStr = jsonEncode(list.map((c) => {'id': c.id, 'variantId': c.variantId, 'quantity': c.quantity}).toList());
+      await sp.setString('$_cartPrefix$key', jsonStr);
+    } catch (_) {}
+  }
+
+  static Future<void> _loadPersistedCart(String key) async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      final raw = sp.getString('$_cartPrefix$key');
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          _userCarts[key] = decoded.map((item) => CartLine(
+            id: item['id']?.toString() ?? 'cart-${DateTime.now().millisecondsSinceEpoch}',
+            variantId: item['variantId']?.toString() ?? '',
+            quantity: (item['quantity'] is num ? (item['quantity'] as num).toInt() : 1),
+          )).where((c) => c.variantId.isNotEmpty).toList();
+          _notifyCart();
+        }
+      }
+    } catch (_) {}
+  }
+
+  static Future<void> _saveStock() async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      await sp.setString(_stockOvKey, jsonEncode(_stockOv));
+    } catch (_) {}
+  }
+
+  static Future<void> _loadPersistedStock() async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      final raw = sp.getString(_stockOvKey);
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map<String, dynamic>) {
+          decoded.forEach((k, v) {
+            if (v is num) _stockOv[k] = v.toInt();
+          });
+        }
+      }
+    } catch (_) {}
   }
 
   static List<CartLine> _getCart([String? key]) {
@@ -767,18 +823,26 @@ class ApiClient {
 
     final userCart = _getCart(userId);
     for (final item in guestCart) {
+      final r = _resolveVariantStatic(item.variantId);
+      final maxStock = r != null ? (_stockOv[r.v.id] ?? r.v.stock) : 999;
       final existingIndex = userCart.indexWhere((c) => c.variantId == item.variantId);
+      final prevQty = existingIndex >= 0 ? userCart[existingIndex].quantity : 0;
+      final totalQty = prevQty + item.quantity;
+      final clampedQty = maxStock > 0 ? (totalQty > maxStock ? maxStock : totalQty) : totalQty;
+
       if (existingIndex >= 0) {
-        userCart[existingIndex].quantity += item.quantity;
+        userCart[existingIndex].quantity = clampedQty;
       } else {
         userCart.add(CartLine(
           id: 'cart-${DateTime.now().millisecondsSinceEpoch}-${item.variantId}',
           variantId: item.variantId,
-          quantity: item.quantity,
+          quantity: clampedQty,
         ));
       }
     }
     guestCart.clear();
+    _saveCart(userId);
+    _saveCart('guest');
     _notifyCart();
   }
 
@@ -786,6 +850,21 @@ class ApiClient {
   static int _seq = 2;
 
   int _stockOf(String variantId, int base) => _stockOv[variantId] ?? base;
+
+  static ({ProductMock p, VariantMock v, StoreMock? s})? _resolveVariantStatic(String variantId) {
+    for (final p in productsMock) {
+      for (final v in p.variants) {
+        if (v.id == variantId) {
+          StoreMock? s;
+          try {
+            s = storesMock.firstWhere((x) => x.id == p.storeId);
+          } catch (_) {}
+          return (p: p, v: v, s: s);
+        }
+      }
+    }
+    return null;
+  }
 
   ({ProductMock p, VariantMock v, StoreMock? s})? _resolve(String variantId) {
     for (final p in _allProducts()) {
@@ -815,6 +894,8 @@ class ApiClient {
       blocked = 'Produk disembunyikan.';
     } else if (r.s == null || r.s!.status != 'active') {
       blocked = 'Toko nonaktif.';
+    } else if (!r.v.isActive) {
+      blocked = 'Varian nonaktif.';
     } else if (stock <= 0) {
       blocked = 'Stok habis.';
     }
@@ -835,6 +916,7 @@ class ApiClient {
     if (r == null) throw Exception('Varian tidak ditemukan.');
     if (r.p.status != 'published') throw Exception('Produk disembunyikan.');
     if (r.s == null || r.s!.status != 'active') throw Exception('Toko nonaktif — tidak bisa checkout.');
+    if (!r.v.isActive) throw Exception('Varian nonaktif.');
     final stock = _stockOf(r.v.id, r.v.stock);
     if (stock <= 0) throw Exception('Stok habis.');
     final cart = _getCart();
@@ -849,6 +931,7 @@ class ApiClient {
     } else {
       cart.add(CartLine(id: 'cart-${DateTime.now().millisecondsSinceEpoch}', variantId: variantId, quantity: qty));
     }
+    _saveCart(_currentCartKey);
     _notifyCart();
   }
 
@@ -859,12 +942,14 @@ class ApiClient {
     if (i < 0) throw Exception('Item tidak ada di keranjang.');
     if (qty <= 0) {
       cart.removeAt(i);
+      _saveCart(_currentCartKey);
       _notifyCart();
       return;
     }
     final r = _resolve(cart[i].variantId);
     if (r != null && qty > _stockOf(r.v.id, r.v.stock)) throw Exception('Sisa stok ${_stockOf(r.v.id, r.v.stock)}.');
     cart[i].quantity = qty;
+    _saveCart(_currentCartKey);
     _notifyCart();
   }
 
@@ -872,6 +957,7 @@ class ApiClient {
     await _delay(30);
     final cart = _getCart();
     cart.removeWhere((c) => c.id == id);
+    _saveCart(_currentCartKey);
     _notifyCart();
   }
 
@@ -881,6 +967,8 @@ class ApiClient {
     return vouchersMock;
   }
 
+  static int _round100(num val) => (val / 100).round() * 100;
+
   /// Kembalikan diskon atau lempar Exception dengan alasan jelas.
   int voucherAmount(String code, int subtotal) {
     VoucherMock? v;
@@ -888,11 +976,19 @@ class ApiClient {
       v = vouchersMock.firstWhere((x) => x.code == code.toUpperCase());
     } catch (_) {}
     if (v == null || !v.isActive) throw Exception('Voucher tidak ditemukan / nonaktif');
+    if (v.usageLimit != null && v.usedCount >= v.usageLimit!) {
+      throw Exception('Batas kuota penggunaan voucher telah habis');
+    }
     final now = DateTime.now().toUtc();
     if (DateTime.parse(v.startsAt).isAfter(now) || DateTime.parse(v.endsAt).isBefore(now)) {
       throw Exception('Voucher kedaluwarsa');
     }
     if (subtotal < v.minimumSubtotal) throw Exception('Min. belanja ${v.minimumSubtotal}');
+    if (v.discountType == 'percentage') {
+      final raw = (subtotal * v.discountValue) / 100;
+      final capped = v.maximumDiscount != null && raw > v.maximumDiscount! ? v.maximumDiscount!.toDouble() : raw;
+      return _round100(capped);
+    }
     return v.discountValue > subtotal ? subtotal : v.discountValue;
   }
 
@@ -999,8 +1095,33 @@ class ApiClient {
         _stockOv[r.v.id] = _stockOf(r.v.id, r.v.stock) - l.quantity;
       }
     }
+    await _saveStock();
+
+    // Increment voucher used_count bila dipakai
+    if (voucherCode != null && voucherCode.trim().isNotEmpty) {
+      final codeUpper = voucherCode.trim().toUpperCase();
+      final vi = vouchersMock.indexWhere((x) => x.code == codeUpper);
+      if (vi >= 0) {
+        final cur = vouchersMock[vi];
+        vouchersMock[vi] = VoucherMock(
+          id: cur.id,
+          code: cur.code,
+          description: cur.description,
+          discountType: cur.discountType,
+          discountValue: cur.discountValue,
+          maximumDiscount: cur.maximumDiscount,
+          minimumSubtotal: cur.minimumSubtotal,
+          startsAt: cur.startsAt,
+          endsAt: cur.endsAt,
+          isActive: cur.isActive,
+          usageLimit: cur.usageLimit,
+          usedCount: cur.usedCount + 1,
+        );
+      }
+    }
+
     _seq++;
-    final code = 'SQN-2026-${_seq.toString().padLeft(4, '0')}';
+    final code = 'SQN-2026-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
     final orders = prev.perStore.map((ps) => PlacedOrder(
       id: 'ord-${DateTime.now().millisecondsSinceEpoch}-${ps.storeId}',
       storeId: ps.storeId, storeName: ps.storeName,
@@ -1028,6 +1149,7 @@ class ApiClient {
       ));
     }
     cart.clear();
+    await _saveCart(_currentCartKey);
     _notifyCart();
     return CheckoutResult(code: code, orders: orders);
   }

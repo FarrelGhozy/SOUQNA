@@ -3,22 +3,28 @@ class VoucherMock {
   final String id;
   final String code;
   final String description;
-  final String discountType; // fixed_amount
+  final String discountType; // 'fixed_amount' | 'percentage'
   final int discountValue;
+  final int? maximumDiscount;
   final int minimumSubtotal;
   final String startsAt;
   final String endsAt;
   final bool isActive;
+  final int? usageLimit;
+  final int usedCount;
   const VoucherMock({
     required this.id,
     required this.code,
     required this.description,
     required this.discountType,
     required this.discountValue,
+    this.maximumDiscount,
     required this.minimumSubtotal,
     required this.startsAt,
     required this.endsAt,
     required this.isActive,
+    this.usageLimit,
+    this.usedCount = 0,
   });
 }
 

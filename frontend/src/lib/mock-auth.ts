@@ -1,5 +1,6 @@
 import type { MockUser } from '../types/index.js';
 import { users } from '../mocks/extras.mock.js';
+import { products } from '../mocks/products.mock.js';
 
 // Mock-auth dummy — satu-satunya pembaca/penulis sesi (`souqna:session`).
 // Guard dan komponen dilarang baca localStorage langsung — lewat sini / api.getMe.
@@ -71,18 +72,30 @@ function mergeGuestCart(userId: string) {
     const parsedUser = userRaw ? JSON.parse(userRaw) : null;
     const userCart = Array.isArray(parsedUser) ? parsedUser : [];
 
+    const stockOv = read<Record<string, number>>('souqna:stock-overrides') ?? {};
+    const getStock = (vid: string): number => {
+      if (typeof stockOv[vid] === 'number') return stockOv[vid];
+      for (const p of products) {
+        for (const v of p.variants) {
+          if (v.id === vid) return v.stock_quantity;
+        }
+      }
+      return 999;
+    };
+
     for (const item of guestCart) {
       if (!item || typeof item.variant_id !== 'string') continue;
       const qtyToAdd = Math.max(1, Number(item.quantity) || 1);
+      const maxStock = getStock(item.variant_id);
       const existing = userCart.find((it: { variant_id: string; quantity: number }) => it && it.variant_id === item.variant_id);
 
       if (existing) {
-        existing.quantity = (existing.quantity || 0) + qtyToAdd;
+        existing.quantity = Math.max(1, Math.min(maxStock, (existing.quantity || 0) + qtyToAdd));
       } else {
         userCart.push({
           id: item.id || `cart-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           variant_id: item.variant_id,
-          quantity: qtyToAdd,
+          quantity: Math.max(1, Math.min(maxStock, qtyToAdd)),
         });
       }
     }

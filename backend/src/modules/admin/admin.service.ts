@@ -1,19 +1,22 @@
-import { DiscountType, OrderStatus, Prisma, ProductStatus, StoreStatus } from '@prisma/client';
+import { DiscountType, OrderStatus, PaymentStatus, Prisma, ProductStatus, StoreStatus } from '@prisma/client';
 import { prisma } from '../../config/db.js';
 import { AppError } from '../../utils/response.js';
 
 export class AdminService {
   async getDashboardMetrics() {
-    const [completedOrders, totalOrders, activeUsers, activeStores, totalProducts] =
+    const [completedOrders, totalOrders, activeUsers, activeStores, totalProducts, activeVouchers, totalReviews, totalConversations] =
       await Promise.all([
         prisma.order.findMany({
-          where: { status: OrderStatus.COMPLETED },
+          where: { status: OrderStatus.COMPLETED, paymentStatus: PaymentStatus.PAID },
           select: { grandTotal: true },
         }),
         prisma.order.count(),
         prisma.user.count({ where: { isActive: true } }),
         prisma.store.count({ where: { status: StoreStatus.ACTIVE } }),
         prisma.product.count(),
+        prisma.voucher.count({ where: { isActive: true } }),
+        prisma.review.count(),
+        prisma.conversation.count(),
       ]);
 
     const totalRevenue = completedOrders.reduce(
@@ -35,6 +38,9 @@ export class AdminService {
       active_users: activeUsers,
       active_stores: activeStores,
       total_products: totalProducts,
+      active_vouchers: activeVouchers,
+      total_reviews: totalReviews,
+      total_conversations: totalConversations,
       recent_orders: recentOrders.map((o) => ({
         id: o.id,
         store_name: o.store.name,
@@ -87,6 +93,13 @@ export class AdminService {
         where: { id: targetUserId },
         data: { isActive },
       });
+
+      if (!isActive) {
+        await tx.refreshToken.updateMany({
+          where: { userId: targetUserId, isRevoked: false },
+          data: { isRevoked: true },
+        });
+      }
 
       await tx.adminAuditLog.create({
         data: {

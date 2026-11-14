@@ -28,12 +28,26 @@ export const authContext = new Elysia({ name: 'auth-context' })
       return { user: null as AuthContextUser | null };
     }
 
+    const dbUser = await prisma.user.findUnique({
+      where: { id: payload.sub },
+      select: {
+        id: true,
+        email: true,
+        isActive: true,
+        store: { select: { id: true, status: true } },
+      },
+    });
+
+    if (!dbUser || !dbUser.isActive) {
+      return { user: null as AuthContextUser | null };
+    }
+
     const user: AuthContextUser = {
-      id: payload.sub,
-      email: payload.email,
+      id: dbUser.id,
+      email: dbUser.email,
       roles: payload.roles || [],
-      hasStore: Boolean(payload.has_store),
-      storeId: payload.store_id,
+      hasStore: Boolean(dbUser.store && dbUser.store.status !== 'SUSPENDED'),
+      storeId: dbUser.store?.id,
     };
 
     return { user };

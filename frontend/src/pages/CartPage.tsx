@@ -61,10 +61,11 @@ export function CartPage() {
     return [...m.entries()];
   }, [lines]);
 
-  const total = lines.reduce((s, l) => s + l.line_total, 0);
-  const totalQty = lines.reduce((s, l) => s + l.quantity, 0);
+  const validLines = lines.filter((l) => l.purchasable);
+  const total = validLines.reduce((s, l) => s + l.line_total, 0);
+  const totalQty = validLines.reduce((s, l) => s + l.quantity, 0);
   const blocked = lines.filter((l) => !l.purchasable);
-  const canCheckout = lines.length > 0 && blocked.length === 0;
+  const canCheckout = validLines.length > 0;
 
   if (loading) {
     return (
@@ -324,6 +325,12 @@ export function CartPage() {
                 </span>
               </div>
 
+              {blocked.length > 0 && (
+                <div style={{ fontSize: '12px', color: 'var(--warning-text)', background: 'var(--warning-soft)', padding: '8px 10px', borderRadius: 'var(--radius-sm)', marginTop: 8 }}>
+                  {blocked.length} produk tidak tersedia dilewati saat checkout.
+                </div>
+              )}
+
               <Button
                 variant="primary"
                 size="lg"
@@ -335,9 +342,9 @@ export function CartPage() {
                     nav('/checkout');
                   }
                 }}
-                style={{ width: '100%', marginBottom: 'var(--space-3)' }}
+                style={{ width: '100%', marginTop: 'var(--space-3)', marginBottom: 'var(--space-3)' }}
               >
-                {currentSession() ? 'Lanjut ke Pembayaran' : 'Masuk untuk Checkout COD'}
+                {currentSession() ? 'Lanjut ke Checkout COD' : 'Masuk untuk Checkout COD'}
               </Button>
 
               <Link to="/search" style={{ display: 'block', textAlign: 'center', fontSize: '13px', color: 'var(--unida-blue)' }}>

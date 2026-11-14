@@ -96,14 +96,18 @@ export function ProductDetailPage() {
   const variantHabis = !v || v.stock_quantity === 0;
   const blocked = habis || hidden || storeOff || variantHabis;
 
-  const handleAddToCart = async (goToCart = false) => {
+  const handleAddToCart = async (directCheckout = false) => {
     if (!v) return;
     try {
       setAddingToCart(true);
       await api.addToCart(v.id, quantity);
       toast.success(`${p.name} (${v.label}) berhasil ditambahkan ke keranjang.`);
-      if (goToCart) {
-        nav('/cart');
+      if (directCheckout) {
+        if (!currentSession()) {
+          nav('/login', { state: { from: '/checkout' } });
+        } else {
+          nav('/checkout');
+        }
       }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Gagal menambahkan ke keranjang.');
@@ -300,28 +304,30 @@ export function ProductDetailPage() {
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {p.variants.map((x, i) => {
                 const isSelected = i === sel;
+                const isInactive = x.is_active === false;
                 const isOut = x.stock_quantity === 0;
+                const isDisabled = isInactive || isOut;
                 return (
                   <button
                     key={x.id}
-                    disabled={isOut}
+                    disabled={isDisabled}
                     onClick={() => {
                       setSel(i);
                       setQuantity(1);
                     }}
                     style={{
                       background: isSelected ? 'var(--unida-navy)' : 'var(--surface)',
-                      color: isSelected ? 'var(--surface)' : isOut ? 'var(--muted)' : 'var(--unida-text)',
+                      color: isSelected ? 'var(--surface)' : isDisabled ? 'var(--muted)' : 'var(--unida-text)',
                       border: isSelected
                         ? '2px solid var(--unida-navy)'
-                        : isOut
+                        : isDisabled
                         ? '1px dashed var(--border)'
                         : '1px solid var(--border-strong)',
                       padding: '8px 14px',
                       borderRadius: 'var(--radius-md)',
                       fontSize: '13px',
                       fontWeight: isSelected ? 700 : 500,
-                      cursor: isOut ? 'not-allowed' : 'pointer',
+                      cursor: isDisabled ? 'not-allowed' : 'pointer',
                       transition: 'all var(--transition-fast)',
                       display: 'flex',
                       flexDirection: 'column',
@@ -331,7 +337,7 @@ export function ProductDetailPage() {
                   >
                     <span>{x.label}</span>
                     <span style={{ fontSize: '11px', opacity: isSelected ? 0.85 : 0.65 }}>
-                      {isOut ? 'Habis' : `Stok: ${x.stock_quantity}`}
+                      {isInactive ? 'Nonaktif' : isOut ? 'Habis' : `Stok: ${x.stock_quantity}`}
                     </span>
                   </button>
                 );

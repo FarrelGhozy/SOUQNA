@@ -136,16 +136,12 @@ export class ExtraService {
       throw new AppError(400, 'BAD_REQUEST', 'Item pesanan ini sudah pernah diulas sebelumnya.');
     }
 
-    if (!orderItem.productId) {
-      throw new AppError(400, 'BAD_REQUEST', 'Produk asli dari item ini sudah tidak tersedia.');
-    }
-
     const displayName = orderItem.order.buyer?.profile?.fullName || 'Civitas UNIDA';
 
     const review = await prisma.review.create({
       data: {
         orderItemId,
-        productId: orderItem.productId,
+        productId: orderItem.productId || null,
         buyerId: userId,
         rating,
         reviewText: reviewText?.trim() || null,
@@ -178,6 +174,8 @@ export class ExtraService {
       conditions.push({ storeId });
     }
 
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+
     const conversations = await prisma.conversation.findMany({
       where: { OR: conditions },
       include: {
@@ -197,6 +195,7 @@ export class ExtraService {
           },
         },
         messages: {
+          where: { createdAt: { gte: sevenDaysAgo } },
           orderBy: { createdAt: 'desc' },
           take: 1,
         },
@@ -204,37 +203,54 @@ export class ExtraService {
       orderBy: { updatedAt: 'desc' },
     });
 
-    return conversations.map((c) => {
-      const isUserBuyer = c.buyerId === userId;
-      const latestMsg = c.messages[0];
+    return Promise.all(
+      conversations.map(async (c) => {
+        const isUserBuyer = c.buyerId === userId;
+        const latestMsg = c.messages[0];
+        const unreadCount = await prisma.message.count({
+          where: {
+            conversationId: c.id,
+            senderId: { not: userId },
+            isRead: false,
+            createdAt: { gte: sevenDaysAgo },
+          },
+        });
 
-      return {
-        id: c.id,
-        is_buyer_view: isUserBuyer,
-        store: {
-          id: c.store.id,
-          name: c.store.name,
-          slug: c.store.slug,
-          logo_url: c.store.logoUrl,
-        },
-        buyer: {
-          id: c.buyer.id,
-          full_name: c.buyer.profile?.fullName || 'Civitas UNIDA',
-          avatar_url: c.buyer.profile?.avatarUrl || null,
-        },
-        latest_message: latestMsg
-          ? {
-              body: latestMsg.body,
-              sender_id: latestMsg.senderId,
-              created_at: latestMsg.createdAt.toISOString(),
-            }
-          : null,
-        updated_at: c.updatedAt.toISOString(),
-      };
-    });
+        return {
+          id: c.id,
+          is_buyer_view: isUserBuyer,
+          unread_count: unreadCount,
+          store: {
+            id: c.store.id,
+            name: c.store.name,
+            slug: c.store.slug,
+            logo_url: c.store.logoUrl,
+          },
+          buyer: {
+            id: c.buyer.id,
+            full_name: c.buyer.profile?.fullName || 'Civitas UNIDA',
+            avatar_url: c.buyer.profile?.avatarUrl || null,
+          },
+          latest_message: latestMsg
+            ? {
+                body: latestMsg.body,
+                sender_id: latestMsg.senderId,
+                is_read: latestMsg.isRead,
+                created_at: latestMsg.createdAt.toISOString(),
+              }
+            : {
+                body: '(Pesan lampau > 7 hari telah dibersihkan)',
+                sender_id: '',
+                is_read: true,
+                created_at: c.updatedAt.toISOString(),
+              },
+          updated_at: c.updatedAt.toISOString(),
+        };
+      })
+    );
   }
 
-  async startConversation(buyerId: string, storeId: string) {
+  async startConversation(initiatorId: string, storeId: string, buyerIdParam?: string) {
     const store = await prisma.store.findUnique({
       where: { id: storeId },
     });
@@ -243,8 +259,19 @@ export class ExtraService {
       throw new AppError(404, 'NOT_FOUND', 'Gerai toko tidak ditemukan.');
     }
 
-    if (store.ownerId === buyerId) {
-      throw new AppError(400, 'BAD_REQUEST', 'Anda tidak dapat memulai obrolan dengan toko milik sendiri.');
+    let buyerId: string;
+    if (store.ownerId === initiatorId) {
+      // Merchant-initiated conversation
+      if (!buyerIdParam) {
+        throw new AppError(400, 'BAD_REQUEST', 'ID pembeli wajib disertakan saat merchant memulai obrolan.');
+      }
+      if (buyerIdParam === initiatorId) {
+        throw new AppError(400, 'BAD_REQUEST', 'Anda tidak dapat memulai obrolan dengan akun sendiri.');
+      }
+      buyerId = buyerIdParam;
+    } else {
+      // Buyer-initiated conversation
+      buyerId = initiatorId;
     }
 
     const conversation = await prisma.conversation.upsert({
@@ -352,6 +379,33 @@ export class ExtraService {
       sender_id: message.senderId,
       created_at: message.createdAt.toISOString(),
     };
+  }
+
+  async markAsRead(conversationId: string, userId: string) {
+    const conv = await prisma.conversation.findUnique({
+      where: { id: conversationId },
+      include: { store: true },
+    });
+
+    if (!conv) {
+      throw new AppError(404, 'NOT_FOUND', 'Obrolan tidak ditemukan.');
+    }
+
+    const isParticipant = conv.buyerId === userId || conv.store.ownerId === userId;
+    if (!isParticipant) {
+      throw new AppError(403, 'FORBIDDEN', 'Akses ditolak: Anda bukan peserta obrolan ini.');
+    }
+
+    await prisma.message.updateMany({
+      where: {
+        conversationId,
+        senderId: { not: userId },
+        isRead: false,
+      },
+      data: { isRead: true },
+    });
+
+    return { success: true };
   }
 
   /**

@@ -73,6 +73,14 @@ export function BecomeMerchantPage() {
       return;
     }
 
+    if (deliv) {
+      const trimmedFee = fee.trim();
+      if (!trimmedFee || isNaN(Number(trimmedFee)) || Number(trimmedFee) < 0) {
+        setErr('Biaya pengantaran harus berupa angka valid (>= 0).');
+        return;
+      }
+    }
+
     setBusy(true);
     setErr(null);
     try {
@@ -82,7 +90,7 @@ export function BecomeMerchantPage() {
         logo_url: logo.trim() || undefined,
         pickup_location: pickup.trim(),
         delivery_available: deliv,
-        delivery_fee: Number(fee) || 0,
+        delivery_fee: deliv ? Math.floor(Number(fee.trim())) : 0,
       });
       setSellerMode(true);
       toast.success('Selamat! Toko merchant Anda berhasil didaftarkan.');

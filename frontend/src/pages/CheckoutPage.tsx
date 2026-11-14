@@ -26,6 +26,10 @@ export function CheckoutPage() {
   const [calculating, setCalculating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  const validLines = lines.filter((l) => l.purchasable);
+  const blockedItems = lines.filter((l) => !l.purchasable);
+  const storeIds = Object.keys(fulfill);
+
   useEffect(() => {
     (async () => {
       try {
@@ -34,10 +38,11 @@ export function CheckoutPage() {
           api.getMe().catch(() => null),
         ]);
         setLines(ls);
+        const valid = ls.filter((l) => l.purchasable);
         const userLoc = me?.default_location || '';
         const f: typeof fulfill = {};
         const seen = new Set<string>();
-        for (const l of ls) {
+        for (const l of valid) {
           if (l.store_id && !seen.has(l.store_id)) {
             seen.add(l.store_id);
             f[l.store_id] = { method: 'pickup', location: userLoc };
@@ -46,10 +51,10 @@ export function CheckoutPage() {
         setFulfill(f);
 
         // Auto preview awal
-        if (ls.length > 0) {
+        if (valid.length > 0) {
           try {
             const initPrev = await api.validateCheckout({
-              items: ls.map((l) => ({ variant_id: l.variant_id, quantity: l.quantity })),
+              items: valid.map((l) => ({ variant_id: l.variant_id, quantity: l.quantity })),
               fulfillment: f,
             });
             setPreview(initPrev);
@@ -65,14 +70,38 @@ export function CheckoutPage() {
     })();
   }, []);
 
-  const buildInput = () => ({
-    items: lines.map((l) => ({ variant_id: l.variant_id, quantity: l.quantity })),
-    fulfillment: Object.fromEntries(
-      Object.entries(fulfill).map(([sid, f]) => [sid, { method: f.method, location: f.location }]),
-    ),
-    voucher_code: code.trim() || undefined,
-    buyer_note: note.trim() || undefined,
-  });
+  const buildInput = () => {
+    const valid = lines.filter((l) => l.purchasable);
+    return {
+      items: valid.map((l) => ({ variant_id: l.variant_id, quantity: l.quantity })),
+      fulfillment: Object.fromEntries(
+        Object.entries(fulfill).map(([sid, f]) => [sid, { method: f.method, location: f.location }]),
+      ),
+      voucher_code: code.trim() || undefined,
+      buyer_note: note.trim() || undefined,
+    };
+  };
+
+  // Auto-recalculate preview saat fulfill atau kode voucher berubah
+  useEffect(() => {
+    const valid = lines.filter((l) => l.purchasable);
+    if (loading || valid.length === 0) return;
+    const timer = setTimeout(() => {
+      setCalculating(true);
+      api.validateCheckout(buildInput())
+        .then((prev) => {
+          setPreview(prev);
+          setErr(null);
+        })
+        .catch(() => {
+          setPreview(null);
+        })
+        .finally(() => {
+          setCalculating(false);
+        });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [fulfill, code, lines, loading]);
 
   const recheck = async () => {
     setErr(null);
@@ -92,6 +121,12 @@ export function CheckoutPage() {
   };
 
   const handleCreateOrder = async () => {
+    const valid = lines.filter((l) => l.purchasable);
+    if (valid.length === 0) {
+      toast.warning('Tidak ada produk yang dapat diproses.');
+      return;
+    }
+
     // Validasi lokasi bila memilih merchant delivery
     for (const [sid, f] of Object.entries(fulfill)) {
       if (f.method === 'merchant_delivery' && !f.location.trim()) {
@@ -127,9 +162,6 @@ export function CheckoutPage() {
     );
   }
 
-  const blockedItems = lines.filter((l) => !l.purchasable);
-  const storeIds = Object.keys(fulfill);
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
       {/* Breadcrumb */}
@@ -149,114 +181,129 @@ export function CheckoutPage() {
 
       {err && <Alert variant="danger">{err}</Alert>}
 
-      {lines.length === 0 ? (
+      {validLines.length === 0 ? (
         <div className="card" style={{ padding: 'var(--space-8)', textAlign: 'center' }}>
           <p style={{ color: 'var(--muted)', margin: 0 }}>
             Tidak ada item di keranjang yang siap dicheckout.{' '}
             <Link to="/search">Mulai belanja</Link>
           </p>
         </div>
-      ) : blockedItems.length > 0 ? (
-        <Alert variant="warning">
-          Terdapat produk di keranjang yang tidak dapat diproses. Silakan{' '}
-          <Link to="/cart" style={{ fontWeight: 700 }}>
-            periksa keranjang Anda
-          </Link>{' '}
-          terlebih dahulu.
-        </Alert>
       ) : (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr',
-            gap: 'var(--space-6)',
-            alignItems: 'start',
-          }}
-          className="checkout-grid"
-        >
-          <style>{`
-            @media (min-width: 900px) {
-              .checkout-grid {
-                grid-template-columns: 2fr 1.2fr !important;
+        <>
+          {blockedItems.length > 0 && (
+            <Alert variant="warning">
+              Perhatian: Terdapat {blockedItems.length} produk tidak tersedia di keranjang Anda yang dilewati dan tidak diikutsertakan dalam checkout ini.
+            </Alert>
+          )}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr',
+              gap: 'var(--space-6)',
+              alignItems: 'start',
+            }}
+            className="checkout-grid"
+          >
+            <style>{`
+              @media (min-width: 900px) {
+                .checkout-grid {
+                  grid-template-columns: 2fr 1.2fr !important;
+                }
               }
-            }
-          `}</style>
+            `}</style>
 
-          {/* Left Column: Fulfillment & Notes */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-            {/* Fulfillment per Store */}
-            {storeIds.map((sid) => {
-              const f = fulfill[sid];
-              const sLines = lines.filter((l) => l.store_id === sid);
-              const storeName = sLines[0]?.store_name || 'Toko Merchant';
+            {/* Left Column: Fulfillment & Notes */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+              {/* Fulfillment per Store */}
+              {storeIds.map((sid) => {
+                const f = fulfill[sid];
+                const sLines = validLines.filter((l) => l.store_id === sid);
+                if (sLines.length === 0) return null;
+                const storeName = sLines[0]?.store_name || 'Toko Merchant';
+                const sDeliveryAvailable = sLines.some((l) => l.delivery_available !== false);
 
-              return (
-                <div key={sid} className="card">
-                  <div className="card-header" style={{ background: 'var(--surface-muted)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ color: 'var(--unida-blue)', display: 'inline-flex' }}>
-                        <StoreIcon size={16} />
-                      </span>
-                      <strong style={{ color: 'var(--unida-navy)' }}>{storeName}</strong>
-                    </div>
-                    <Badge variant="muted">{sLines.length} produk</Badge>
-                  </div>
-
-                  <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-                    <div>
-                      <label className="form-label" style={{ display: 'block', marginBottom: 8 }}>
-                        Metode Penyerahan Pesanan:
-                      </label>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8 }}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setFulfill({ ...fulfill, [sid]: { ...f, method: 'pickup' } });
-                            setPreview(null);
-                          }}
-                          style={{
-                            padding: '10px 14px',
-                            borderRadius: 'var(--radius-md)',
-                            border: f.method === 'pickup' ? '2px solid var(--unida-blue)' : '1px solid var(--border)',
-                            background: f.method === 'pickup' ? 'var(--info-soft)' : 'var(--surface)',
-                            color: f.method === 'pickup' ? 'var(--unida-blue)' : 'var(--unida-text)',
-                            fontWeight: f.method === 'pickup' ? 700 : 500,
-                            textAlign: 'left',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <StoreIcon size={16} />
-                            <span>Ambil Sendiri</span>
-                          </div>
-                          <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: 2 }}>Gratis di gerai merchant</div>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setFulfill({ ...fulfill, [sid]: { ...f, method: 'merchant_delivery' } });
-                            setPreview(null);
-                          }}
-                          style={{
-                            padding: '10px 14px',
-                            borderRadius: 'var(--radius-md)',
-                            border: f.method === 'merchant_delivery' ? '2px solid var(--unida-blue)' : '1px solid var(--border)',
-                            background: f.method === 'merchant_delivery' ? 'var(--info-soft)' : 'var(--surface)',
-                            color: f.method === 'merchant_delivery' ? 'var(--unida-blue)' : 'var(--unida-text)',
-                            fontWeight: f.method === 'merchant_delivery' ? 700 : 500,
-                            textAlign: 'left',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <TruckIcon size={16} />
-                            <span>Diantar Merchant</span>
-                          </div>
-                          <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: 2 }}>Antar ke lokasi kampus</div>
-                        </button>
+                return (
+                  <div key={sid} className="card">
+                    <div className="card-header" style={{ background: 'var(--surface-muted)' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span style={{ color: 'var(--unida-blue)', display: 'inline-flex' }}>
+                          <StoreIcon size={16} />
+                        </span>
+                        <strong style={{ color: 'var(--unida-navy)' }}>{storeName}</strong>
                       </div>
+                      <Badge variant="muted">{sLines.length} produk</Badge>
                     </div>
+
+                    <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+                      <div>
+                        <label className="form-label" style={{ display: 'block', marginBottom: 8 }}>
+                          Metode Penyerahan Pesanan:
+                        </label>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8 }}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setFulfill({ ...fulfill, [sid]: { ...f, method: 'pickup' } });
+                            }}
+                            style={{
+                              padding: '10px 14px',
+                              borderRadius: 'var(--radius-md)',
+                              border: f.method === 'pickup' ? '2px solid var(--unida-blue)' : '1px solid var(--border)',
+                              background: f.method === 'pickup' ? 'var(--info-soft)' : 'var(--surface)',
+                              color: f.method === 'pickup' ? 'var(--unida-blue)' : 'var(--unida-text)',
+                              fontWeight: f.method === 'pickup' ? 700 : 500,
+                              textAlign: 'left',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                              <StoreIcon size={16} />
+                              <span>Ambil Sendiri</span>
+                            </div>
+                            <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: 2 }}>Gratis di gerai merchant</div>
+                          </button>
+
+                          {sDeliveryAvailable ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setFulfill({ ...fulfill, [sid]: { ...f, method: 'merchant_delivery' } });
+                              }}
+                              style={{
+                                padding: '10px 14px',
+                                borderRadius: 'var(--radius-md)',
+                                border: f.method === 'merchant_delivery' ? '2px solid var(--unida-blue)' : '1px solid var(--border)',
+                                background: f.method === 'merchant_delivery' ? 'var(--info-soft)' : 'var(--surface)',
+                                color: f.method === 'merchant_delivery' ? 'var(--unida-blue)' : 'var(--unida-text)',
+                                fontWeight: f.method === 'merchant_delivery' ? 700 : 500,
+                                textAlign: 'left',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                <TruckIcon size={16} />
+                                <span>Diantar Merchant</span>
+                              </div>
+                              <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: 2 }}>Antar ke lokasi kampus</div>
+                            </button>
+                          ) : (
+                            <div
+                              style={{
+                                padding: '10px 14px',
+                                borderRadius: 'var(--radius-md)',
+                                border: '1px dashed var(--border)',
+                                background: 'var(--surface-muted)',
+                                color: 'var(--muted)',
+                                fontSize: '12px',
+                                display: 'flex',
+                                alignItems: 'center',
+                              }}
+                            >
+                              Gerai ini hanya melayani ambil sendiri
+                            </div>
+                          )}
+                        </div>
+                      </div>
 
                     {f.method === 'merchant_delivery' && (
                       <div style={{ marginTop: 4 }}>
@@ -338,7 +385,7 @@ export function CheckoutPage() {
 
               {/* Items List Snapshot */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 180, overflowY: 'auto', marginBottom: 'var(--space-3)' }}>
-                {lines.map((l) => (
+                {validLines.map((l) => (
                   <div key={l.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
                     <span style={{ color: 'var(--unida-text)' }}>
                       {l.product_name} <small style={{ color: 'var(--muted)' }}>({l.quantity}x)</small>
@@ -379,18 +426,19 @@ export function CheckoutPage() {
                 </div>
               ) : (
                 <div style={{ textAlign: 'center', padding: 'var(--space-3) 0', color: 'var(--muted)', fontSize: '13px' }}>
-                  Tekan "Hitung Ulang Total" atau langsung klik tombol di bawah untuk menyelesaikan pesanan.
+                  {calculating ? 'Sedang menghitung rincian tagihan...' : 'Lengkapi informasi pengantaran untuk melihat total tagihan.'}
                 </div>
               )}
 
               <Button
                 variant="primary"
                 size="lg"
-                loading={submitting}
+                disabled={calculating || !preview || submitting}
+                loading={submitting || calculating}
                 onClick={handleCreateOrder}
                 style={{ width: '100%', marginTop: 'var(--space-4)', marginBottom: 'var(--space-2)' }}
               >
-                Konfirmasi Pesanan COD
+                {calculating ? 'Menghitung Total...' : 'Konfirmasi Pesanan COD'}
               </Button>
 
               <div style={{ textAlign: 'center', fontSize: '12px', color: 'var(--muted)' }}>
@@ -399,6 +447,7 @@ export function CheckoutPage() {
             </div>
           </div>
         </div>
+        </>
       )}
     </div>
   );

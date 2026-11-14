@@ -24,8 +24,12 @@ export function WishlistPage() {
       setStoreMap(Object.fromEntries(stores.map((s) => [s.id, s.name])));
       const pList: Product[] = [];
       for (const it of w) {
-        const p = await api.getProduct(it.product_id);
-        if (p) pList.push(p);
+        if (it.product) {
+          pList.push(it.product);
+        } else {
+          const p = await api.getProduct(it.product_id);
+          if (p) pList.push(p);
+        }
       }
       setProds(pList);
     } catch (e) {

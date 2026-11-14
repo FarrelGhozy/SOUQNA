@@ -588,6 +588,7 @@ export interface CartDetailed extends CartLine {
   variant_label: string; unit_price: number; line_total: number;
   stock_quantity: number; purchasable: boolean; block_reason?: string;
   image_url?: string;
+  delivery_available?: boolean;
 }
 function detailLine(c: CartLine): CartDetailed {
   const r = resolveVariant(c.variant_id);
@@ -599,6 +600,7 @@ function detailLine(c: CartLine): CartDetailed {
     };
   }
   const blocked =
+    !r.variant.is_active ? 'Varian nonaktif.' :
     r.product.status !== 'published' ? 'Produk disembunyikan.' :
     !r.store || r.store.status !== 'active' ? 'Toko nonaktif.' :
     r.variant.stock_quantity <= 0 ? 'Stok habis.' : undefined;
@@ -610,6 +612,7 @@ function detailLine(c: CartLine): CartDetailed {
     stock_quantity: r.variant.stock_quantity,
     purchasable: !blocked, block_reason: blocked,
     image_url: r.product.image_url || undefined,
+    delivery_available: r.store?.delivery_available ?? true,
   };
 }
 
@@ -633,17 +636,21 @@ export interface CheckoutPreview {
 }
 export interface CheckoutResult { checkout: Checkout; orders: Order[]; items: OrderItem[] }
 
+const round100 = (val: number) => Math.round(val / 100) * 100;
+
 function voucherAmount(code: string, subtotal: number): { ok: true; amount: number } | { ok: false; reason: string } {
   const v = allVouchers().find((x) => x.code === code.toUpperCase() && x.is_active);
   if (!v) return { ok: false, reason: 'Voucher tidak ditemukan / nonaktif' };
   const t = Date.now();
   if (new Date(v.starts_at).getTime() > t || new Date(v.ends_at).getTime() < t)
     return { ok: false, reason: 'Voucher kedaluwarsa' };
+  if (v.usage_limit != null && (v.used_count ?? 0) >= v.usage_limit)
+    return { ok: false, reason: 'Kuota penggunaan voucher telah habis' };
   if (subtotal < v.minimum_subtotal) return { ok: false, reason: `Min. belanja ${v.minimum_subtotal}` };
-  const amount = v.discount_type === 'fixed_amount'
+  const raw = v.discount_type === 'fixed_amount'
     ? v.discount_value
     : Math.min((subtotal * v.discount_value) / 100, v.maximum_discount ?? Infinity);
-  return { ok: true, amount };
+  return { ok: true, amount: Math.min(subtotal, round100(raw)) };
 }
 
 /** Validasi + hitung preview. Murni (tanpa mutasi) — dipakai UI sebelum submit. */
@@ -1140,6 +1147,7 @@ export const api = {
       for (const s of data.data?.stores || []) {
         const storeId = s.store?.id || s.store_id || '';
         const storeName = s.store?.name || s.store_name || '';
+        const deliveryAvailable = s.store?.delivery_available ?? true;
         for (const it of s.items || []) {
           const unitPrice = Number(it.price ?? it.unit_price ?? 0);
           const quantity = Number(it.quantity);
@@ -1159,6 +1167,7 @@ export const api = {
             stock_quantity: stock,
             purchasable,
             block_reason: purchasable ? undefined : (stock <= 0 ? 'Stok habis' : `Sisa stok ${stock}`),
+            delivery_available: deliveryAvailable,
           });
         }
       }
@@ -1180,6 +1189,7 @@ export const api = {
     await delay(30);
     const r = resolveVariant(variantId);
     if (!r) throw new Error('Varian tidak ditemukan.');
+    if (!r.variant.is_active) throw new Error('Varian produk ini sedang dinonaktifkan.');
     if (r.product.status !== 'published') throw new Error('Produk disembunyikan.');
     if (!r.store || r.store.status !== 'active') throw new Error('Toko nonaktif — tidak bisa checkout.');
     if (r.variant.stock_quantity <= 0) throw new Error('Stok habis.');
@@ -1364,10 +1374,30 @@ export const api = {
     persistStock();
     saveExtraProducts();
 
-    const seq = extraCheckouts().length + seedCheckouts.length + 1;
+    if (input.voucher_code) {
+      const v = allVouchers().find((x) => x.code === input.voucher_code!.toUpperCase());
+      if (v) {
+        v.used_count = (v.used_count ?? 0) + 1;
+        saveVouchers();
+      }
+    }
+
+    const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    let checkoutCode = '';
+    const allCo = [...extraCheckouts(), ...seedCheckouts];
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+      const cand = `SQN-${dateStr}-${rand}`;
+      if (!allCo.some((c) => c.checkout_code === cand)) {
+        checkoutCode = cand;
+        break;
+      }
+    }
+    if (!checkoutCode) checkoutCode = `SQN-${dateStr}-${Date.now().toString(36).toUpperCase()}`;
+
     const checkout: Checkout = {
       id: `co-${Date.now()}`, buyer_id: me.id,
-      checkout_code: `SQN-2026-${String(seq).padStart(4, '0')}`,
+      checkout_code: checkoutCode,
       subtotal: prev.subtotal, discount_total: prev.discount_total,
       grand_total: prev.grand_total, created_at: new Date().toISOString(),
     };
@@ -1563,6 +1593,7 @@ export const api = {
       });
       const s = mapStoreFromBackend(data.data);
       attachStore(s.id);
+      await this.getMe().catch(() => null);
       return s;
     }
     await delay(60);
@@ -1839,15 +1870,21 @@ export const api = {
       const { data } = await http.get('/wishlist');
       return (data.data || []).map((w: any) => ({
         id: w.id,
-        user_id: w.userId,
-        product_id: w.productId,
-        created_at: w.createdAt,
+        user_id: w.user_id || w.userId,
+        product_id: w.product_id || w.productId,
+        created_at: w.created_at || w.createdAt,
+        product: w.product ? mapProductFromBackend(w.product) : undefined,
       }));
     }
     await delay(30);
     const me = currentSession();
     if (!me) throw new Error('Wajib login untuk membuka wishlist.');
-    return allWishlist().filter((w) => w.user_id === me.id)
+    return allWishlist()
+      .filter((w) => w.user_id === me.id)
+      .map((w) => ({
+        ...w,
+        product: allProducts().find((p) => p.id === w.product_id),
+      }))
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
   },
   async isWishlisted(productId: string): Promise<boolean> {
@@ -2044,6 +2081,9 @@ export const api = {
   markConversationAsRead(convId: string): void {
     const me = currentSession();
     if (!me) return;
+    if (!isMockActive()) {
+      http.post(`/conversations/${convId}/read`).catch(() => {});
+    }
     try {
       localStorage.setItem(`souqna:chat_read:${convId}:${me.id}`, new Date().toISOString());
     } catch {}
@@ -2238,9 +2278,9 @@ export const api = {
         orders: Number(d.total_orders ?? ordersList.length),
         ordersByStatus: byStatus,
         revenue: Number(d.total_revenue_cod ?? 0),
-        activeVouchers: 2,
-        reviews: 0,
-        conversations: 0,
+        activeVouchers: Number(d.active_vouchers ?? 0),
+        reviews: Number(d.total_reviews ?? 0),
+        conversations: Number(d.total_conversations ?? 0),
       };
     }
     requireAdmin();
@@ -2257,7 +2297,8 @@ export const api = {
       publishedProducts: prods.filter((p) => p.status === 'published').length,
       orders: orders.length,
       ordersByStatus: byStatus,
-      revenue: orders.filter((o) => o.status === 'completed')
+      revenue: orders
+        .filter((o) => o.status === 'completed' && o.payment_status === 'paid')
         .reduce((s, o) => s + o.grand_total, 0),
       activeVouchers: allVouchers().filter((v) => v.is_active).length,
       reviews: allReviews().length,
@@ -2311,6 +2352,15 @@ export const api = {
       default_location: undefined,
     };
     writeJSON('souqna:profile-overrides', ov);
+
+    if (u.store_id) {
+      const st = allStores().find((s) => s.id === u.store_id);
+      if (st) st.status = 'suspended';
+    }
+    storage.removeItem(`souqna:cart:${userId}`);
+    if (currentSession()?.id === userId) {
+      storage.removeItem('souqna:session');
+    }
 
     logAdmin('delete_user', 'user', userId, { anonymized: true, previous_email: u.email });
     return { ok: true as const, message: `Akun ${u.email} berhasil dinonaktifkan dan dianonimisasi.` };
