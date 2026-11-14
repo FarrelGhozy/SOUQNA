@@ -21,8 +21,8 @@ export function OrderTrackingStepper({ status, deliveryMethod = 'pickup' }: Orde
         return 1;
       case 'ready_for_pickup':
       case 'out_for_delivery':
-      case 'received_by_buyer':
         return 2;
+      case 'received_by_buyer':
       case 'completed':
         return 3;
       default:
@@ -50,7 +50,7 @@ export function OrderTrackingStepper({ status, deliveryMethod = 'pickup' }: Orde
     },
     {
       title: 'Selesai & Lunas',
-      desc: 'Barang diterima & tunai dibayar',
+      desc: status === 'received_by_buyer' ? 'Barang diterima, menunggu tunai lunas' : 'Barang diterima & tunai dibayar',
       icon: CheckIcon,
     },
   ];

@@ -29,10 +29,12 @@ enum ProductStatus {
 }
 
 enum OrderStatus {
+  CREATED
   PENDING_MERCHANT_CONFIRMATION
   ACCEPTED
   READY_FOR_PICKUP
   OUT_FOR_DELIVERY
+  RECEIVED_BY_BUYER
   COMPLETED
   CANCELLED
   REJECTED
@@ -190,7 +192,7 @@ model Product {
   name        String        @db.VarChar(200)
   slug        String        @unique @db.VarChar(250)
   description String        @db.Text
-  status      ProductStatus @default(PUBLISHED)
+  status      ProductStatus @default(DRAFT)
   createdAt   DateTime      @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt   DateTime      @updatedAt @map("updated_at") @db.DateTime(3)
 
@@ -254,7 +256,7 @@ model CartItem {
   updatedAt        DateTime @updatedAt @map("updated_at") @db.DateTime(3)
 
   user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  variant ProductVariant @relation(fields: [productVariantId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [productVariantId], references: [id], onDelete: Restrict)
 
   @@unique([userId, productVariantId])
   @@index([userId])
@@ -416,7 +418,7 @@ model WishlistItem {
 model Review {
   id                  String   @id @default(uuid()) @db.VarChar(36)
   orderItemId         String   @unique @map("order_item_id") @db.VarChar(36)
-  productId           String   @map("product_id") @db.VarChar(36)
+  productId           String?  @map("product_id") @db.VarChar(36)
   buyerId             String   @map("buyer_id") @db.VarChar(36)
   rating              Int      @db.TinyInt
   reviewText          String?  @map("review_text") @db.Text
@@ -425,7 +427,7 @@ model Review {
   updatedAt           DateTime @updatedAt @map("updated_at") @db.DateTime(3)
 
   orderItem OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
-  product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  product   Product?  @relation(fields: [productId], references: [id], onDelete: SetNull)
   buyer     User      @relation(fields: [buyerId], references: [id], onDelete: Restrict)
 
   @@index([productId])

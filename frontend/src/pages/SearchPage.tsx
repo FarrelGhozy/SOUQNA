@@ -14,7 +14,7 @@ const LIMIT = 12;
 function num(v: string | null): number | undefined {
   if (v == null || v === '') return undefined;
   const n = Number(v);
-  return Number.isFinite(n) ? n : undefined;
+  return Number.isFinite(n) ? Math.max(0, n) : undefined;
 }
 
 export function SearchPage() {
@@ -374,7 +374,14 @@ export function SearchPage() {
                   placeholder="Min"
                   value={sp.get('minPrice') ?? ''}
                   min={0}
-                  onChange={(e) => set({ minPrice: e.target.value })}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    if (raw === '') set({ minPrice: '' });
+                    else {
+                      const val = Math.max(0, Number(raw));
+                      set({ minPrice: Number.isFinite(val) ? String(val) : '' });
+                    }
+                  }}
                   className="form-input"
                   style={{ width: '50%', background: 'var(--surface)' }}
                 />
@@ -384,7 +391,14 @@ export function SearchPage() {
                   placeholder="Max"
                   value={sp.get('maxPrice') ?? ''}
                   min={0}
-                  onChange={(e) => set({ maxPrice: e.target.value })}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    if (raw === '') set({ maxPrice: '' });
+                    else {
+                      const val = Math.max(0, Number(raw));
+                      set({ maxPrice: Number.isFinite(val) ? String(val) : '' });
+                    }
+                  }}
                   className="form-input"
                   style={{ width: '50%', background: 'var(--surface)' }}
                 />

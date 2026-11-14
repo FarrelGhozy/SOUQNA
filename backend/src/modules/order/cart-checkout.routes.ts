@@ -126,6 +126,7 @@ export const cartCheckoutRoutes = new Elysia()
         items: body.items,
         fulfillmentOptions: body.fulfillment_options as any,
         handoverLocation: body.handover_location,
+        handoverLocations: body.handover_locations,
         buyerNote: body.buyer_note,
         voucherCode: body.voucher_code,
       });
@@ -143,6 +144,7 @@ export const cartCheckoutRoutes = new Elysia()
         ),
         fulfillment_options: t.Record(t.String(), t.Union([t.Literal('PICKUP'), t.Literal('MERCHANT_DELIVERY')])),
         handover_location: t.String({ minLength: 1 }),
+        handover_locations: t.Optional(t.Record(t.String(), t.String())),
         buyer_note: t.Optional(t.String()),
         voucher_code: t.Optional(t.String()),
       }),

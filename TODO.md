@@ -181,15 +181,15 @@ Lihat `docs/implementation-audit.md` untuk gap yang masih ada.
 
 ### P0 — Transaksi/keamanan/data (kerjakan dulu)
 
-- [ ] P0-1 COD lunas: tambah `POST /merchant/orders/:id/mark-paid`, pisah dari `POST /orders/:id/confirm-received`; perbaiki `transitionOrder` real (`frontend/src/lib/api-client.ts:1481-1500`).
-- [ ] P0-2 Status order: migrasi Prisma tambah `RECEIVED_BY_BUYER`; pecah `confirmReceived` vs `markPaid`; perbaiki `mapOrderFromBackend` + stepper (`api-client.ts:216-247`, `order.service.ts:234-288`, `schema.prisma:31-39`).
-- [ ] P0-3 Guard merchant: `readyForPickup`/`outForDelivery` wajib cek `from==ACCEPTED` + `delivery_method` cocok (`merchant.service.ts:616-684`).
-- [ ] P0-4 Validasi checkout: tolak produk hidden/suspend + toko inactive/suspend di preview + transaksi (`cart-checkout.service.ts:240-287`).
-- [ ] P0-5 Sortir harga: perbaiki sortir global sebelum paginasi (`catalog.service.ts:74-79,166-172`); tambah test sortir.
-- [ ] P0-6 Filter harga: samakan web ke semantik `variants.some` + clamp min/max `>=0` (`api-client.ts:1005-1007`, `SearchPage.tsx:369-391`).
-- [ ] P0-7 Lokasi per-toko: kirim/simpan `handover_location` per order, bukan gabungan (`api-client.ts:1278-1281`, `cart-checkout.service.ts:495-498`).
-- [ ] P0-8 Race: stok decrement bersyarat + voucher increment atomik + uji konkurensi (`cart-checkout.service.ts:308,405-468`).
-- [ ] P0-9 Gambar real: petakan `images[0]` → `image_url` web + Flutter + fallback `onError` (`catalog.service.ts:88-229`, web `api-client.ts:200-214`, Flutter `api_client.dart:601-619`).
+- [x] P0-1 COD lunas: tambah `POST /merchant/orders/:id/mark-paid`, pisah dari `POST /orders/:id/confirm-received`; perbaiki `transitionOrder` real (`frontend/src/lib/api-client.ts:1481-1500`).
+- [x] P0-2 Status order: migrasi Prisma tambah `RECEIVED_BY_BUYER`; pecah `confirmReceived` vs `markPaid`; perbaiki `mapOrderFromBackend` + stepper (`api-client.ts:216-247`, `order.service.ts:234-288`, `schema.prisma:31-39`).
+- [x] P0-3 Guard merchant: `readyForPickup`/`outForDelivery` wajib cek `from==ACCEPTED` + `delivery_method` cocok (`merchant.service.ts:616-684`).
+- [x] P0-4 Validasi checkout: tolak produk hidden/suspend + toko inactive/suspend di preview + transaksi (`cart-checkout.service.ts:240-287`).
+- [x] P0-5 Sortir harga: perbaiki sortir global sebelum paginasi (`catalog.service.ts:74-79,166-172`); tambah test sortir.
+- [x] P0-6 Filter harga: samakan web ke semantik `variants.some` + clamp min/max `>=0` (`api-client.ts:1005-1007`, `SearchPage.tsx:369-391`).
+- [x] P0-7 Lokasi per-toko: kirim/simpan `handover_location` per order, bukan gabungan (`api-client.ts:1278-1281`, `cart-checkout.service.ts:495-498`).
+- [x] P0-8 Race: stok decrement bersyarat + voucher increment atomik + uji konkurensi (`cart-checkout.service.ts:308,405-468`).
+- [x] P0-9 Gambar real: petakan `images[0]` → `image_url` web + Flutter + fallback `onError` (`catalog.service.ts:88-229`, web `api-client.ts:200-214`, Flutter `api_client.dart:601-619`).
 
 ### P1 — Flow data (setelah P0)
 

@@ -176,4 +176,58 @@ describe('Integration Test: Atomic Checkout COD & Rollback API', () => {
     expect(stockAAfter).toBe(stockABefore);
     expect(stockBAfter).toBe(stockBBefore);
   });
+
+  it('Race Condition & Concurrency: Dua checkout konkuren untuk stok terbatas tidak pernah oversell', async () => {
+    // 1. Buat varian khusus dengan stok tepat 1
+    const product = await prisma.product.findFirst({
+      where: { status: 'PUBLISHED', store: { status: 'ACTIVE' } },
+      include: { store: true },
+    });
+    expect(product).toBeDefined();
+
+    const limitedVariant = await prisma.productVariant.create({
+      data: {
+        productId: product!.id,
+        label: 'Limited Stock 1 Test',
+        price: 15000,
+        stockQuantity: 1,
+        isActive: true,
+      },
+    });
+
+    const fulfillmentOptions = { [product!.storeId]: 'PICKUP' };
+
+    // 2. Tembakkan dua checkout secara konkuren (Promise.all)
+    const runCheckout = () =>
+      app.handle(
+        new Request('http://localhost/api/v1/checkout', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${buyerToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            items: [{ product_variant_id: limitedVariant.id, quantity: 1 }],
+            fulfillment_options: fulfillmentOptions,
+            handover_location: 'Gedung Utama',
+          }),
+        })
+      );
+
+    const [res1, res2] = await Promise.all([runCheckout(), runCheckout()]);
+    const statuses = [res1.status, res2.status].sort();
+
+    // Tepat 1 request berhasil (200) dan 1 request ditolak (400)
+    expect(statuses[0]).toBe(200);
+    expect(statuses[1]).toBe(400);
+
+    // Stok akhir harus tepat 0 (tidak pernah tembus negatif)
+    const finalVariant = await prisma.productVariant.findUnique({
+      where: { id: limitedVariant.id },
+    });
+    expect(finalVariant!.stockQuantity).toBe(0);
+
+    // Bersihkan varian tes
+    await prisma.productVariant.delete({ where: { id: limitedVariant.id } });
+  });
 });

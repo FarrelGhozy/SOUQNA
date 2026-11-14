@@ -340,4 +340,21 @@ export const merchantRoutes = new Elysia({ prefix: '/merchant' })
         summary: 'Menandai barang sedang diantar oleh kurir toko ke lokasi pemesan',
       },
     }
+  )
+  .post(
+    '/orders/:id/mark-paid',
+    async ({ user, params }) => {
+      const authed = requireAuth(user);
+      const result = await merchantService.markPaid(authed.id, params.id);
+      return ok(result, 'Status pesanan diperbarui menjadi lunas.');
+    },
+    {
+      params: t.Object({
+        id: t.String(),
+      }),
+      detail: {
+        tags: ['Merchant Operations'],
+        summary: 'Menandai pelunasan pembayaran tunai COD oleh merchant',
+      },
+    }
   );

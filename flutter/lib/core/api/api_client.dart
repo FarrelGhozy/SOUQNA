@@ -606,6 +606,12 @@ class ApiClient {
           (v['stock_quantity'] ?? v['stockQuantity'] ?? 0) as int,
         )).toList();
 
+        final rawImg = (p['image_url'] ?? p['imageUrl'] ?? '') as String;
+        final firstImg = (p['images'] != null && (p['images'] as List).isNotEmpty)
+            ? ((p['images'][0]['image_url'] ?? p['images'][0]['imageUrl'] ?? '') as String)
+            : '';
+        final imgUrl = rawImg.isNotEmpty ? rawImg : firstImg;
+
         return ProductMock(
           id: p['id'] as String,
           storeId: (p['store_id'] ?? p['storeId'] ?? '') as String,
@@ -613,7 +619,7 @@ class ApiClient {
           name: p['name'] as String,
           description: (p['description'] ?? '') as String,
           status: ((p['status'] ?? 'published') as String).toLowerCase(),
-          imageUrl: (p['image_url'] ?? p['imageUrl'] ?? '') as String,
+          imageUrl: imgUrl,
           createdAt: (p['created_at'] ?? p['createdAt'] ?? DateTime.now().toIso8601String()) as String,
           variants: variants,
         );
@@ -634,8 +640,14 @@ class ApiClient {
         final hay = '${p.name} ${p.description}'.toLowerCase();
         if (!hay.contains(q.toLowerCase())) return false;
       }
-      if (minPrice != null && p.minPrice < minPrice) return false;
-      if (maxPrice != null && p.minPrice > maxPrice) return false;
+      if (minPrice != null || maxPrice != null) {
+        final hasMatch = p.variants.any((v) {
+          if (minPrice != null && v.price < minPrice) return false;
+          if (maxPrice != null && v.price > maxPrice) return false;
+          return true;
+        });
+        if (!hasMatch) return false;
+      }
       return true;
     }).toList();
 
@@ -663,7 +675,14 @@ class ApiClient {
   Future<ProductMock?> getProduct(String id) async {
     await _delay(60);
     try {
-      return _allProducts().firstWhere((p) => p.id == id);
+      final p = _allProducts().firstWhere((prod) => prod.id == id);
+      final s = _allStores().firstWhere((st) => st.id == p.storeId);
+      final me = auth.session.value;
+      final isOwnerOrAdmin = me != null && (me.id == s.ownerId || me.role == 'admin');
+      if (!isOwnerOrAdmin && (p.status != 'published' || s.status != 'active')) {
+        return null;
+      }
+      return p;
     } catch (_) {
       return null;
     }
@@ -672,7 +691,13 @@ class ApiClient {
   Future<StoreMock?> getStore(String id) async {
     await _delay(60);
     try {
-      return _allStores().firstWhere((s) => s.id == id);
+      final s = _allStores().firstWhere((st) => st.id == id);
+      final me = auth.session.value;
+      final isOwnerOrAdmin = me != null && (me.id == s.ownerId || me.role == 'admin');
+      if (!isOwnerOrAdmin && s.status != 'active') {
+        return null;
+      }
+      return s;
     } catch (_) {
       return null;
     }

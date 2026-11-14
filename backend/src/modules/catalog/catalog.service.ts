@@ -71,20 +71,14 @@ export class CatalogService {
       };
     }
 
-    let orderBy: any = { createdAt: 'desc' };
-    if (filters.sort === 'price_asc') {
-      orderBy = { variants: { _count: 'asc' } }; // Prisma variant relation sort fallback
-    } else if (filters.sort === 'latest') {
-      orderBy = { createdAt: 'desc' };
-    }
+    const isCustomSort = filters.sort === 'price_asc' || filters.sort === 'price_desc' || filters.sort === 'rating';
 
-    const [totalItems, products] = await Promise.all([
-      prisma.product.count({ where }),
-      prisma.product.findMany({
+    let totalItems = 0;
+    let products: any[] = [];
+
+    if (isCustomSort) {
+      products = await prisma.product.findMany({
         where,
-        skip,
-        take: limit,
-        orderBy,
         include: {
           store: {
             select: {
@@ -113,15 +107,57 @@ export class CatalogService {
             select: { rating: true },
           },
         },
-      }),
-    ]);
+      });
+      totalItems = products.length;
+    } else {
+      let orderBy: any = { createdAt: 'desc' };
+      const [count, list] = await Promise.all([
+        prisma.product.count({ where }),
+        prisma.product.findMany({
+          where,
+          skip,
+          take: limit,
+          orderBy,
+          include: {
+            store: {
+              select: {
+                id: true,
+                name: true,
+                slug: true,
+                logoUrl: true,
+                pickupLocation: true,
+              },
+            },
+            category: {
+              select: {
+                id: true,
+                name: true,
+                slug: true,
+              },
+            },
+            images: {
+              orderBy: { sortOrder: 'asc' },
+            },
+            variants: {
+              where: { isActive: true },
+              orderBy: { price: 'asc' },
+            },
+            reviews: {
+              select: { rating: true },
+            },
+          },
+        }),
+      ]);
+      totalItems = count;
+      products = list;
+    }
 
     const formatted = products.map((p) => {
-      const ratings = p.reviews.map((r) => r.rating);
-      const avgRating = ratings.length > 0 ? ratings.reduce((a, b) => a + b, 0) / ratings.length : 0;
-      const minPrice = p.variants.length > 0 ? Math.min(...p.variants.map((v) => Number(v.price))) : 0;
-      const maxPrice = p.variants.length > 0 ? Math.max(...p.variants.map((v) => Number(v.price))) : 0;
-      const totalStock = p.variants.reduce((acc, v) => acc + v.stockQuantity, 0);
+      const ratings = p.reviews.map((r: any) => r.rating);
+      const avgRating = ratings.length > 0 ? ratings.reduce((a: number, b: number) => a + b, 0) / ratings.length : 0;
+      const minPrice = p.variants.length > 0 ? Math.min(...p.variants.map((v: any) => Number(v.price))) : 0;
+      const maxPrice = p.variants.length > 0 ? Math.max(...p.variants.map((v: any) => Number(v.price))) : 0;
+      const totalStock = p.variants.reduce((acc: number, v: any) => acc + v.stockQuantity, 0);
 
       return {
         id: p.id,
@@ -134,6 +170,7 @@ export class CatalogService {
         total_stock: totalStock,
         rating: Math.round(avgRating * 10) / 10,
         review_count: ratings.length,
+        image_url: p.images[0]?.imageUrl || '',
         store: {
           id: p.store.id,
           name: p.store.name,
@@ -146,12 +183,12 @@ export class CatalogService {
           name: p.category.name,
           slug: p.category.slug,
         },
-        images: p.images.map((img) => ({
+        images: p.images.map((img: any) => ({
           id: img.id,
           image_url: img.imageUrl,
           sort_order: img.sortOrder,
         })),
-        variants: p.variants.map((v) => ({
+        variants: p.variants.map((v: any) => ({
           id: v.id,
           sku: v.sku,
           label: v.label,
@@ -162,19 +199,22 @@ export class CatalogService {
       };
     });
 
-    // Custom sorting for price or rating if requested
-    if (filters.sort === 'price_asc') {
-      formatted.sort((a, b) => a.min_price - b.min_price);
-    } else if (filters.sort === 'price_desc') {
-      formatted.sort((a, b) => b.min_price - a.min_price);
-    } else if (filters.sort === 'rating') {
-      formatted.sort((a, b) => b.rating - a.rating);
+    let items = formatted;
+    if (isCustomSort) {
+      if (filters.sort === 'price_asc') {
+        items.sort((a, b) => a.min_price - b.min_price);
+      } else if (filters.sort === 'price_desc') {
+        items.sort((a, b) => b.min_price - a.min_price);
+      } else if (filters.sort === 'rating') {
+        items.sort((a, b) => b.rating - a.rating);
+      }
+      items = items.slice(skip, skip + limit);
     }
 
     const totalPages = Math.ceil(totalItems / limit) || 1;
 
     return {
-      items: formatted,
+      items,
       meta: {
         page,
         limit,
@@ -229,8 +269,8 @@ export class CatalogService {
       },
     });
 
-    if (!product) {
-      throw new AppError(404, 'NOT_FOUND', 'Produk tidak ditemukan.');
+    if (!product || product.status !== 'PUBLISHED' || product.store.status !== 'ACTIVE') {
+      throw new AppError(404, 'NOT_FOUND', 'Produk tidak ditemukan atau tidak tersedia.');
     }
 
     const ratings = product.reviews.map((r) => r.rating);
@@ -252,6 +292,7 @@ export class CatalogService {
       total_stock: totalStock,
       rating: Math.round(avgRating * 10) / 10,
       review_count: ratings.length,
+      image_url: product.images[0]?.imageUrl || '',
       store: {
         id: product.store.id,
         name: product.store.name,
@@ -351,8 +392,8 @@ export class CatalogService {
       },
     });
 
-    if (!store) {
-      throw new AppError(404, 'NOT_FOUND', 'Gerai toko tidak ditemukan.');
+    if (!store || store.status !== 'ACTIVE') {
+      throw new AppError(404, 'NOT_FOUND', 'Gerai toko tidak ditemukan atau tidak aktif.');
     }
 
     return {

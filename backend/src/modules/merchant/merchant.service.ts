@@ -1,4 +1,4 @@
-import { OrderStatus, Prisma, ProductStatus } from '@prisma/client';
+import { DeliveryMethod, OrderStatus, PaymentStatus, Prisma, ProductStatus } from '@prisma/client';
 import { prisma } from '../../config/db.js';
 import { AppError } from '../../utils/response.js';
 
@@ -81,7 +81,7 @@ export class MerchantService {
         description: input.description.trim(),
         pickupLocation: input.pickupLocation.trim(),
         deliveryAvailable: input.deliveryAvailable ?? true,
-        deliveryFee: new Prisma.Decimal(input.deliveryFee || 0),
+        deliveryFee: new Prisma.Decimal((input.deliveryAvailable ?? true) ? (input.deliveryFee || 0) : 0),
         logoUrl: input.logoUrl?.trim() || null,
       },
     });
@@ -122,8 +122,16 @@ export class MerchantService {
     if (input.name !== undefined) updateData.name = input.name.trim();
     if (input.description !== undefined) updateData.description = input.description.trim();
     if (input.pickupLocation !== undefined) updateData.pickupLocation = input.pickupLocation.trim();
-    if (input.deliveryAvailable !== undefined) updateData.deliveryAvailable = input.deliveryAvailable;
-    if (input.deliveryFee !== undefined) updateData.deliveryFee = new Prisma.Decimal(input.deliveryFee);
+    if (input.deliveryAvailable !== undefined) {
+      updateData.deliveryAvailable = input.deliveryAvailable;
+      if (!input.deliveryAvailable) {
+        updateData.deliveryFee = new Prisma.Decimal(0);
+      }
+    }
+    if (input.deliveryFee !== undefined) {
+      const isDeliv = input.deliveryAvailable !== undefined ? input.deliveryAvailable : store.deliveryAvailable;
+      updateData.deliveryFee = new Prisma.Decimal(isDeliv ? input.deliveryFee : 0);
+    }
     if (input.logoUrl !== undefined) updateData.logoUrl = input.logoUrl?.trim() || null;
 
     const updated = await prisma.store.update({
@@ -238,7 +246,7 @@ export class MerchantService {
           name: input.name.trim(),
           slug,
           description: input.description.trim(),
-          status: input.status || ProductStatus.PUBLISHED,
+          status: input.status || ProductStatus.DRAFT,
         },
       });
 
@@ -626,6 +634,14 @@ export class MerchantService {
       throw new AppError(404, 'NOT_FOUND', 'Pesanan tidak ditemukan di gerai Anda.');
     }
 
+    if (order.status !== OrderStatus.ACCEPTED) {
+      throw new AppError(400, 'BAD_REQUEST', 'Siap-ambil hanya dari status accepted.');
+    }
+
+    if (order.deliveryMethod !== DeliveryMethod.PICKUP) {
+      throw new AppError(400, 'BAD_REQUEST', 'Pesanan antar pakai out-for-delivery.');
+    }
+
     const updated = await prisma.$transaction(async (tx) => {
       const ord = await tx.order.update({
         where: { id: orderId },
@@ -661,6 +677,14 @@ export class MerchantService {
       throw new AppError(404, 'NOT_FOUND', 'Pesanan tidak ditemukan di gerai Anda.');
     }
 
+    if (order.status !== OrderStatus.ACCEPTED) {
+      throw new AppError(400, 'BAD_REQUEST', 'Antar hanya dari status accepted.');
+    }
+
+    if (order.deliveryMethod !== DeliveryMethod.MERCHANT_DELIVERY) {
+      throw new AppError(400, 'BAD_REQUEST', 'Pesanan ambil-sendiri pakai ready-for-pickup.');
+    }
+
     const updated = await prisma.$transaction(async (tx) => {
       const ord = await tx.order.update({
         where: { id: orderId },
@@ -681,6 +705,67 @@ export class MerchantService {
     });
 
     return { order_id: updated.id, status: updated.status };
+  }
+
+  async markPaid(userId: string, orderId: string) {
+    const store = await prisma.store.findUnique({
+      where: { ownerId: userId },
+    });
+
+    const order = await prisma.order.findUnique({
+      where: { id: orderId },
+    });
+
+    if (!order || !store || order.storeId !== store.id) {
+      throw new AppError(404, 'NOT_FOUND', 'Pesanan tidak ditemukan di gerai Anda.');
+    }
+
+    if (order.paymentStatus === PaymentStatus.PAID) {
+      throw new AppError(400, 'BAD_REQUEST', 'Sudah lunas.');
+    }
+
+    const terminalStatuses: OrderStatus[] = [
+      OrderStatus.COMPLETED,
+      OrderStatus.CANCELLED,
+      OrderStatus.REJECTED,
+    ];
+    if (terminalStatuses.includes(order.status)) {
+      throw new AppError(400, 'BAD_REQUEST', 'Pesanan sudah final.');
+    }
+
+    const nextStatus = order.status === OrderStatus.RECEIVED_BY_BUYER
+      ? OrderStatus.COMPLETED
+      : order.status;
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const ord = await tx.order.update({
+        where: { id: orderId },
+        data: {
+          paymentStatus: PaymentStatus.PAID,
+          status: nextStatus,
+        },
+      });
+
+      await tx.orderStatusHistory.create({
+        data: {
+          orderId,
+          fromStatus: order.status,
+          toStatus: nextStatus,
+          changedBy: userId,
+          note: nextStatus === OrderStatus.COMPLETED
+            ? 'Tunai diterima merchant. Barang sudah diterima pembeli, pesanan selesai (COMPLETED).'
+            : 'Tunai diterima merchant.',
+        },
+      });
+
+      return ord;
+    });
+
+    return {
+      order_id: updated.id,
+      status: updated.status,
+      payment_status: updated.paymentStatus,
+    };
   }
 }
 

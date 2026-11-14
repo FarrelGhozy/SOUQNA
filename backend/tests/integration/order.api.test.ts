@@ -160,7 +160,7 @@ describe('Integration Test: Orders 4-Stage COD Lifecycle & Anti-IDOR API', () =>
     expect(json.data.status).toBe('READY_FOR_PICKUP');
   });
 
-  it('Tahap 3 -> 4: Pembeli mengonfirmasi serah terima COD tunai (COMPLETED & PAID)', async () => {
+  it('Tahap 3 -> 3.5: Pembeli mengonfirmasi serah terima barang COD (RECEIVED_BY_BUYER & UNPAID)', async () => {
     const res = await app.handle(
       new Request(`http://localhost/api/v1/orders/${testOrderId}/confirm-received`, {
         method: 'POST',
@@ -170,8 +170,42 @@ describe('Integration Test: Orders 4-Stage COD Lifecycle & Anti-IDOR API', () =>
     expect(res.status).toBe(200);
     const json: any = await res.json();
     expect(json.success).toBe(true);
+    expect(json.data.status).toBe('RECEIVED_BY_BUYER');
+    expect(json.data.payment_status).toBe('UNPAID');
+  });
+
+  it('Tahap 3.5 -> 4: Penjual menandai pembayaran tunai COD telah lunas (COMPLETED & PAID)', async () => {
+    const res = await app.handle(
+      new Request(`http://localhost/api/v1/merchant/orders/${testOrderId}/mark-paid`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${merchantToken}` },
+      })
+    );
+    expect(res.status).toBe(200);
+    const json: any = await res.json();
+    expect(json.success).toBe(true);
     expect(json.data.status).toBe('COMPLETED');
     expect(json.data.payment_status).toBe('PAID');
+  });
+
+  it('Guard Merchant: Menolak transisi ilegal jika from!=ACCEPTED atau sudah lunas', async () => {
+    // Pesanan testOrderId sudah COMPLETED, coba ready-for-pickup lagi
+    const res = await app.handle(
+      new Request(`http://localhost/api/v1/merchant/orders/${testOrderId}/ready-for-pickup`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${merchantToken}` },
+      })
+    );
+    expect(res.status).toBe(400);
+
+    // Coba mark-paid lagi saat sudah PAID
+    const resPaid = await app.handle(
+      new Request(`http://localhost/api/v1/merchant/orders/${testOrderId}/mark-paid`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${merchantToken}` },
+      })
+    );
+    expect(resPaid.status).toBe(400);
   });
 
   it('Pembatalan Pesanan oleh Pembeli & Pengembalian Stok Varian', async () => {

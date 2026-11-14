@@ -245,7 +245,6 @@ export class OrderService {
     }
 
     const allowableStatuses: OrderStatus[] = [
-      OrderStatus.ACCEPTED,
       OrderStatus.READY_FOR_PICKUP,
       OrderStatus.OUT_FOR_DELIVERY,
     ];
@@ -258,12 +257,15 @@ export class OrderService {
       );
     }
 
+    const nextStatus = order.paymentStatus === PaymentStatus.PAID
+      ? OrderStatus.COMPLETED
+      : OrderStatus.RECEIVED_BY_BUYER;
+
     const updated = await prisma.$transaction(async (tx) => {
       const ord = await tx.order.update({
         where: { id: orderId },
         data: {
-          status: OrderStatus.COMPLETED,
-          paymentStatus: PaymentStatus.PAID,
+          status: nextStatus,
         },
       });
 
@@ -271,9 +273,11 @@ export class OrderService {
         data: {
           orderId,
           fromStatus: order.status,
-          toStatus: OrderStatus.COMPLETED,
+          toStatus: nextStatus,
           changedBy: buyerId,
-          note: 'Barang diterima oleh pembeli di titik temu COD, pembayaran tunai telah lunas.',
+          note: nextStatus === OrderStatus.COMPLETED
+            ? 'Barang diterima oleh pembeli di titik temu COD, pesanan selesai dan pembayaran tunai lunas.'
+            : 'Barang telah diterima oleh pembeli di titik temu COD, menunggu konfirmasi pelunasan tunai dari penjual.',
         },
       });
 

@@ -1,4 +1,4 @@
-import { DeliveryMethod, OrderStatus, PaymentMethod, PaymentStatus, Prisma } from '@prisma/client';
+import { DeliveryMethod, OrderStatus, PaymentMethod, PaymentStatus, Prisma, ProductStatus, StoreStatus } from '@prisma/client';
 import { prisma } from '../../config/db.js';
 import { AppError } from '../../utils/response.js';
 
@@ -18,6 +18,7 @@ export interface CheckoutExecuteInput {
   items?: Array<{ product_variant_id: string; quantity: number }>;
   fulfillmentOptions: Record<string, 'PICKUP' | 'MERCHANT_DELIVERY'>;
   handoverLocation: string;
+  handoverLocations?: Record<string, string>;
   buyerNote?: string;
   voucherCode?: string;
 }
@@ -243,6 +244,18 @@ export class CartCheckoutService {
         throw new AppError(404, 'NOT_FOUND', `Varian ID ${req.variantId} tidak ditemukan.`);
       }
 
+      if (!v.isActive) {
+        throw new AppError(400, 'BAD_REQUEST', `Varian "${v.label}" pada produk "${v.product.name}" sedang dinonaktifkan.`);
+      }
+
+      if (v.product.status !== ProductStatus.PUBLISHED) {
+        throw new AppError(400, 'BAD_REQUEST', `Produk "${v.product.name}" sedang disembunyikan atau tidak aktif.`);
+      }
+
+      if (v.product.store.status !== StoreStatus.ACTIVE) {
+        throw new AppError(400, 'BAD_REQUEST', `Toko "${v.product.store.name}" sedang nonaktif atau ditangguhkan.`);
+      }
+
       if (v.stockQuantity < req.quantity) {
         throw new AppError(
           400,
@@ -402,37 +415,48 @@ export class CartCheckoutService {
 
     // Run within interactive Prisma transaction
     const result = await prisma.$transaction(async (tx) => {
-      // 1. Re-verify & Lock stock
+      // 1. Re-verify & Lock stock atomically
       for (const store of preview.stores) {
         for (const item of store.items) {
-          const v = await tx.productVariant.findUnique({
-            where: { id: item.variant_id },
-          });
-
-          if (!v || v.stockQuantity < item.quantity) {
-            throw new AppError(
-              400,
-              'INSUFFICIENT_STOCK',
-              `Stok varian "${item.variant_label}" tidak mencukupi saat proses checkout.`
-            );
-          }
-
-          // Decrement stock
-          await tx.productVariant.update({
-            where: { id: item.variant_id },
+          const updateRes = await tx.productVariant.updateMany({
+            where: {
+              id: item.variant_id,
+              stockQuantity: { gte: item.quantity },
+            },
             data: {
               stockQuantity: {
                 decrement: item.quantity,
               },
             },
           });
+
+          if (updateRes.count === 0) {
+            throw new AppError(
+              400,
+              'INSUFFICIENT_STOCK',
+              `Stok varian "${item.variant_label}" tidak mencukupi saat proses checkout.`
+            );
+          }
         }
       }
 
-      // 2. Generate checkout code: CHK-YYYYMMDD-XXXX
+      // 2. Generate unique checkout code: CHK-YYYYMMDD-XXXX
       const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-      const randomSuffix = Math.random().toString(36).substring(2, 6).toUpperCase();
-      const checkoutCode = `CHK-${dateStr}-${randomSuffix}`;
+      let checkoutCode = '';
+      for (let attempt = 0; attempt < 10; attempt++) {
+        const randomSuffix = Math.random().toString(36).substring(2, 6).toUpperCase();
+        const candidate = `CHK-${dateStr}-${randomSuffix}`;
+        const exists = await tx.checkout.findUnique({
+          where: { checkoutCode: candidate },
+        });
+        if (!exists) {
+          checkoutCode = candidate;
+          break;
+        }
+      }
+      if (!checkoutCode) {
+        checkoutCode = `CHK-${dateStr}-${Date.now().toString(36).toUpperCase()}`;
+      }
 
       // 3. Create Checkout record
       const checkout = await tx.checkout.create({
@@ -452,6 +476,19 @@ export class CartCheckoutService {
         });
 
         if (voucher) {
+          const voucherUpdate = await tx.voucher.updateMany({
+            where: {
+              id: voucher.id,
+              isActive: true,
+              ...(voucher.usageLimit !== null ? { usedCount: { lt: voucher.usageLimit } } : {}),
+            },
+            data: { usedCount: { increment: 1 } },
+          });
+
+          if (voucherUpdate.count === 0) {
+            throw new AppError(400, 'VOUCHER_LIMIT_EXCEEDED', 'Batas penggunaan kupon voucher telah habis.');
+          }
+
           await tx.voucherRedemption.create({
             data: {
               voucherId: voucher.id,
@@ -459,11 +496,6 @@ export class CartCheckoutService {
               userId: input.userId,
               discountAmount: new Prisma.Decimal(preview.discount_total),
             },
-          });
-
-          await tx.voucher.update({
-            where: { id: voucher.id },
-            data: { usedCount: { increment: 1 } },
           });
         }
       }
@@ -476,6 +508,9 @@ export class CartCheckoutService {
           storeGroup.fulfillment_option === 'MERCHANT_DELIVERY'
             ? DeliveryMethod.MERCHANT_DELIVERY
             : DeliveryMethod.PICKUP;
+
+        const handoverLoc = (input.handoverLocations && input.handoverLocations[storeGroup.store_id])
+          || (deliveryMethod === DeliveryMethod.PICKUP ? storeGroup.pickup_location : (input.handoverLocation || 'Area Kampus UNIDA Gontor'));
 
         const order = await tx.order.create({
           data: {
@@ -493,7 +528,7 @@ export class CartCheckoutService {
             buyerNameSnapshot: buyerName,
             buyerPhoneSnapshot: buyerPhone,
             buyerLocationSnapshot: buyerLocation,
-            handoverLocationSnapshot: input.handoverLocation,
+            handoverLocationSnapshot: handoverLoc,
             buyerNote: input.buyerNote || null,
           },
         });
@@ -523,7 +558,7 @@ export class CartCheckoutService {
         await tx.orderStatusHistory.create({
           data: {
             orderId: order.id,
-            fromStatus: OrderStatus.PENDING_MERCHANT_CONFIRMATION,
+            fromStatus: OrderStatus.CREATED,
             toStatus: OrderStatus.PENDING_MERCHANT_CONFIRMATION,
             changedBy: input.userId,
             note: 'Pesanan dibuat oleh pembeli melalui checkout multi-toko COD',

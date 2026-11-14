@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { app } from '../../src/app.js';
+import { prisma } from '../../src/config/db.js';
 
 describe('Integration Test: Catalog, Categories & Stores API', () => {
   let sampleProductSlug = '';
@@ -93,6 +94,30 @@ describe('Integration Test: Catalog, Categories & Stores API', () => {
       for (let i = 0; i < items.length - 1; i++) {
         expect(items[i].min_price).toBeLessThanOrEqual(items[i + 1].min_price);
       }
+    }
+  });
+
+  it('GET /api/v1/products sortir harga termurah konsisten secara global antar-halaman', async () => {
+    const resP1 = await app.handle(new Request('http://localhost/api/v1/products?sort=price_asc&page=1&limit=3'));
+    const resP2 = await app.handle(new Request('http://localhost/api/v1/products?sort=price_asc&page=2&limit=3'));
+    expect(resP1.status).toBe(200);
+    expect(resP2.status).toBe(200);
+    const j1: any = await resP1.json();
+    const j2: any = await resP2.json();
+    if (j1.data.length > 0 && j2.data.length > 0) {
+      const maxP1 = Math.max(...j1.data.map((x: any) => x.min_price));
+      const minP2 = Math.min(...j2.data.map((x: any) => x.min_price));
+      expect(maxP1).toBeLessThanOrEqual(minP2);
+    }
+  });
+
+  it('GET /api/v1/products/:id menolak produk berstatus selain PUBLISHED atau toko nonaktif (404)', async () => {
+    const hiddenProd = await prisma.product.findFirst({
+      where: { status: { in: ['HIDDEN', 'SUSPENDED'] } },
+    });
+    if (hiddenProd) {
+      const res = await app.handle(new Request(`http://localhost/api/v1/products/${hiddenProd.id}`));
+      expect(res.status).toBe(404);
     }
   });
 

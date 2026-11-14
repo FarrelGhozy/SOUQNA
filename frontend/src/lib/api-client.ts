@@ -8,7 +8,7 @@ import {
   checkouts as seedCheckouts, conversations, messages, orders as seedOrders,
   orderItems as seedOrderItems, reviews, users, vouchers, wishlist,
 } from '../mocks/extras.mock.js';
-import type { Checkout, AdminAuditLog, AdminStoreItem, Category, Conversation, Message, MockUser, Order, OrderItem, OrderStatusHistory, Product, ProductVariant, Review, Store, Voucher, WishlistItem } from '../types/index.js';
+import type { Checkout, AdminAuditLog, AdminStoreItem, Category, Conversation, Message, MockUser, Order, OrderItem, OrderStatus, OrderStatusHistory, Product, ProductVariant, Review, Store, Voucher, WishlistItem } from '../types/index.js';
 import { delay } from './format.js';
 import {
   attachStore, currentSession, storage, updateProfile,
@@ -199,6 +199,7 @@ export function mapVariantFromBackend(v: any, productId = ''): ProductVariant {
 
 export function mapProductFromBackend(p: any): Product {
   const prodId = p.id;
+  const imgUrl = p.image_url ?? p.imageUrl ?? (Array.isArray(p.images) && p.images.length > 0 ? (p.images[0].image_url ?? p.images[0].imageUrl ?? '') : '');
   return {
     id: p.id,
     store_id: p.store_id ?? p.storeId ?? '',
@@ -207,7 +208,7 @@ export function mapProductFromBackend(p: any): Product {
     slug: p.slug,
     description: p.description ?? '',
     status: (p.status?.toLowerCase() ?? 'published') as 'published' | 'hidden' | 'suspended',
-    image_url: p.image_url ?? p.imageUrl ?? undefined,
+    image_url: imgUrl || '/placeholder.svg',
     created_at: p.created_at ?? p.createdAt ?? new Date().toISOString(),
     variants: Array.isArray(p.variants) ? p.variants.map((v: any) => mapVariantFromBackend(v, prodId)) : [],
   };
@@ -215,13 +216,15 @@ export function mapProductFromBackend(p: any): Product {
 
 export function mapOrderFromBackend(o: any): Order {
   const st = (o.status ?? '').toLowerCase();
-  let status: any = 'pending_merchant_confirmation';
+  let status: OrderStatus = 'pending_merchant_confirmation';
   if (st.includes('pending')) status = 'pending_merchant_confirmation';
   else if (st.includes('accept')) status = 'accepted';
-  else if (st.includes('ready')) status = 'ready_for_handover';
+  else if (st.includes('ready')) status = 'ready_for_pickup';
+  else if (st.includes('out_for_delivery') || st.includes('deliver')) status = 'out_for_delivery';
+  else if (st.includes('received')) status = 'received_by_buyer';
   else if (st.includes('complete')) status = 'completed';
   else if (st.includes('cancel')) status = 'cancelled';
-  else if (st.includes('reject')) status = 'rejected_by_merchant';
+  else if (st.includes('reject')) status = 'rejected';
 
   const dm = (o.delivery_method ?? o.deliveryMethod ?? '').toLowerCase();
   const delivery_method: FulfillmentMethod = dm.includes('delivery') ? 'merchant_delivery' : 'pickup';
@@ -1002,9 +1005,17 @@ export const api = {
         const hay = `${p.name} ${p.description} ${p.slug}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
-      const min = productMinPrice(p);
-      if (params.minPrice != null && min < params.minPrice) return false;
-      if (params.maxPrice != null && min > params.maxPrice) return false;
+      const minP = params.minPrice != null ? Math.max(0, params.minPrice) : null;
+      const maxP = params.maxPrice != null ? Math.max(0, params.maxPrice) : null;
+      if (minP != null || maxP != null) {
+        const matches = p.variants.some((v) => {
+          if (!v.is_active) return false;
+          if (minP != null && v.price < minP) return false;
+          if (maxP != null && v.price > maxP) return false;
+          return true;
+        });
+        if (!matches) return false;
+      }
       return true;
     });
 
@@ -1033,7 +1044,15 @@ export const api = {
       }
     }
     await delay();
-    return allProducts().find((p) => p.id === id) ?? null;
+    const p = allProducts().find((item) => item.id === id);
+    if (!p) return null;
+    const store = allStores().find((s) => s.id === p.store_id);
+    const me = currentSession();
+    const isOwnerOrAdmin = me?.id === store?.owner_id || me?.role === 'admin';
+    if (!isOwnerOrAdmin && (p.status !== 'published' || !store || store.status !== 'active')) {
+      return null;
+    }
+    return p;
   },
 
   async getStore(id: string) {
@@ -1046,7 +1065,14 @@ export const api = {
       }
     }
     await delay();
-    return allStores().find((s) => s.id === id) ?? null;
+    const s = allStores().find((item) => item.id === id);
+    if (!s) return null;
+    const me = currentSession();
+    const isOwnerOrAdmin = me?.id === s.owner_id || me?.role === 'admin';
+    if (!isOwnerOrAdmin && s.status !== 'active') {
+      return null;
+    }
+    return s;
   },
 
   async getStoreProducts(storeId: string) {
@@ -1272,8 +1298,10 @@ export const api = {
   async checkout(input: CheckoutInput): Promise<CheckoutResult> {
     if (!isMockActive()) {
       const fulfillment_options: Record<string, 'PICKUP' | 'MERCHANT_DELIVERY'> = {};
+      const handover_locations: Record<string, string> = {};
       for (const [sId, f] of Object.entries(input.fulfillment)) {
         fulfillment_options[sId] = f.method === 'merchant_delivery' ? 'MERCHANT_DELIVERY' : 'PICKUP';
+        handover_locations[sId] = f.location?.trim() || (f.method === 'pickup' ? 'Ambil di Gerai Toko' : 'Area Kampus UNIDA Gontor');
       }
       const locs = Object.values(input.fulfillment)
         .map((f) => f.location?.trim())
@@ -1283,6 +1311,7 @@ export const api = {
       const { data } = await http.post('/checkout', {
         fulfillment_options,
         handover_location: handoverLocation,
+        handover_locations,
         buyer_note: input.buyer_note || undefined,
         voucher_code: input.voucher_code || undefined,
       });
@@ -1481,14 +1510,16 @@ export const api = {
     if (!isMockActive()) {
       if (action === 'cancel') {
         await http.post(`/orders/${orderId}/cancel`);
-      } else if (action === 'confirm-received' || action === 'mark-paid') {
+      } else if (action === 'confirm-received') {
         await http.post(`/orders/${orderId}/confirm-received`);
+      } else if (action === 'mark-paid') {
+        await http.post(`/merchant/orders/${orderId}/mark-paid`);
       } else if (action === 'accept') {
         await http.post(`/merchant/orders/${orderId}/accept`);
       } else if (action === 'ready-for-pickup') {
-        await http.post(`/merchant/orders/${orderId}/ready`);
+        await http.post(`/merchant/orders/${orderId}/ready-for-pickup`);
       } else if (action === 'out-for-delivery') {
-        await http.post(`/merchant/orders/${orderId}/deliver`);
+        await http.post(`/merchant/orders/${orderId}/out-for-delivery`);
       } else if (action === 'reject') {
         await http.post(`/merchant/orders/${orderId}/reject`);
       }
