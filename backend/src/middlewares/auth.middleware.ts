@@ -34,6 +34,7 @@ export const authContext = new Elysia({ name: 'auth-context' })
         id: true,
         email: true,
         isActive: true,
+        roles: { select: { role: true } },
         store: { select: { id: true, status: true } },
       },
     });
@@ -42,11 +43,14 @@ export const authContext = new Elysia({ name: 'auth-context' })
       return { user: null as AuthContextUser | null };
     }
 
+    const liveRoles = dbUser.roles.map((r) => r.role);
+    const roles = liveRoles.length > 0 ? liveRoles : (payload.roles || []);
+
     const user: AuthContextUser = {
       id: dbUser.id,
       email: dbUser.email,
-      roles: payload.roles || [],
-      hasStore: Boolean(dbUser.store && dbUser.store.status !== 'SUSPENDED'),
+      roles,
+      hasStore: Boolean(dbUser.store && dbUser.store.status === 'ACTIVE'),
       storeId: dbUser.store?.id,
     };
 

@@ -204,4 +204,41 @@ describe('Integration Test: Admin RBAC, Moderation & Audit Logs API', () => {
     expect(checkUser?.isActive).toBe(false);
     expect(checkUser?.profile?.fullName).toBe('Pengguna Dinonaktifkan (Anonim)');
   });
+
+  it('PATCH /api/v1/admin/users/:id/status menonaktifkan pengguna dan mencabut refresh token', async () => {
+    const target = await prisma.user.create({
+      data: {
+        email: `deactivate-test-${Date.now()}@unida.gontor.ac.id`,
+        passwordHash: 'dummy-hash',
+        isActive: true,
+      },
+    });
+
+    const tokenRecord = await prisma.refreshToken.create({
+      data: {
+        userId: target.id,
+        tokenHash: `hash-${Date.now()}`,
+        expiresAt: new Date(Date.now() + 86400000),
+      },
+    });
+    expect(tokenRecord.revokedAt).toBeNull();
+
+    const res = await app.handle(
+      new Request(`http://localhost/api/v1/admin/users/${target.id}/status`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${adminToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ is_active: false }),
+      })
+    );
+    expect(res.status).toBe(200);
+
+    const updatedUser = await prisma.user.findUnique({ where: { id: target.id } });
+    expect(updatedUser?.isActive).toBe(false);
+
+    const updatedToken = await prisma.refreshToken.findUnique({ where: { id: tokenRecord.id } });
+    expect(updatedToken?.revokedAt).not.toBeNull();
+  });
 });

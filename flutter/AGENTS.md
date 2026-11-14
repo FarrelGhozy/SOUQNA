@@ -59,6 +59,14 @@ saat ini. Theme target akan ditambahkan di M11.
 - Gambar `Image.network` + `errorBuilder` fallback icon.
 - Tanpa secret server di `--dart-define` / config klien.
 
+## Batasan Dual-Mode (Real vs Mock)
+
+- **Branch Real (`useMock == false`)**:
+  - Autentikasi: `loginWithEmail`, `register`, `loginAs`, `logout`, token rotation via Dio interceptor, `deleteAdminUser`.
+  - Katalog Publik: `getCategories`, `getStores`, `getStore`, `getProducts`, `getProduct`, `getStoreProducts`.
+- **Branch Mock-First (Persisted Dummy)**:
+  - Transaksi Keranjang Multi-Toko (`_userCarts`), validasi kuota voucher (`_voucherOvKey`), eksekusi checkout COD, timeline order 4-tahap, wishlist, ulasan, dan chat pesan 7 hari dipersistensikan secara lokal per user di `SharedPreferences` untuk pengujian offline dan demo tanpa dependensi DB.
+
 ## Tema & UI
 
 - Token warna/tipografi/komponen: `../docs/design-system.md`.

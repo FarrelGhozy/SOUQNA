@@ -98,4 +98,41 @@ describe('Security & Data Access Guards', () => {
     expect(res.order?.id).toBe('ord-01');
     logout();
   });
+
+  it('getStoreProducts returns empty array for inactive store for public buyer', async () => {
+    logout();
+    loginAs('admin');
+    await api.setStoreStatusAdmin('store-04', 'inactive');
+    logout();
+
+    // store-04 berstatus inactive
+    const prods = await api.getStoreProducts('store-04');
+    expect(prods).toEqual([]);
+  });
+
+  it('checkout increments voucher used_count and persists via persistVoucher', async () => {
+    loginWithEmail('budi@kampus.ac.id');
+    loginAs('admin');
+    const vouchersBefore: any[] = await api.getAdminVouchers();
+    const vBefore = vouchersBefore.find((v: any) => v.code === 'HEMAT5K');
+    const countBefore = vBefore?.used_count ?? 0;
+
+    // Login sebagai pembeli untuk checkout
+    loginWithEmail('budi@kampus.ac.id');
+    await api.addToCart('var-01a', 3);
+    await api.checkout({
+      items: [{ variant_id: 'var-01a', quantity: 3 }],
+      fulfillment: {
+        'store-01': { method: 'pickup' },
+      },
+      voucher_code: 'HEMAT5K',
+    });
+
+    // Cek kembali via admin
+    loginAs('admin');
+    const vouchersAfter: any[] = await api.getAdminVouchers();
+    const vAfter = vouchersAfter.find((v: any) => v.code === 'HEMAT5K');
+    expect(vAfter?.used_count).toBe(countBefore + 1);
+    logout();
+  });
 });

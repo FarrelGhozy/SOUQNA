@@ -100,7 +100,7 @@
 | `PATCH` | `/cart/items/:id` | Pembeli | Mengubah kuantitas item keranjang (`quantity`). Jika 0, otomatis dihapus. |
 | `DELETE`| `/cart/items/:id` | Pembeli | Menghapus item dari keranjang. |
 | `POST` | `/checkout/preview`| Pembeli | Simulasi perhitungan subtotal, diskon voucher kampus (pembulatan kelipatan 100), ongkir per toko, dan grand total sebelum transaksi dibuat. |
-| `POST` | `/checkout` | Pembeli | Mengeksekusi transaksi checkout atomik (`prisma.$transaction`).<br>Body: `{ items, fulfillment_options, handover_location, buyer_note, voucher_code? }`<br>Sistem memotong stok varian, mencatat voucher, dan memecah 1 keranjang menjadi $N$ pesanan per toko (`orders`). |
+| `POST` | `/checkout` | Pembeli | Mengeksekusi transaksi checkout atomik (`prisma.$transaction`).<br>Body: `{ items, fulfillment_options, handover_location, handover_locations?, buyer_note?, voucher_code? }`<br>Sistem memotong stok varian, mencatat voucher, dan memecah 1 keranjang menjadi $N$ pesanan per toko (`orders`). |
 | `GET` | `/checkouts/:id` | Pembeli/Admin | Mengambil detail induk checkout beserta seluruh nomor order toko pecahannya. |
 
 ---
@@ -112,7 +112,7 @@
 | `GET` | `/orders` | Pembeli | Mengambil riwayat pesanan milik sendiri (terfilter ketat `buyer_id = req.user.id`). |
 | `GET` | `/orders/:id` | Pembeli | Detail lengkap status pesanan, timeline status, lokasi titik temu COD, dan snapshot item belanja. |
 | `POST` | `/orders/:id/cancel` | Pembeli | Membatalkan pesanan. **Hanya diizinkan** jika status order masih `PENDING_MERCHANT_CONFIRMATION`. Mengembalikan stok varian. |
-| `POST` | `/orders/:id/confirm-received` | Pembeli | Mengonfirmasi barang pesanan telah diterima dengan baik di lokasi COD. Mengubah status menjadi `COMPLETED` dan `PAID`. |
+| `POST` | `/orders/:id/confirm-received` | Pembeli | Mengonfirmasi barang pesanan telah diterima dengan baik di lokasi COD. Mengubah status menjadi `RECEIVED_BY_BUYER` (jika belum lunas) atau `COMPLETED` (jika sudah lunas). |
 
 ---
 
@@ -136,6 +136,7 @@ Semua endpoint merchant dilindungi guard kepemilikan toko aktif (`store.owner_id
 | `POST` | `/merchant/orders/:id/reject` | Merchant | Menolak pesanan dengan alasan penolakan. Mengembalikan kuota stok. |
 | `POST` | `/merchant/orders/:id/ready-for-pickup` | Merchant | Menandai barang pesanan siap diambil di gerai toko (`READY_FOR_PICKUP`). |
 | `POST` | `/merchant/orders/:id/out-for-delivery` | Merchant | Menandai barang sedang diantar oleh kurir toko ke lokasi pemesan (`OUT_FOR_DELIVERY`). |
+| `POST` | `/merchant/orders/:id/mark-paid` | Merchant | Menandai pembayaran tunai COD telah diterima dan lunas. Mengubah status menjadi `COMPLETED` jika barang sudah diterima (`RECEIVED_BY_BUYER`). |
 
 ---
 
@@ -147,10 +148,11 @@ Semua endpoint merchant dilindungi guard kepemilikan toko aktif (`store.owner_id
 | `POST` | `/wishlist/:product_id` | Pembeli | Menambahkan produk ke wishlist. |
 | `DELETE`| `/wishlist/:product_id` | Pembeli | Menghapus produk dari wishlist. |
 | `POST` | `/order-items/:id/review` | Pembeli | Memberikan ulasan bintang 1–5 dan review teks. Hanya bisa untuk item pesanan berstatus `COMPLETED` milik akun sendiri (1 ulasan per item). |
-| `GET` | `/conversations` | Login | Mengambil daftar thread obrolan aktif pengguna (sebagai pembeli atau penjual). |
-| `POST` | `/conversations` | Pembeli | Memulai obrolan baru dengan toko (`{ store_id }`). |
+| `GET` | `/conversations` | Login | Mengambil daftar thread obrolan aktif pengguna (sebagai pembeli atau penjual). Pesan berusia >7 hari otomatis difilter. |
+| `POST` | `/conversations` | Login | Memulai atau mengambil thread obrolan (`{ store_id, buyer_id? }`, mendukung inisiasi pembeli maupun penjual). |
 | `GET` | `/conversations/:id/messages` | Login (Peserta) | Mengambil riwayat pesan obrolan. Pesan berusia >7 hari otomatis difilter. |
 | `POST` | `/conversations/:id/messages` | Login (Peserta) | Mengirim pesan baru (`{ body }`, maksimal 2000 karakter). |
+| `POST` | `/conversations/:id/read` | Login (Peserta) | Menandai seluruh pesan dalam thread obrolan telah dibaca oleh partisipan. |
 
 ---
 

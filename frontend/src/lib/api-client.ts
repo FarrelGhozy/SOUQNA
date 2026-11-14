@@ -1088,7 +1088,13 @@ export const api = {
       return (data.data || []).map(mapProductFromBackend);
     }
     await delay();
-    return allProducts().filter((p) => p.store_id === storeId && p.status === 'published');
+    const store = allStores().find((s) => s.id === storeId);
+    const me = currentSession();
+    const isOwnerOrAdmin = me?.id === store?.owner_id || me?.role === 'admin';
+    if (!isOwnerOrAdmin && (!store || store.status !== 'active')) {
+      return [];
+    }
+    return allProducts().filter((p) => p.store_id === storeId && (isOwnerOrAdmin || p.status === 'published'));
   },
 
   async getMe() {
@@ -1378,7 +1384,7 @@ export const api = {
       const v = allVouchers().find((x) => x.code === input.voucher_code!.toUpperCase());
       if (v) {
         v.used_count = (v.used_count ?? 0) + 1;
-        saveVouchers();
+        persistVoucher(v);
       }
     }
 

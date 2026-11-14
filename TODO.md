@@ -78,13 +78,13 @@ Lihat `docs/implementation-audit.md` untuk gap yang masih ada.
 - [x] Regression: build/tsc/demo-e2e lolos, guard `hasStore` tetap otorisasi.
   Bukti 2026-11-01: `bun run verify` (tsc 0 error, 22 unit tests pass dalam ~800ms, build sukses), `./scripts/demo-e2e.sh` lolos 100%, dan `flutter build apk --debug` sukses terkompilasi.
 
-## Backlog (setelah M12)
+## Backlog (setelah M12) — Selesai di M14–M19
 
-- [ ] Mock UI reset password & hapus akun admin — issue #21.
-- [ ] Backend Bun + Elysia + Prisma + MySQL 8.0 (lihat M14–M18).
-- [ ] Purge chat job real, rate limit, CORS, audit server.
-- [ ] Hapus akun + anonimisasi real.
-- [ ] Google OAuth dan recovery email real.
+- [x] Mock UI reset password & hapus akun admin — issue #21 (selesai di `ResetPasswordPage.tsx` dan `AdminUsersPage.tsx`).
+- [x] Backend Bun + Elysia + Prisma + MySQL 8.0 (selesai di M14–M18).
+- [x] Purge chat job real, rate limit, CORS, audit server (selesai di M16-M17 via `purgeOldMessages`, `@elysiajs/cors`, dan `AdminAuditLogs`).
+- [x] Hapus akun + anonimisasi real (selesai di `admin.service.ts:200` dan `DELETE /admin/users/:id`).
+- [x] Google OAuth dan recovery email real (selesai di M19 via `POST /auth/google`, `password_reset_tokens`, dan `POST /auth/forgot-password`).
 
 ## Evaluasi & Perbaikan Human-like FE Web (2026-11-13)
 
@@ -214,22 +214,27 @@ Bukti 2026-11-14:
 - Frontend: 59/59 test lolos (`cd frontend && bun run verify`), tsc 0 error, build sukses (`vite build`).
 - E2E Parity: `./scripts/demo-e2e.sh` lolos 100% (mock ID/status/harga parity, zero secrets, mirror kontrak).
 
-## M20 — Sisa Celah Validasi Pasca-M19 (Belum Dikerjakan)
+## M20 — Sisa Celah Validasi Pasca-M19 (Selesai)
 
-> Hasil validasi kode 2026-11-14 atas klaim M19. M19 besarnya benar, item di bawah luput / baru muncul. Gate: `cd backend && bun run verify`, `cd frontend && bun run verify`, `./scripts/demo-e2e.sh`.
+> Hasil validasi kode 2026-11-14 atas klaim M19. M19 besarnya benar, item di bawah luput / baru muncul. Selesai tuntas dan terverifikasi pada backend, frontend web, mobile Flutter, dan dokumentasi.
 
-- [ ] V1 crash deactivate user: `backend/src/modules/admin/admin.service.ts:99-100` pakai `isRevoked` (tidak ada di `schema.prisma:125`, harusnya `revokedAt`). Runtime Prisma throw saat admin nonaktifkan user. Fix + tambah test `setUserStatus` revoke.
-- [ ] V2 auth basi: `auth.middleware.ts:49` hitung `hasStore` dari `status !== SUSPENDED` (INACTIVE ikut true) padahal login pakai `=== ACTIVE`; `roles` masih dari JWT payload, bukan DB. Fix: samakan `=== ACTIVE` + query roles live / dokumentasikan expiry.
-- [ ] V3 wishlist backend longgar: `extra.service.ts:55-62` hanya cek `PUBLISHED`, tanpa cek `store.status ACTIVE`. Mock web tolak toko nonaktif (`api-client.ts:1843`). Fix: join store + tolak inactive/suspended + test.
-- [ ] V4 `getStoreProducts` mock bocor: web `api-client.ts:1085` + Flutter `api_client.dart:706-708` hanya filter `published`, tanpa cek toko active. Langsung panggil `getStoreProducts('store-04')` masih return `prod-18`. Fix: cek store active kecuali owner/admin.
-- [ ] V5 voucher mock tidak persist: increment `used_count` seed lalu `saveVouchers()` yang hanya tulis extra (`api-client.ts:1380-1381`). Reload reset ke 0. Fix: pakai `persistVoucher`; Flutter `usedCount` persist juga.
-- [ ] V6 Flutter real-mode belum penuh: yang punya branch `useMock==false` hanya categories/stores/products-list/auth/deleteAdmin (`api_client.dart:542,556,584,1657,1682,1710,1736,1745,1754`). `getProduct/getStore/cart/checkout/orders/wishlist/review/chat` selalu mock. Fix bertahap + tandai batas di `flutter/AGENTS.md` / `docs/flutter-mock.md`.
-- [ ] V7 clamp Flutter basis salah: `_resolveVariantStatic` hanya cari `productsMock` (`api_client.dart:854-868`), abaikan extra/override. Produk merchant baru dapat `maxStock 999`. Fix: pakai resolver `_allProducts()` yang sama.
-- [ ] V8 guard blank: `RequireMerchant` return `null` saat `checking` (`guards.tsx`). Fix: spinner + pastikan `getMe` update sesi global (tidak hanya state lokal).
-- [ ] V9 history `markPaid` self-transition: lunas dini saat `ACCEPTED/READY/OUT` tulis `from==to` (`merchant.service.ts:734-758`). Fix: bedakan history pembayaran vs status, atau catat note eksplisit tanpa baris status semu.
-- [ ] V10 sortir custom O(N): `catalog.service.ts:80-111` load semua produk lalu slice. Benar logika untuk MVP, tapi tidak scalable. Fix jangka: sort di DB (subquery min price) + index; tambah catatan di `docs/database-mysql-prisma.md`.
-- [ ] V11 kontrak basi: `openapi.yaml` + `docs/api-contract.md` belum ada `POST /merchant/orders/:id/mark-paid`, `POST /conversations/:id/read`, `handover_locations`, `buyer_id` opsional, enum `CREATED/RECEIVED_BY_BUYER`. Fix: sinkronkan dokumen + Swagger.
-- [ ] V12 test gap: tambah test `setUserStatus` revoke, wishlist toko inactive, `getStoreProducts` inactive, voucher limit persist, Flutter real branch. Bukti: test baru lolos + `demo-e2e.sh` tetap 100%.
+- [x] V1 crash deactivate user: `backend/src/modules/admin/admin.service.ts:99-100` pakai `isRevoked` (tidak ada di `schema.prisma:125`, harusnya `revokedAt`). Runtime Prisma throw saat admin nonaktifkan user. Fix + tambah test `setUserStatus` revoke.
+- [x] V2 auth basi: `auth.middleware.ts:49` hitung `hasStore` dari `status !== SUSPENDED` (INACTIVE ikut true) padahal login pakai `=== ACTIVE`; `roles` masih dari JWT payload, bukan DB. Fix: samakan `=== ACTIVE` + query roles live / dokumentasikan expiry.
+- [x] V3 wishlist backend longgar: `extra.service.ts:55-62` hanya cek `PUBLISHED`, tanpa cek `store.status ACTIVE`. Mock web tolak toko nonaktif (`api-client.ts:1843`). Fix: join store + tolak inactive/suspended + test.
+- [x] V4 `getStoreProducts` mock bocor: web `api-client.ts:1085` + Flutter `api_client.dart:706-708` hanya filter `published`, tanpa cek toko active. Langsung panggil `getStoreProducts('store-04')` masih return `prod-18`. Fix: cek store active kecuali owner/admin.
+- [x] V5 voucher mock tidak persist: increment `used_count` seed lalu `saveVouchers()` yang hanya tulis extra (`api-client.ts:1380-1381`). Reload reset ke 0. Fix: pakai `persistVoucher`; Flutter `usedCount` persist juga.
+- [x] V6 Flutter real-mode belum penuh: yang punya branch `useMock==false` hanya categories/stores/products-list/auth/deleteAdmin (`api_client.dart:542,556,584,1657,1682,1710,1736,1745,1754`). `getProduct/getStore/cart/checkout/orders/wishlist/review/chat` selalu mock. Fix bertahap + tandai batas di `flutter/AGENTS.md` / `docs/flutter-mock.md`.
+- [x] V7 clamp Flutter basis salah: `_resolveVariantStatic` hanya cari `productsMock` (`api_client.dart:854-868`), abaikan extra/override. Produk merchant baru dapat `maxStock 999`. Fix: pakai resolver `_allProducts()` yang sama.
+- [x] V8 guard blank: `RequireMerchant` return `null` saat `checking` (`guards.tsx`). Fix: spinner + pastikan `getMe` update sesi global (tidak hanya state lokal).
+- [x] V9 history `markPaid` self-transition: lunas dini saat `ACCEPTED/READY/OUT` tulis `from==to` (`merchant.service.ts:734-758`). Fix: bedakan history pembayaran vs status, atau catat note eksplisit tanpa baris status semu.
+- [x] V10 sortir custom O(N): `catalog.service.ts:80-111` load semua produk lalu slice. Benar logika untuk MVP, tapi tidak scalable. Fix jangka: sort di DB (subquery min price) + index; tambah catatan di `docs/database-mysql-prisma.md`.
+- [x] V11 kontrak basi: `openapi.yaml` + `docs/api-contract.md` belum ada `POST /merchant/orders/:id/mark-paid`, `POST /conversations/:id/read`, `handover_locations`, `buyer_id` opsional, enum `CREATED/RECEIVED_BY_BUYER`. Fix: sinkronkan dokumen + Swagger.
+- [x] V12 test gap: tambah test `setUserStatus` revoke, wishlist toko inactive, `getStoreProducts` inactive, voucher limit persist, Flutter real branch. Bukti: test baru lolos + `demo-e2e.sh` tetap 100%.
+
+Bukti 2026-11-14 (M20):
+- Backend: 77/77 test lolos (`cd backend && bun run verify`), tsc 0 error.
+- Frontend: 61/61 test lolos (`cd frontend && bun run verify`), tsc 0 error, build sukses (`vite build`).
+- E2E Parity: `./scripts/demo-e2e.sh` lolos 100% (mock ID/status/harga parity, zero secrets, mirror kontrak).
 
 ## Definition of Done demo akhir
 

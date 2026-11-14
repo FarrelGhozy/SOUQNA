@@ -96,8 +96,8 @@ export class AdminService {
 
       if (!isActive) {
         await tx.refreshToken.updateMany({
-          where: { userId: targetUserId, isRevoked: false },
-          data: { isRevoked: true },
+          where: { userId: targetUserId, revokedAt: null },
+          data: { revokedAt: new Date() },
         });
       }
 

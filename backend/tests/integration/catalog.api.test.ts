@@ -131,4 +131,87 @@ describe('Integration Test: Catalog, Categories & Stores API', () => {
     expect(json.data.variants.length).toBeGreaterThanOrEqual(1);
     expect(json.data.store).toBeDefined();
   });
+
+  it('GET /api/v1/stores/:id/products menyaring produk dari gerai toko nonaktif', async () => {
+    // Cari toko non-aktif (INACTIVE / SUSPENDED)
+    let inactiveStore = await prisma.store.findFirst({
+      where: { status: { in: ['INACTIVE', 'SUSPENDED'] } },
+    });
+    if (!inactiveStore) {
+      // Jika tidak ada di seed, buat gerai non-aktif dengan produk dummy
+      const owner = await prisma.user.findFirst();
+      if (owner) {
+        inactiveStore = await prisma.store.create({
+          data: {
+            ownerId: owner.id,
+            name: 'Toko Nonaktif Test',
+            slug: `store-inactive-${Date.now()}`,
+            description: 'Toko nonaktif untuk pengujian',
+            pickupLocation: 'Kampus',
+            status: 'INACTIVE',
+          },
+        });
+      }
+    }
+    if (inactiveStore) {
+      const res = await app.handle(new Request(`http://localhost/api/v1/stores/${inactiveStore.id}/products`));
+      expect(res.status).toBe(200);
+      const json: any = await res.json();
+      expect(json.data).toEqual([]);
+    }
+  });
+
+  it('POST /api/v1/wishlist/:id menolak produk dari toko nonaktif (404)', async () => {
+    // Login Budi
+    const resLogin = await app.handle(
+      new Request('http://localhost/api/v1/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'budi@kampus.ac.id', password: 'password123' }),
+      })
+    );
+    const jsonLogin: any = await resLogin.json();
+    const token = jsonLogin.data.access_token;
+
+    // Cari produk dengan toko INACTIVE atau buat satu
+    let prodInactiveStore = await prisma.product.findFirst({
+      where: { store: { status: { in: ['INACTIVE', 'SUSPENDED'] } } },
+    });
+    if (!prodInactiveStore) {
+      const cat = await prisma.category.findFirst();
+      const owner = await prisma.user.findFirst();
+      if (cat && owner) {
+        const inStore = await prisma.store.create({
+          data: {
+            ownerId: owner.id,
+            name: 'Toko Tutup Wishlist',
+            slug: `store-tutup-${Date.now()}`,
+            description: 'Toko tutup untuk pengujian wishlist',
+            pickupLocation: 'UNIDA',
+            status: 'INACTIVE',
+          },
+        });
+        prodInactiveStore = await prisma.product.create({
+          data: {
+            storeId: inStore.id,
+            categoryId: cat.id,
+            name: 'Produk Toko Tutup',
+            slug: `prod-tutup-${Date.now()}`,
+            description: 'Desc',
+            status: 'PUBLISHED',
+          },
+        });
+      }
+    }
+
+    if (prodInactiveStore) {
+      const res = await app.handle(
+        new Request(`http://localhost/api/v1/wishlist/${prodInactiveStore.id}`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        })
+      );
+      expect(res.status).toBe(404);
+    }
+  });
 });

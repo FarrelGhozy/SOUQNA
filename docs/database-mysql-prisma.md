@@ -518,3 +518,20 @@ Data awal di `backend/prisma/seed.ts` mengambil data yang 100% identik dengan se
    - `merchant.warung@unida.gontor.ac.id` (Owner Store 1)
    - `budi@unida.gontor.ac.id` (Pembeli reguler)
    - Sandi awal seluruh akun demo di-hash menggunakan Argon2id (`Bun.password.hash("password123")`).
+
+### 3.3 Catatan Kinerja & Indeks Sortir Harga (Rencana Skalabilitas Jangka Panjang)
+Pada skala katalog MVP civitas kampus (< 500 produk), pengurutan harga termurah/termahal dihitung secara in-memory global setelah penyaringan status toko/produk agar hasil paginasi akurat.
+Untuk pertumbuhan volume data skala besar (> 10.000 produk), pengurutan dioptimasi di tingkat query MySQL:
+1. Penambahan kolom denormalisasi `min_price` (`DECIMAL(12, 2)`) pada tabel `products` yang diperbarui secara atomik via trigger/Prisma middleware saat varian berubah, disertai composite index `(status, min_price)`.
+2. Alternatif query berbasis subquery join agregat:
+   ```sql
+   SELECT p.*, MIN(pv.price) AS calculated_min_price
+   FROM products p
+   JOIN product_variants pv ON pv.product_id = p.id AND pv.is_active = TRUE
+   JOIN stores s ON s.id = p.store_id AND s.status = 'ACTIVE'
+   WHERE p.status = 'PUBLISHED'
+   GROUP BY p.id
+   ORDER BY calculated_min_price ASC
+   LIMIT 12 OFFSET 0;
+   ```
+3. Indeks pendukung terpasang pada `product_variants`: `@@index([productId, isActive, price])`.

@@ -281,7 +281,7 @@ paths:
   /checkout:
     post:
       tags: [cart-checkout]
-      summary: Buat 1 checkout + N orders, kurangi stok, kosongkan cart
+      summary: Buat 1 checkout + N orders, kurangi stok, kosongkan cart (mendukung handover_locations per toko)
       security: [{ bearerAuth: [] }]
       responses:
         '201': { description: Checkout + orders }
@@ -421,10 +421,19 @@ paths:
         '200': { description: Array thread }
     post:
       tags: [social]
-      summary: Buat/ambil thread dengan toko
+      summary: Buat/ambil thread dengan toko (mendukung pembeli maupun merchant via buyer_id)
       security: [{ bearerAuth: [] }]
       responses:
         '200': { description: Thread }
+  /conversations/{conversationId}/read:
+    parameters:
+      - { name: conversationId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [social]
+      summary: Tandai seluruh pesan dalam thread telah dibaca
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Sukses ditandai dibaca }
   /conversations/{conversationId}/messages:
     parameters:
       - { name: conversationId, in: path, required: true, schema: { type: string } }

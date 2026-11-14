@@ -55,9 +55,10 @@ export class ExtraService {
   async addToWishlist(userId: string, productId: string) {
     const product = await prisma.product.findUnique({
       where: { id: productId },
+      include: { store: true },
     });
 
-    if (!product || product.status !== 'PUBLISHED') {
+    if (!product || product.status !== 'PUBLISHED' || !product.store || product.store.status !== 'ACTIVE') {
       throw new AppError(404, 'NOT_FOUND', 'Produk tidak ditemukan atau tidak tersedia.');
     }
 

@@ -267,18 +267,18 @@ class ApiClient {
   static final Map<String, List<VariantMock>> _addedVars = {};
   static final Set<String> _deletedProd = {};
 
-  StoreMock _effStore(StoreMock s) => _storeOv[s.id] ?? s;
-  List<StoreMock> _allStores() =>
-      [...storesMock, ..._extraStores].map(_effStore).toList();
+  static StoreMock _effStoreStatic(StoreMock s) => _storeOv[s.id] ?? s;
+  static List<StoreMock> _allStoresStatic() =>
+      [...storesMock, ..._extraStores].map(_effStoreStatic).toList();
 
-  ProductMock _eff(ProductMock p) {
+  static ProductMock _effStatic(ProductMock p) {
     final ov = _prodOv[p.id];
     final vars = <VariantMock>[
       for (final v in p.variants)
         VariantMock(_varOv[v.id]?.id ?? v.id, _varOv[v.id]?.label ?? v.label,
-            _varOv[v.id]?.price ?? v.price, _stockOf(v.id, _varOv[v.id]?.stock ?? v.stock)),
+            _varOv[v.id]?.price ?? v.price, (_stockOv[v.id] ?? _varOv[v.id]?.stock ?? v.stock)),
       ...(_addedVars[p.id] ?? const []).map((v) =>
-          VariantMock(v.id, v.label, v.price, _stockOf(v.id, v.stock))),
+          VariantMock(v.id, v.label, v.price, (_stockOv[v.id] ?? v.stock))),
     ];
     final deleted = _deletedProd.contains(p.id);
     return ProductMock(
@@ -289,8 +289,14 @@ class ApiClient {
     );
   }
 
-  List<ProductMock> _allProducts() =>
-      [...productsMock, ..._extraProducts].map(_eff).toList();
+  static List<ProductMock> _allProductsStatic() =>
+      [...productsMock, ..._extraProducts].map(_effStatic).toList();
+
+  StoreMock _effStore(StoreMock s) => _effStoreStatic(s);
+  List<StoreMock> _allStores() => _allStoresStatic();
+
+  ProductMock _eff(ProductMock p) => _effStatic(p);
+  List<ProductMock> _allProducts() => _allProductsStatic();
 
   ProductMock? _raw(String productId) {
     for (final p in [...productsMock, ..._extraProducts]) {
@@ -673,6 +679,36 @@ class ApiClient {
   }
 
   Future<ProductMock?> getProduct(String id) async {
+    if (!useMock) {
+      try {
+        final res = await _dio.get('/products/$id');
+        final data = res.data['data'];
+        if (data == null) return null;
+        final vars = (data['variants'] as List? ?? []).map((v) => VariantMock(
+          v['id'] as String,
+          v['label'] as String,
+          (v['price'] as num).toInt(),
+          (v['stock_quantity'] as num).toInt(),
+          v['is_active'] ?? true,
+        )).toList();
+        final imgUrl = (data['images'] is List && (data['images'] as List).isNotEmpty)
+            ? (data['images'][0]['image_url'] ?? data['images'][0]['imageUrl'] ?? data['image_url'] ?? '')
+            : (data['image_url'] ?? '');
+        return ProductMock(
+          id: data['id'] as String,
+          storeId: (data['store']?['id'] ?? data['store_id'] ?? '') as String,
+          categoryId: (data['category']?['id'] ?? data['category_id'] ?? '') as String,
+          name: data['name'] as String,
+          description: (data['description'] ?? '') as String,
+          status: ((data['status'] ?? 'published') as String).toLowerCase(),
+          imageUrl: imgUrl as String,
+          createdAt: (data['created_at'] ?? DateTime.now().toIso8601String()) as String,
+          variants: vars,
+        );
+      } catch (_) {
+        return null;
+      }
+    }
     await _delay(60);
     try {
       final p = _allProducts().firstWhere((prod) => prod.id == id);
@@ -689,6 +725,26 @@ class ApiClient {
   }
 
   Future<StoreMock?> getStore(String id) async {
+    if (!useMock) {
+      try {
+        final res = await _dio.get('/stores/$id');
+        final s = res.data['data'];
+        if (s == null) return null;
+        return StoreMock(
+          id: s['id'] as String,
+          name: s['name'] as String,
+          slug: (s['slug'] ?? '') as String,
+          pickupLocation: (s['pickup_location'] ?? s['pickupLocation'] ?? '') as String,
+          deliveryAvailable: (s['delivery_available'] ?? s['deliveryAvailable'] ?? true) as bool,
+          deliveryFee: (s['delivery_fee'] is num ? (s['delivery_fee'] as num).toInt() : (s['deliveryFee'] is num ? (s['deliveryFee'] as num).toInt() : 0)),
+          status: ((s['status'] ?? 'active') as String).toLowerCase(),
+          ownerId: (s['owner_id'] ?? s['ownerId'] ?? '') as String,
+          description: (s['description'] ?? '') as String,
+        );
+      } catch (_) {
+        return null;
+      }
+    }
     await _delay(60);
     try {
       final s = _allStores().firstWhere((st) => st.id == id);
@@ -704,13 +760,55 @@ class ApiClient {
   }
 
   Future<List<ProductMock>> getStoreProducts(String storeId) async {
+    if (!useMock) {
+      try {
+        final res = await _dio.get('/stores/$storeId/products');
+        final items = (res.data['data'] as List? ?? []);
+        return items.map((p) {
+          final vars = (p['variants'] as List? ?? []).map((v) => VariantMock(
+            v['id'] as String,
+            v['label'] as String,
+            (v['price'] as num).toInt(),
+            (v['stock_quantity'] as num).toInt(),
+            v['is_active'] ?? true,
+          )).toList();
+          final imgUrl = (p['images'] is List && (p['images'] as List).isNotEmpty)
+              ? (p['images'][0]['image_url'] ?? p['images'][0]['imageUrl'] ?? p['image_url'] ?? '')
+              : (p['image_url'] ?? '');
+          return ProductMock(
+            id: p['id'] as String,
+            storeId: (p['store']?['id'] ?? p['store_id'] ?? storeId) as String,
+            categoryId: (p['category']?['id'] ?? p['category_id'] ?? '') as String,
+            name: p['name'] as String,
+            description: (p['description'] ?? '') as String,
+            status: ((p['status'] ?? 'published') as String).toLowerCase(),
+            imageUrl: imgUrl as String,
+            createdAt: (p['created_at'] ?? DateTime.now().toIso8601String()) as String,
+            variants: vars,
+          );
+        }).toList();
+      } catch (_) {
+        return [];
+      }
+    }
     await _delay(60);
-    return _allProducts().where((p) => p.storeId == storeId && p.status == 'published').toList();
+    try {
+      final s = _allStores().firstWhere((st) => st.id == storeId);
+      final me = auth.session.value;
+      final isOwnerOrAdmin = me != null && (me.id == s.ownerId || me.role == 'admin');
+      if (!isOwnerOrAdmin && s.status != 'active') {
+        return [];
+      }
+      return _allProducts().where((p) => p.storeId == storeId && (isOwnerOrAdmin || p.status == 'published')).toList();
+    } catch (_) {
+      return [];
+    }
   }
 
   // --- Cart multi-toko (scoped per user, persisted dummy, reaktif) ---
   static const _cartPrefix = 'souqna:cart:';
   static const _stockOvKey = 'souqna:stock-overrides';
+  static const _voucherOvKey = 'souqna:voucher-used-counts';
   static final ValueNotifier<int> cartCount = ValueNotifier<int>(0);
   static final Map<String, List<CartLine>> _userCarts = {};
   static bool _initialized = false;
@@ -724,6 +822,7 @@ class ApiClient {
     _initialized = true;
     MockAuth.instance.session.addListener(_onAuthChanged);
     _loadPersistedStock();
+    _loadPersistedVouchers();
     _loadPersistedCart(_currentCartKey);
     _notifyCart();
   }
@@ -793,6 +892,49 @@ class ApiClient {
     } catch (_) {}
   }
 
+  static Future<void> _saveVoucherOverrides() async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      final map = <String, int>{};
+      for (final v in vouchersMock) {
+        if (v.usedCount > 0) map[v.code] = v.usedCount;
+      }
+      await sp.setString(_voucherOvKey, jsonEncode(map));
+    } catch (_) {}
+  }
+
+  static Future<void> _loadPersistedVouchers() async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      final raw = sp.getString(_voucherOvKey);
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map<String, dynamic>) {
+          decoded.forEach((code, count) {
+            final idx = vouchersMock.indexWhere((x) => x.code == code);
+            if (idx >= 0 && count is num) {
+              final cur = vouchersMock[idx];
+              vouchersMock[idx] = VoucherMock(
+                id: cur.id,
+                code: cur.code,
+                description: cur.description,
+                discountType: cur.discountType,
+                discountValue: cur.discountValue,
+                maximumDiscount: cur.maximumDiscount,
+                minimumSubtotal: cur.minimumSubtotal,
+                startsAt: cur.startsAt,
+                endsAt: cur.endsAt,
+                isActive: cur.isActive,
+                usageLimit: cur.usageLimit,
+                usedCount: count.toInt(),
+              );
+            }
+          });
+        }
+      }
+    } catch (_) {}
+  }
+
   static List<CartLine> _getCart([String? key]) {
     final k = key ?? _currentCartKey;
     if (!_userCarts.containsKey(k)) {
@@ -852,12 +994,12 @@ class ApiClient {
   int _stockOf(String variantId, int base) => _stockOv[variantId] ?? base;
 
   static ({ProductMock p, VariantMock v, StoreMock? s})? _resolveVariantStatic(String variantId) {
-    for (final p in productsMock) {
+    for (final p in _allProductsStatic()) {
       for (final v in p.variants) {
         if (v.id == variantId) {
           StoreMock? s;
           try {
-            s = storesMock.firstWhere((x) => x.id == p.storeId);
+            s = _allStoresStatic().firstWhere((x) => x.id == p.storeId);
           } catch (_) {}
           return (p: p, v: v, s: s);
         }
@@ -1117,6 +1259,7 @@ class ApiClient {
           usageLimit: cur.usageLimit,
           usedCount: cur.usedCount + 1,
         );
+        await _saveVoucherOverrides();
       }
     }
 

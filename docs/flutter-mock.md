@@ -62,12 +62,13 @@ override. Kondisi aktual:
 
 | Data | Persist? | Catatan |
 |---|---|---|
-| ID sesi preset | Ya | Direkonstruksi dari `usersMock` |
-| User baru (email asing) | Tidak penuh | `_extras` in-memory; hanya email yang disimpan |
-| Override nama/telepon/lokasi | Terbatas | Disimpan per user, pemulihan belum lengkap |
-| `hasStore`/`store_id` setelah buat toko | Tidak | Hilang setelah restart |
+| ID sesi preset | Ya | Direkonstruksi dari `usersMock` via JSON session map |
+| User baru (email & register) | Ya | Disimpan terstruktur dalam JSON map `_extraKey` |
+| Override nama/telepon/lokasi | Ya | Format JSON map `$_ovKey:<id>` lengkap |
+| `hasStore`/`store_id` & role setelah buat toko | Ya | Terintegrasi ke JSON profile override `$_ovKey:<id>` |
 | `sellerMode` per-user | Ya | `souqna:seller-mode:<userId>`, default false |
-| Cart/order/wishlist/chat | In-memory | Belum selaras dengan persistensi web |
+| Keranjang Belanja & Kuota Voucher | Ya | Scoped per user di `souqna:cart:<userId>` & `souqna:voucher-used-counts` |
+| Order / Wishlist / Chat | In-memory | Simulasi in-memory per sesi (dual-mode HTTP Dio tersedia untuk katalog & auth) |
 
 Perbaikan persistensi dan scoping ada di issue #11 dan #16. Jangan mengklaim
 Flutter “sudah persisten penuh” sampai diperbaiki dan diuji.

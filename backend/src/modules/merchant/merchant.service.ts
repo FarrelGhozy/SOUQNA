@@ -746,17 +746,17 @@ export class MerchantService {
         },
       });
 
-      await tx.orderStatusHistory.create({
-        data: {
-          orderId,
-          fromStatus: order.status,
-          toStatus: nextStatus,
-          changedBy: userId,
-          note: nextStatus === OrderStatus.COMPLETED
-            ? 'Tunai diterima merchant. Barang sudah diterima pembeli, pesanan selesai (COMPLETED).'
-            : 'Tunai diterima merchant.',
-        },
-      });
+      if (nextStatus !== order.status) {
+        await tx.orderStatusHistory.create({
+          data: {
+            orderId,
+            fromStatus: order.status,
+            toStatus: nextStatus,
+            changedBy: userId,
+            note: 'Tunai diterima merchant. Barang sudah diterima pembeli, pesanan selesai (COMPLETED).',
+          },
+        });
+      }
 
       return ord;
     });
