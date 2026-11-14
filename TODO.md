@@ -236,6 +236,16 @@ Bukti 2026-11-14 (M20):
 - Frontend: 61/61 test lolos (`cd frontend && bun run verify`), tsc 0 error, build sukses (`vite build`).
 - E2E Parity: `./scripts/demo-e2e.sh` lolos 100% (mock ID/status/harga parity, zero secrets, mirror kontrak).
 
+## M21 — Sisa Validasi M20 (Belum Dikerjakan)
+
+> Hasil validasi 2026-11-14 atas klaim M20. M20 mayoritas benar dan hijau stabil sekuensial (backend 77/77, frontend 61/61, `demo-e2e.sh` LOLOS). Item di bawah luput / baru muncul. Gate sekuensial (jangan paralel): `cd backend && bun run verify`, lalu `cd frontend && bun run verify`, lalu `./scripts/demo-e2e.sh`.
+
+- [ ] W1 roles fallback basi: `auth.middleware.ts` pakai `liveRoles.length > 0 ? liveRoles : payload.roles`. Jika semua role dicabut (live kosong), fallback ke JWT basi → ex-admin tetap admin sampai token expired. Fix: pakai `liveRoles` langsung tanpa fallback.
+- [ ] W2 audit pelunasan hilang: `merchant.service.ts markPaid` kini skip history bila status tidak berubah. Lunas dini (`ACCEPTED/READY/OUT`) tidak tinggalkan jejak. Fix: catat event pembayaran (audit log / kolom `payment_status` history) walau status sama.
+- [ ] W3 isolasi test: M18 `beforeAll` reseed DB (`m18_real_api_integration.test.ts:16-22`) + jalan paralel dengan backend test = flaky (backend 62+7 fail, frontend 59+2 fail dalam satu window; sekuensial hijau). Fix: dokumentasikan gate sekuensial di `docs/backend-testing-strategy.md` / `docs/testing-deploy.md`, atau M18 tanpa reseed destruktif.
+- [ ] W4 Flutter real roadmap: cart/checkout/orders/wishlist/review/chat masih mock-only (real baru katalog+auth+produk/toko detail). Sudah jujur di `flutter/AGENTS.md` + `docs/flutter-mock.md`. Lanjut: branch real bertahap per modul + test Dio.
+- [ ] W5 voucher limit seed: `HEMAT5K` seed tanpa `usage_limit`, jadi uji persist hanya uji increment, bukan penolakan limit. Fix: seed/test voucher berlimit + uji tolak saat habis (web mock, Flutter, backend).
+
 ## Definition of Done demo akhir
 
 - Web dan Android memakai data/perilaku parity.
