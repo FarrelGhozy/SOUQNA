@@ -11,6 +11,8 @@ export interface UploadOptions {
   folder: StorageFolder;
   originalFilename?: string;
   mimeType: string;
+  /** Opsional: kunci deterministik (misal "products/ayam-geprek.jpg") agar re-seed tidak menduplikasi objek. */
+  key?: string;
 }
 
 export interface IStorageService {

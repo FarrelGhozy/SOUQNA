@@ -54,4 +54,10 @@ export const env = {
   S3_FORCE_PATH_STYLE: process.env.S3_FORCE_PATH_STYLE === 'true',
 
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || '',
+
+  ADMIN_EMAIL: process.env.ADMIN_EMAIL || 'admin@souqna.id',
+  ADMIN_PASSWORD: process.env.ADMIN_PASSWORD || 'password123',
+  ADMIN_FULL_NAME: process.env.ADMIN_FULL_NAME || 'Admin Souqna',
+  ADMIN_PHONE: process.env.ADMIN_PHONE || '081234567890',
+  ADMIN_LOCATION: process.env.ADMIN_LOCATION || 'Gedung Rektorat UNIDA',
 };

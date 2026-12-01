@@ -14,7 +14,9 @@
     "prisma:migrate": "bun run prisma:exec migrate dev",
     "prisma:push": "bun run prisma:exec db push",
     "prisma:studio": "bun run prisma:exec studio",
-    "seed": "bun run --env-file=.env prisma/seed.ts"
+    "seed": "bun run --env-file=.env prisma/seed.ts",
+    "seed:reset": "bun run --env-file=.env prisma/seed.ts -- --reset",
+    "seed:demo": "bun run --env-file=.env prisma/seed-demo.ts"
   },
   "prisma": {
     "seed": "bun run prisma/seed.ts"

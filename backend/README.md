@@ -90,9 +90,20 @@ bun run prisma:push
 #    - ATAU bila ingin membuat & menerapkan riwayat migrasi SQL formal:
 bun run prisma:migrate
 
-# 3. Isi data demo awal (user civitas, kategori, 4 toko, 20 produk, voucher)
+# 3. Pilih salah satu mode seeding:
+#    a) Seed kosong (Admin-only dari backend/.env — aman dijalankan ulang saat ganti ADMIN_*):
 bun run seed
+
+#    b) Seed reset (kosongkan seluruh tabel DB, lalu isi hanya akun Admin dari backend/.env):
+bun run seed:reset
+
+#    c) Seed demo lengkap (kosongkan tabel, isi Admin dari .env + data demo + upload gambar ke Local/S3):
+bun run seed:demo
 ```
+
+> **Catatan Admin & Upload Gambar Demo:**
+> - Kredensial Admin awal diatur di `backend/.env` (`ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_FULL_NAME`, `ADMIN_PHONE`, `ADMIN_LOCATION`). Jika diubah di kemudian hari, jalankan ulang `bun run seed` (sesi refresh token admin lama otomatis dicabut).
+> - Pada `bun run seed:demo`, seluruh gambar produk & avatar demo otomatis diunggah ke storage aktif sesuai `STORAGE_DRIVER` di `backend/.env` (`s3` → bucket S3, `local` → `backend/uploads/`).
 
 ### Perintah Prisma Tambahan
 
@@ -101,13 +112,13 @@ bun run seed
 bun run prisma:studio
 ```
 
-### Akun Demo Hasil Seed (`bun run seed`)
+### Akun Demo Hasil `bun run seed:demo`
 
-Seluruh akun demo memakai password: `password123`
+Seluruh akun demo memakai password `password123` (khusus Admin mengikuti `ADMIN_EMAIL` & `ADMIN_PASSWORD` di `backend/.env`):
 
 | Peran | Email |
 |---|---|
-| Admin | `admin@souqna.id` |
+| Admin | `admin@souqna.id` *(atau sesuai `ADMIN_EMAIL`)* |
 | Merchant (Kantin Berkah Jaya) | `siti@kantin.id` |
 | Buyer (Pembeli) | `budi@kampus.ac.id` |
 

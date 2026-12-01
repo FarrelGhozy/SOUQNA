@@ -32,10 +32,12 @@ export class S3StorageDriver implements IStorageService {
         return '.png';
       case 'image/webp':
         return '.webp';
+      case 'image/svg+xml':
+        return '.svg';
       default:
         if (filename && filename.includes('.')) {
           const ext = path.extname(filename).toLowerCase();
-          if (['.jpg', '.jpeg', '.png', '.webp'].includes(ext)) {
+          if (['.jpg', '.jpeg', '.png', '.webp', '.svg'].includes(ext)) {
             return ext === '.jpeg' ? '.jpg' : ext;
           }
         }
@@ -48,8 +50,9 @@ export class S3StorageDriver implements IStorageService {
     options: UploadOptions
   ): Promise<StorageUploadResult> {
     const ext = this.getExtension(options.mimeType, options.originalFilename);
-    const filename = `${crypto.randomUUID()}${ext}`;
-    const key = `${options.folder}/${filename}`;
+    const key = options.key
+      ? options.key.replace(/^\/+/, '').replace(/\.\./g, '')
+      : `${options.folder}/${crypto.randomUUID()}${ext}`;
 
     let buffer: Uint8Array;
     if (file instanceof Blob) {

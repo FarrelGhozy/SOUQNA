@@ -21,10 +21,12 @@ export class LocalStorageDriver implements IStorageService {
         return '.png';
       case 'image/webp':
         return '.webp';
+      case 'image/svg+xml':
+        return '.svg';
       default:
         if (filename && filename.includes('.')) {
           const ext = path.extname(filename).toLowerCase();
-          if (['.jpg', '.jpeg', '.png', '.webp'].includes(ext)) {
+          if (['.jpg', '.jpeg', '.png', '.webp', '.svg'].includes(ext)) {
             return ext === '.jpeg' ? '.jpg' : ext;
           }
         }
@@ -37,13 +39,12 @@ export class LocalStorageDriver implements IStorageService {
     options: UploadOptions
   ): Promise<StorageUploadResult> {
     const ext = this.getExtension(options.mimeType, options.originalFilename);
-    const filename = `${crypto.randomUUID()}${ext}`;
-    const targetDir = path.join(this.baseDir, options.folder);
+    const key = options.key
+      ? options.key.replace(/^\/+/, '').replace(/\.\./g, '')
+      : `${options.folder}/${crypto.randomUUID()}${ext}`;
+    const fullPath = path.join(this.baseDir, key);
 
-    await fs.mkdir(targetDir, { recursive: true });
-
-    const key = `${options.folder}/${filename}`;
-    const fullPath = path.join(targetDir, filename);
+    await fs.mkdir(path.dirname(fullPath), { recursive: true });
 
     let buffer: Uint8Array;
     if (file instanceof Blob) {
