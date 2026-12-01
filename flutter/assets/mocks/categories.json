@@ -31,14 +31,7 @@
     "id": "cat-05",
     "name": "Perawatan Diri",
     "slug": "perawatan-diri",
-    "description": "Sabun, pomade halal, hair tonic, dan kebutuhan grooming kampus",
-    "is_active": true
-  },
-  {
-    "id": "cat-06",
-    "name": "Jasa Kampus",
-    "slug": "jasa-kampus",
-    "description": "Laundry kiloan, cuci almamater/sprei, dan pangkas rambut U3",
+    "description": "Sabun, perlengkapan mandi, dan perawatan diri harian asrama",
     "is_active": true
   }
 ]

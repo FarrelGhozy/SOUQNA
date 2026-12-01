@@ -14,7 +14,9 @@
         "id": "var-01a",
         "product_id": "prod-01",
         "label": "Level 1 + Es Teh",
-        "options": { "level": "1" },
+        "options": {
+          "level": "1"
+        },
         "price": 12000,
         "stock_quantity": 20,
         "is_active": true
@@ -23,7 +25,9 @@
         "id": "var-01b",
         "product_id": "prod-01",
         "label": "Level 5 + Es Teh",
-        "options": { "level": "5" },
+        "options": {
+          "level": "5"
+        },
         "price": 13000,
         "stock_quantity": 0,
         "is_active": true
@@ -45,7 +49,9 @@
         "id": "var-02a",
         "product_id": "prod-02",
         "label": "Less Sugar",
-        "options": { "gula": "sedikit" },
+        "options": {
+          "gula": "sedikit"
+        },
         "price": 10000,
         "stock_quantity": 30,
         "is_active": true
@@ -54,7 +60,9 @@
         "id": "var-02b",
         "product_id": "prod-02",
         "label": "Normal Sugar",
-        "options": { "gula": "normal" },
+        "options": {
+          "gula": "normal"
+        },
         "price": 10000,
         "stock_quantity": 25,
         "is_active": true
@@ -76,7 +84,9 @@
         "id": "var-03a",
         "product_id": "prod-03",
         "label": "Soto + Nasi Campur",
-        "options": { "penyajian": "campur" },
+        "options": {
+          "penyajian": "campur"
+        },
         "price": 13000,
         "stock_quantity": 25,
         "is_active": true
@@ -85,7 +95,9 @@
         "id": "var-03b",
         "product_id": "prod-03",
         "label": "Soto Pisah Nasi",
-        "options": { "penyajian": "pisah" },
+        "options": {
+          "penyajian": "pisah"
+        },
         "price": 14000,
         "stock_quantity": 15,
         "is_active": true
@@ -107,7 +119,9 @@
         "id": "var-04a",
         "product_id": "prod-04",
         "label": "Sabun + Pasta + Sikat",
-        "options": { "paket": "lengkap" },
+        "options": {
+          "paket": "lengkap"
+        },
         "price": 26000,
         "stock_quantity": 20,
         "is_active": true
@@ -116,7 +130,9 @@
         "id": "var-04b",
         "product_id": "prod-04",
         "label": "Refill Sabun Cair 450ml",
-        "options": { "paket": "refill" },
+        "options": {
+          "paket": "refill"
+        },
         "price": 19000,
         "stock_quantity": 30,
         "is_active": true
@@ -138,7 +154,9 @@
         "id": "var-05a",
         "product_id": "prod-05",
         "label": "Roti Sobek Cokelat",
-        "options": { "rasa": "cokelat" },
+        "options": {
+          "rasa": "cokelat"
+        },
         "price": 12000,
         "stock_quantity": 24,
         "is_active": true
@@ -147,7 +165,9 @@
         "id": "var-05b",
         "product_id": "prod-05",
         "label": "Roti Tawar Kupas",
-        "options": { "rasa": "tawar" },
+        "options": {
+          "rasa": "tawar"
+        },
         "price": 15000,
         "stock_quantity": 18,
         "is_active": true
@@ -169,7 +189,9 @@
         "id": "var-06a",
         "product_id": "prod-06",
         "label": "Goreng Original (5 pcs)",
-        "options": { "varian": "goreng" },
+        "options": {
+          "varian": "goreng"
+        },
         "price": 16500,
         "stock_quantity": 40,
         "is_active": true
@@ -178,7 +200,9 @@
         "id": "var-06b",
         "product_id": "prod-06",
         "label": "Kuah Soto (5 pcs)",
-        "options": { "varian": "soto" },
+        "options": {
+          "varian": "soto"
+        },
         "price": 16000,
         "stock_quantity": 35,
         "is_active": true
@@ -200,7 +224,9 @@
         "id": "var-07a",
         "product_id": "prod-07",
         "label": "Hardcover Edisi Revisi",
-        "options": { "jilid": "hardcover" },
+        "options": {
+          "jilid": "hardcover"
+        },
         "price": 95000,
         "stock_quantity": 20,
         "is_active": true
@@ -209,7 +235,9 @@
         "id": "var-07b",
         "product_id": "prod-07",
         "label": "Softcover Saku",
-        "options": { "jilid": "softcover" },
+        "options": {
+          "jilid": "softcover"
+        },
         "price": 55000,
         "stock_quantity": 30,
         "is_active": true
@@ -231,7 +259,9 @@
         "id": "var-08a",
         "product_id": "prod-08",
         "label": "Jilid 1 (Dasar)",
-        "options": { "jilid": "1" },
+        "options": {
+          "jilid": "1"
+        },
         "price": 48000,
         "stock_quantity": 40,
         "is_active": true
@@ -240,7 +270,9 @@
         "id": "var-08b",
         "product_id": "prod-08",
         "label": "Jilid 2 (Menengah)",
-        "options": { "jilid": "2" },
+        "options": {
+          "jilid": "2"
+        },
         "price": 52000,
         "stock_quantity": 35,
         "is_active": true
@@ -262,7 +294,9 @@
         "id": "var-09a",
         "product_id": "prod-09",
         "label": "Softcover 310 hlm",
-        "options": { "edisi": "mahasiswa" },
+        "options": {
+          "edisi": "mahasiswa"
+        },
         "price": 65000,
         "stock_quantity": 35,
         "is_active": true
@@ -284,7 +318,9 @@
         "id": "var-10a",
         "product_id": "prod-10",
         "label": "Telur Mata Sapi",
-        "options": { "topping": "telur" },
+        "options": {
+          "topping": "telur"
+        },
         "price": 14000,
         "stock_quantity": 20,
         "is_active": true
@@ -293,7 +329,9 @@
         "id": "var-10b",
         "product_id": "prod-10",
         "label": "Pedas Ayam Suwir",
-        "options": { "topping": "ayam" },
+        "options": {
+          "topping": "ayam"
+        },
         "price": 16000,
         "stock_quantity": 18,
         "is_active": true
@@ -315,7 +353,9 @@
         "id": "var-11a",
         "product_id": "prod-11",
         "label": "Original Pangsit",
-        "options": { "varian": "original" },
+        "options": {
+          "varian": "original"
+        },
         "price": 11000,
         "stock_quantity": 25,
         "is_active": true
@@ -324,7 +364,9 @@
         "id": "var-11b",
         "product_id": "prod-11",
         "label": "Mie Ayam Bakso",
-        "options": { "varian": "bakso" },
+        "options": {
+          "varian": "bakso"
+        },
         "price": 14000,
         "stock_quantity": 20,
         "is_active": true
@@ -346,7 +388,9 @@
         "id": "var-12a",
         "product_id": "prod-12",
         "label": "Manis Dingin",
-        "options": { "rasa": "manis" },
+        "options": {
+          "rasa": "manis"
+        },
         "price": 4000,
         "stock_quantity": 60,
         "is_active": true
@@ -355,7 +399,9 @@
         "id": "var-12b",
         "product_id": "prod-12",
         "label": "Tawar Dingin",
-        "options": { "rasa": "tawar" },
+        "options": {
+          "rasa": "tawar"
+        },
         "price": 3500,
         "stock_quantity": 40,
         "is_active": true
@@ -377,7 +423,9 @@
         "id": "var-13a",
         "product_id": "prod-13",
         "label": "Jus Alpukat Cokelat",
-        "options": { "buah": "alpukat" },
+        "options": {
+          "buah": "alpukat"
+        },
         "price": 10000,
         "stock_quantity": 20,
         "is_active": true
@@ -386,7 +434,9 @@
         "id": "var-13b",
         "product_id": "prod-13",
         "label": "Jus Mangga Harum Manis",
-        "options": { "buah": "mangga" },
+        "options": {
+          "buah": "mangga"
+        },
         "price": 9000,
         "stock_quantity": 20,
         "is_active": true
@@ -408,7 +458,9 @@
         "id": "var-14a",
         "product_id": "prod-14",
         "label": "Paket Reguler (Ayam Bakar + Sayur)",
-        "options": { "paket": "reguler" },
+        "options": {
+          "paket": "reguler"
+        },
         "price": 22000,
         "stock_quantity": 50,
         "is_active": true
@@ -417,7 +469,9 @@
         "id": "var-14b",
         "product_id": "prod-14",
         "label": "Paket VIP (+ Buah & Air Mineral)",
-        "options": { "paket": "vip" },
+        "options": {
+          "paket": "vip"
+        },
         "price": 28000,
         "stock_quantity": 30,
         "is_active": true
@@ -439,7 +493,9 @@
         "id": "var-15a",
         "product_id": "prod-15",
         "label": "Singkong Balado 200g",
-        "options": { "rasa": "balado" },
+        "options": {
+          "rasa": "balado"
+        },
         "price": 10000,
         "stock_quantity": 30,
         "is_active": true
@@ -448,7 +504,9 @@
         "id": "var-15b",
         "product_id": "prod-15",
         "label": "Pisang Cokelat 200g",
-        "options": { "rasa": "cokelat" },
+        "options": {
+          "rasa": "cokelat"
+        },
         "price": 13000,
         "stock_quantity": 25,
         "is_active": true
@@ -470,7 +528,9 @@
         "id": "var-16a",
         "product_id": "prod-16",
         "label": "Air Mineral 600ml (Pack 6)",
-        "options": { "isi": "6 botol" },
+        "options": {
+          "isi": "6 botol"
+        },
         "price": 18000,
         "stock_quantity": 30,
         "is_active": true
@@ -479,7 +539,9 @@
         "id": "var-16b",
         "product_id": "prod-16",
         "label": "Teh Melati 350ml (Pack 4)",
-        "options": { "isi": "4 botol" },
+        "options": {
+          "isi": "4 botol"
+        },
         "price": 16000,
         "stock_quantity": 25,
         "is_active": true
@@ -501,7 +563,9 @@
         "id": "var-17a",
         "product_id": "prod-17",
         "label": "Deterjen Cair 750ml",
-        "options": { "jenis": "deterjen" },
+        "options": {
+          "jenis": "deterjen"
+        },
         "price": 18500,
         "stock_quantity": 28,
         "is_active": true
@@ -510,7 +574,9 @@
         "id": "var-17b",
         "product_id": "prod-17",
         "label": "Pewangi Konsentrat 800ml",
-        "options": { "jenis": "pewangi" },
+        "options": {
+          "jenis": "pewangi"
+        },
         "price": 15000,
         "stock_quantity": 25,
         "is_active": true
@@ -532,7 +598,9 @@
         "id": "var-18a",
         "product_id": "prod-18",
         "label": "100 Lembar Bergaris",
-        "options": { "kertas": "bergaris" },
+        "options": {
+          "kertas": "bergaris"
+        },
         "price": 14000,
         "stock_quantity": 45,
         "is_active": true
@@ -541,7 +609,9 @@
         "id": "var-18b",
         "product_id": "prod-18",
         "label": "100 Lembar Grid",
-        "options": { "kertas": "grid" },
+        "options": {
+          "kertas": "grid"
+        },
         "price": 15000,
         "stock_quantity": 30,
         "is_active": true
@@ -563,7 +633,9 @@
         "id": "var-19a",
         "product_id": "prod-19",
         "label": "Pulpen Gel Hitam 0.5mm (3 pcs)",
-        "options": { "paket": "pulpen" },
+        "options": {
+          "paket": "pulpen"
+        },
         "price": 12000,
         "stock_quantity": 50,
         "is_active": true
@@ -572,7 +644,9 @@
         "id": "var-19b",
         "product_id": "prod-19",
         "label": "Highlighter Pastel (4 warna)",
-        "options": { "paket": "highlighter" },
+        "options": {
+          "paket": "highlighter"
+        },
         "price": 18000,
         "stock_quantity": 25,
         "is_active": true
@@ -594,7 +668,9 @@
         "id": "var-20a",
         "product_id": "prod-20",
         "label": "Cetakan Terbaru (Softcover)",
-        "options": { "cetakan": "terbaru" },
+        "options": {
+          "cetakan": "terbaru"
+        },
         "price": 58000,
         "stock_quantity": 30,
         "is_active": true
@@ -616,7 +692,9 @@
         "id": "var-21a",
         "product_id": "prod-21",
         "label": "Softcover 240 hlm",
-        "options": { "edisi": "reguler" },
+        "options": {
+          "edisi": "reguler"
+        },
         "price": 72000,
         "stock_quantity": 22,
         "is_active": true
@@ -638,252 +716,11 @@
         "id": "var-22a",
         "product_id": "prod-22",
         "label": "Edisi Fakultas Ekonomi",
-        "options": { "edisi": "fem" },
+        "options": {
+          "edisi": "fem"
+        },
         "price": 68000,
         "stock_quantity": 25,
-        "is_active": true
-      }
-    ]
-  },
-  {
-    "id": "prod-23",
-    "store_id": "store-05",
-    "category_id": "cat-06",
-    "name": "Laundry Kiloan Cuci + Setrika Reguler",
-    "slug": "laundry-kiloan-cuci-setrika-reguler",
-    "description": "Layanan laundry kiloan bersih, wangi, dan lipat rapi dari U3 Laundry UNIDA. Estimasi selesai 2 hari kerja, bisa antar-jemput asrama.",
-    "status": "published",
-    "image_url": "/images/products/laundry-kiloan.jpg",
-    "created_at": "2026-11-09T03:00:00.000Z",
-    "variants": [
-      {
-        "id": "var-23a",
-        "product_id": "prod-23",
-        "label": "Paket 3 Kg (2 Hari)",
-        "options": { "berat": "3kg" },
-        "price": 18000,
-        "stock_quantity": 100,
-        "is_active": true
-      },
-      {
-        "id": "var-23b",
-        "product_id": "prod-23",
-        "label": "Paket 5 Kg (2 Hari)",
-        "options": { "berat": "5kg" },
-        "price": 28000,
-        "stock_quantity": 100,
-        "is_active": true
-      }
-    ]
-  },
-  {
-    "id": "prod-24",
-    "store_id": "store-05",
-    "category_id": "cat-06",
-    "name": "Laundry Kiloan Ekspres 24 Jam",
-    "slug": "laundry-kiloan-ekspres-24-jam",
-    "description": "Layanan cuci-kering-setrika kilat 1 hari selesai untuk pakaian kuliah mendesak dari U3 Laundry UNIDA.",
-    "status": "published",
-    "image_url": "/images/products/laundry-ekspres.jpg",
-    "created_at": "2026-11-08T03:00:00.000Z",
-    "variants": [
-      {
-        "id": "var-24a",
-        "product_id": "prod-24",
-        "label": "Paket 3 Kg (24 Jam)",
-        "options": { "berat": "3kg" },
-        "price": 27000,
-        "stock_quantity": 50,
-        "is_active": true
-      },
-      {
-        "id": "var-24b",
-        "product_id": "prod-24",
-        "label": "Paket 5 Kg (24 Jam)",
-        "options": { "berat": "5kg" },
-        "price": 42000,
-        "stock_quantity": 50,
-        "is_active": true
-      }
-    ]
-  },
-  {
-    "id": "prod-25",
-    "store_id": "store-05",
-    "category_id": "cat-06",
-    "name": "Cuci Satuan Jas Almamater UNIDA",
-    "slug": "cuci-satuan-jas-almamater-unida",
-    "description": "Perawatan khusus cuci satuan jas almamater UNIDA Gontor dengan setrika uap dan hanger agar bentuk bahu tetap rapi.",
-    "status": "published",
-    "image_url": "/images/products/cuci-almamater.jpg",
-    "created_at": "2026-11-07T03:00:00.000Z",
-    "variants": [
-      {
-        "id": "var-25a",
-        "product_id": "prod-25",
-        "label": "Cuci + Setrika Uap + Gantung",
-        "options": { "layanan": "uap" },
-        "price": 15000,
-        "stock_quantity": 60,
-        "is_active": true
-      }
-    ]
-  },
-  {
-    "id": "prod-26",
-    "store_id": "store-05",
-    "category_id": "cat-06",
-    "name": "Cuci Satuan Jaket & Baju Koko",
-    "slug": "cuci-satuan-jaket-baju-koko",
-    "description": "Cuci satuan lembut tanpa merusak warna dan jahitan untuk jaket tebal, hoodie, baju koko, maupun gamis.",
-    "status": "published",
-    "image_url": "/images/products/cuci-jaket.jpg",
-    "created_at": "2026-11-06T03:00:00.000Z",
-    "variants": [
-      {
-        "id": "var-26a",
-        "product_id": "prod-26",
-        "label": "Jaket Tebal / Hoodie",
-        "options": { "item": "jaket" },
-        "price": 14000,
-        "stock_quantity": 60,
-        "is_active": true
-      },
-      {
-        "id": "var-26b",
-        "product_id": "prod-26",
-        "label": "Baju Koko / Gamis",
-        "options": { "item": "koko" },
-        "price": 12000,
-        "stock_quantity": 60,
-        "is_active": true
-      }
-    ]
-  },
-  {
-    "id": "prod-27",
-    "store_id": "store-05",
-    "category_id": "cat-06",
-    "name": "Cuci Sprei & Selimut Asrama",
-    "slug": "cuci-sprei-selimut-asrama",
-    "description": "Layanan pencucian sprei, sarung bantal, dan selimut ukuran single asrama dengan antibakteri dan pewangi segar.",
-    "status": "published",
-    "image_url": "/images/products/cuci-sprei.jpg",
-    "created_at": "2026-11-05T03:00:00.000Z",
-    "variants": [
-      {
-        "id": "var-27a",
-        "product_id": "prod-27",
-        "label": "Sprei + Sarung Bantal",
-        "options": { "item": "sprei" },
-        "price": 15000,
-        "stock_quantity": 50,
-        "is_active": true
-      },
-      {
-        "id": "var-27b",
-        "product_id": "prod-27",
-        "label": "Selimut / Bedcover Single",
-        "options": { "item": "selimut" },
-        "price": 25000,
-        "stock_quantity": 40,
-        "is_active": true
-      }
-    ]
-  },
-  {
-    "id": "prod-28",
-    "store_id": "store-06",
-    "category_id": "cat-06",
-    "name": "Pangkas Rambut Reguler Mahasiswa/Dosen",
-    "slug": "pangkas-rambut-reguler-u3",
-    "description": "Voucher layanan pangkas rambut rapi sesuai disiplin kerapian kampus UNIDA Gontor. Bayar tunai COD langsung di Gerai Barbershop U3.",
-    "status": "published",
-    "image_url": "/images/products/pangkas-rambut.jpg",
-    "created_at": "2026-11-04T03:00:00.000Z",
-    "variants": [
-      {
-        "id": "var-28a",
-        "product_id": "prod-28",
-        "label": "Potong Rapi Standar Pesantren",
-        "options": { "paket": "reguler" },
-        "price": 15000,
-        "stock_quantity": 80,
-        "is_active": true
-      }
-    ]
-  },
-  {
-    "id": "prod-29",
-    "store_id": "store-06",
-    "category_id": "cat-06",
-    "name": "Paket Potong + Cuci + Pijat Ringan",
-    "slug": "paket-potong-cuci-pijat-ringan",
-    "description": "Paket lengkap perawatan di Barbershop U3 UNIDA: pangkas rambut rapi, keramas sampo segar, pijat kepala ringan, dan styling pomade.",
-    "status": "published",
-    "image_url": "/images/products/paket-grooming.jpg",
-    "created_at": "2026-11-03T03:00:00.000Z",
-    "variants": [
-      {
-        "id": "var-29a",
-        "product_id": "prod-29",
-        "label": "Full Grooming U3",
-        "options": { "paket": "lengkap" },
-        "price": 25000,
-        "stock_quantity": 60,
-        "is_active": true
-      }
-    ]
-  },
-  {
-    "id": "prod-30",
-    "store_id": "store-06",
-    "category_id": "cat-05",
-    "name": "Pomade Halal Waterbased U3",
-    "slug": "pomade-halal-waterbased-u3",
-    "description": "Pomade berbasis air yang mudah dibilas saat berwudhu, aroma segar maskulin, menjaga rambut rapi sepanjang hari kuliah.",
-    "status": "published",
-    "image_url": "/images/products/pomade-halal.jpg",
-    "created_at": "2026-11-02T03:00:00.000Z",
-    "variants": [
-      {
-        "id": "var-30a",
-        "product_id": "prod-30",
-        "label": "Medium Hold 100g",
-        "options": { "hold": "medium" },
-        "price": 38000,
-        "stock_quantity": 25,
-        "is_active": true
-      },
-      {
-        "id": "var-30b",
-        "product_id": "prod-30",
-        "label": "Strong Hold 100g",
-        "options": { "hold": "strong" },
-        "price": 42000,
-        "stock_quantity": 20,
-        "is_active": true
-      }
-    ]
-  },
-  {
-    "id": "prod-31",
-    "store_id": "store-06",
-    "category_id": "cat-05",
-    "name": "Hair Tonic Ginseng & Vitamin Rambut",
-    "slug": "hair-tonic-ginseng-vitamin-rambut",
-    "description": "Hair tonic dingin penyegar kulit kepala dari Barbershop U3 untuk mengurangi ketombe dan menjaga kekuatan akar rambut.",
-    "status": "published",
-    "image_url": "/images/products/hair-tonic.jpg",
-    "created_at": "2026-11-01T03:00:00.000Z",
-    "variants": [
-      {
-        "id": "var-31a",
-        "product_id": "prod-31",
-        "label": "Botol 150ml",
-        "options": { "ukuran": "150ml" },
-        "price": 32000,
-        "stock_quantity": 22,
         "is_active": true
       }
     ]
@@ -903,7 +740,9 @@
         "id": "var-32a",
         "product_id": "prod-32",
         "label": "Biru UNIDA + Pin",
-        "options": { "warna": "biru-unida" },
+        "options": {
+          "warna": "biru-unida"
+        },
         "price": 20000,
         "stock_quantity": 40,
         "is_active": true
@@ -925,7 +764,9 @@
         "id": "var-33a",
         "product_id": "prod-33",
         "label": "Kaleng 250ml",
-        "options": { "ukuran": "250ml" },
+        "options": {
+          "ukuran": "250ml"
+        },
         "price": 9000,
         "stock_quantity": 10,
         "is_active": true

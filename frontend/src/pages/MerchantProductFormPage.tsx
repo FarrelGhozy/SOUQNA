@@ -193,7 +193,7 @@ export function MerchantProductFormPage() {
           <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
             <Input
               label="Nama Produk *"
-              placeholder="Cth: Nasi Ayam Geprek Level 2 / Jasa Cetak Banner"
+              placeholder="Cth: Nasi Ayam Geprek Level 2 / Buku Al-Jawhar Jilid 1"
               value={name}
               onChange={(e) => setName(e.target.value)}
               required

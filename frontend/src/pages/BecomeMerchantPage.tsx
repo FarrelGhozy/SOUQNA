@@ -115,7 +115,7 @@ export function BecomeMerchantPage() {
         </nav>
         <h1 style={{ fontSize: '24px', margin: 0 }}>Buka Toko di SOUQNA</h1>
         <p style={{ color: 'var(--muted)', fontSize: '14px', marginTop: 4 }}>
-          Mulai jual produk makanan, jasa fotokopi, alat tulis, atau cinderamata di kampus UNIDA Gontor
+          Mulai jual produk makanan, buku kuliah, kebutuhan asrama, alat tulis, atau cinderamata di kampus UNIDA Gontor
         </p>
       </div>
 

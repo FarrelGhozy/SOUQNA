@@ -42,27 +42,5 @@
     "delivery_available": false,
     "delivery_fee": 0,
     "status": "inactive"
-  },
-  {
-    "id": "store-05",
-    "owner_id": "user-merchant-5",
-    "name": "U3 Laundry UNIDA",
-    "slug": "u3-laundry-unida",
-    "description": "Unit jasa laundry resmi Unit Usaha UNIDA Gontor (U3) untuk laundry kiloan reguler/ekspres serta cuci satuan jas almamater, jaket, dan sprei asrama. Jam buka 07:00–20:00 WIB.",
-    "pickup_location": "Konter U3 Laundry, Kampus Pusat UNIDA Siman",
-    "delivery_available": true,
-    "delivery_fee": 3000,
-    "status": "active"
-  },
-  {
-    "id": "store-06",
-    "owner_id": "user-merchant-6",
-    "name": "Barbershop U3 UNIDA Gontor",
-    "slug": "barbershop-u3-unida",
-    "description": "Unit layanan pangkas rambut resmi mahasiswa dan dosen di dalam kampus sesuai aturan kerapian pesantren, beserta produk perawatan rambut halal. Sabtu–Kamis, 08:00–21:00 WIB.",
-    "pickup_location": "Gerai Barbershop U3, Kampus Pusat UNIDA Siman",
-    "delivery_available": false,
-    "delivery_fee": 0,
-    "status": "active"
   }
 ]

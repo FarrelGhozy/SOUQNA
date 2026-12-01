@@ -185,7 +185,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Cari makanan, print skripsi, jaket...',
+                      'Cari makanan, buku kuliah, snack...',
                       style: TextStyle(color: AppTheme.muted, fontSize: 13),
                     ),
                   ),

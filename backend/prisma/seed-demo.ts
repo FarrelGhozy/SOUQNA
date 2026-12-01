@@ -179,22 +179,6 @@ async function main() {
       defaultLocation: 'Lobby Gedung Utama UNIDA Siman',
     },
     {
-      id: 'user-merchant-5',
-      email: 'laundry@souqna.id',
-      fullName: 'Petugas U3 Laundry UNIDA',
-      avatarUrl: '/images/avatars/avatar-student-f1.svg',
-      phone: '081234567896',
-      defaultLocation: 'Konter U3 Laundry, Kampus Pusat UNIDA Siman',
-    },
-    {
-      id: 'user-merchant-6',
-      email: 'barber@souqna.id',
-      fullName: 'Kapster Barbershop U3',
-      avatarUrl: '/images/avatars/avatar-student-m2.svg',
-      phone: '081234567897',
-      defaultLocation: 'Gerai Barbershop U3, Kampus Pusat UNIDA Siman',
-    },
-    {
       id: 'user-buyer-1',
       email: 'budi@kampus.ac.id',
       fullName: 'Budi Pembeli',
@@ -276,7 +260,7 @@ async function main() {
   }
 
   // 5. Seed Products, Variants & Upload Images to S3
-  console.log('📦 Seeding 33 products, variants & uploading images to S3...');
+  console.log('📦 Seeding products, variants & uploading images to S3...');
   const products = readMockJson<Array<{
     id: string;
     store_id: string;

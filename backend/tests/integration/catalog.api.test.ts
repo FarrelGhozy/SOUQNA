@@ -6,13 +6,13 @@ describe('Integration Test: Catalog, Categories & Stores API', () => {
   let sampleProductSlug = '';
   let sampleStoreSlug = '';
 
-  it('GET /api/v1/categories mengembalikan daftar 6 kategori aktif civitas', async () => {
+  it('GET /api/v1/categories mengembalikan daftar kategori barang aktif civitas', async () => {
     const res = await app.handle(new Request('http://localhost/api/v1/categories'));
     expect(res.status).toBe(200);
     const json: any = await res.json();
     expect(json.success).toBe(true);
     expect(Array.isArray(json.data)).toBe(true);
-    expect(json.data.length).toBeGreaterThanOrEqual(6);
+    expect(json.data.length).toBeGreaterThanOrEqual(5);
 
     const slugs = json.data.map((c: any) => c.slug);
     expect(slugs).toContain('makanan-minuman');

@@ -84,7 +84,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
               ),
               const SizedBox(height: 6),
               const Text(
-                'Tambahkan produk makanan, buku, atau jasa untuk mulai berjualan di SOUQNA.',
+                'Tambahkan produk makanan, buku, atau kebutuhan asrama untuk mulai berjualan di SOUQNA.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, color: AppTheme.muted),
               ),

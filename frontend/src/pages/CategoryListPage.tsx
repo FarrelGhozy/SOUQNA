@@ -34,7 +34,7 @@ export function CategoryListPage() {
           <span>/</span>
           <span style={{ color: 'var(--unida-text)', fontWeight: 600 }}>Semua Kategori</span>
         </nav>
-        <h1 style={{ fontSize: '24px', margin: 0 }}>Kategori Produk & Jasa</h1>
+        <h1 style={{ fontSize: '24px', margin: 0 }}>Kategori Produk</h1>
         <p style={{ color: 'var(--muted)', fontSize: '14px', marginTop: 4 }}>
           Jelajahi berbagai kebutuhan kampus UNIDA Gontor berdasarkan kategori
         </p>
