@@ -91,9 +91,14 @@ export const app = new Elysia()
   )
 
   // Standard Error Handler
-  .onError(({ code, error, set }): ApiErrorResponse => {
+  .onError(({ code, error, request, set }): ApiErrorResponse => {
+    const time = new Date().toTimeString().slice(0, 8);
+    const url = new URL(request.url);
+    const routeLabel = `${request.method} ${url.pathname}${url.search}`;
+
     if (error instanceof AppError) {
       set.status = error.statusCode;
+      console.warn(`[${time}] WARN ${routeLabel} ${error.statusCode} ${error.code}: ${error.message}`);
       return {
         success: false,
         message: error.message,
@@ -104,19 +109,23 @@ export const app = new Elysia()
 
     if (code === 'VALIDATION') {
       set.status = 400;
+      const fields = (error as any).all?.map((e: any) => ({
+        field: String(e.path || ''),
+        message: e.message || 'Nilai tidak valid',
+      }));
+      const summary = fields?.map((f: { field: string; message: string }) => `${f.field || 'body'}: ${f.message}`).join('; ') || 'Validasi gagal';
+      console.warn(`[${time}] WARN ${routeLabel} 400 VALIDATION_ERROR: ${summary}`);
       return {
         success: false,
         message: 'Validasi data masukan tidak sesuai spesifikasi.',
         code: 'VALIDATION_ERROR',
-        errors: (error as any).all?.map((e: any) => ({
-          field: String(e.path || ''),
-          message: e.message || 'Nilai tidak valid',
-        })),
+        errors: fields,
       };
     }
 
     if (code === 'NOT_FOUND') {
       set.status = 404;
+      console.warn(`[${time}] WARN ${routeLabel} 404 NOT_FOUND: Rute endpoint tidak ditemukan.`);
       return {
         success: false,
         message: 'Rute endpoint tidak ditemukan.',
@@ -124,7 +133,7 @@ export const app = new Elysia()
       };
     }
 
-    console.error('Unhandled Internal Server Error:', error);
+    console.error(`[${time}] ERROR ${routeLabel} 500 INTERNAL_ERROR:`, error);
     set.status = 500;
     return {
       success: false,
