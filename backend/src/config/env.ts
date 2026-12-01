@@ -1,12 +1,12 @@
 import path from 'path';
 import fs from 'fs';
 
-// Muat .env dari root repositori bila belum ada di process.env
+// Muat backend/.env bila belum ada di process.env
 if (!process.env.DATABASE_URL) {
-  const rootEnvPath = path.resolve(import.meta.dir, '../../../.env');
-  if (fs.existsSync(rootEnvPath) && typeof process.loadEnvFile === 'function') {
+  const localEnvPath = path.resolve(import.meta.dir, '../../.env');
+  if (fs.existsSync(localEnvPath) && typeof process.loadEnvFile === 'function') {
     try {
-      process.loadEnvFile(rootEnvPath);
+      process.loadEnvFile(localEnvPath);
     } catch (_) {}
   }
 }

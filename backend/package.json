@@ -5,15 +5,15 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "bun --env-file=../.env --watch src/index.ts",
+    "dev": "bun --env-file=.env --watch src/index.ts",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
     "verify": "tsc --noEmit && bun test",
-    "prisma:generate": "bun run --env-file=../.env prisma generate",
-    "prisma:migrate": "bun run --env-file=../.env prisma migrate dev",
-    "prisma:push": "bun run --env-file=../.env prisma db push",
-    "prisma:studio": "bun run --env-file=../.env prisma studio",
-    "seed": "bun run --env-file=../.env prisma/seed.ts"
+    "prisma:generate": "bun run --env-file=.env prisma generate",
+    "prisma:migrate": "bun run --env-file=.env prisma migrate dev",
+    "prisma:push": "bun run --env-file=.env prisma db push",
+    "prisma:studio": "bun run --env-file=.env prisma studio",
+    "seed": "bun run --env-file=.env prisma/seed.ts"
   },
   "prisma": {
     "seed": "bun run prisma/seed.ts"

@@ -50,7 +50,15 @@ backend/
 - **Kontrak API & OpenAPI**: [docs/api-contract.md](file:///home/fazy/projek/SOUQNA/docs/api-contract.md)
 - **Strategi Pengujian & Quality Gate**: [docs/backend-testing-strategy.md](file:///home/fazy/projek/SOUQNA/docs/backend-testing-strategy.md)
 
-## 4. Perintah Pengujian & Quality Gate
+## 4. Konfigurasi Environment
+
+Salin template `backend/.env.example` menjadi `backend/.env` lalu sesuaikan variabel database, JWT, dan storage. File `.env` tidak di-commit ke Git.
+
+```bash
+cp .env.example .env
+```
+
+## 5. Perintah Pengujian & Quality Gate
 
 ```bash
 # Menjalankan seluruh test suite (unit + integration tests)

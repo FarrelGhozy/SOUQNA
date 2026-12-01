@@ -1,3 +1,7 @@
+# Env & secrets (jangan commit)
+.env
+.env.local
+
 # Miscellaneous
 *.class
 *.log

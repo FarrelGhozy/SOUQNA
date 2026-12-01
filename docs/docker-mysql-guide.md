@@ -52,8 +52,9 @@ networks:
 ```text
 SOUQNA/
 ├── docker-compose.mysql.yml   # File konfigurasi utama Docker Compose
-├── .env                       # Variabel lingkungan sumber kebenaran tunggal
-├── .gitignore                 # Mengabaikan folder data: /docker/mysql/data
+├── backend/.env               # Variabel lingkungan backend & database (tidak di-commit)
+├── backend/.env.example       # Template variabel lingkungan backend & database
+├── .gitignore                 # Mengabaikan folder data: /docker/mysql/data dan file .env
 └── docker/
     └── mysql/
         ├── data/              # Folder fisik volume MySQL (diabaikan Git)
@@ -65,13 +66,13 @@ SOUQNA/
 
 ## 3. Matriks Portabilitas (Switching Database)
 
-Aplikasi SOUQNA (Prisma ORM) **hanya membaca satu variabel**: `DATABASE_URL`. Perpindahan lingkungan tidak memerlukan perubahan kode aplikasi sama sekali.
+Aplikasi SOUQNA (Prisma ORM) **hanya membaca satu variabel**: `DATABASE_URL` dari `backend/.env`. Perpindahan lingkungan tidak memerlukan perubahan kode aplikasi sama sekali.
 
-| Skenario | Nilai `DATABASE_URL` di `.env` | Langkah Operasional |
+| Skenario | Nilai `DATABASE_URL` di `backend/.env` | Langkah Operasional |
 |---|---|---|
-| **Skenario A: Docker Container** (Rekomendasi Dev) | `mysql://souqna_user:souqna_password@localhost:3306/souqna_db` | Jalankan `docker compose -f docker-compose.mysql.yml up -d` |
-| **Skenario B: MySQL Native Laptop** (XAMPP / System Service) | `mysql://root:password_laptop@localhost:3306/souqna_db` | 1. Matikan container: `docker compose -f docker-compose.mysql.yml down`<br>2. Nyalakan MySQL laptop.<br>3. Sesuaikan user/password di `.env`. |
-| **Skenario C: Remote Server / VPS** (Staging / Production) | `mysql://db_user:secret_vps@vps.unida.ac.id:3306/souqna_db?sslmode=prefer` | Ubah host dan kredensial di `.env` ke IP/domain server VPS tujuan. |
+| **Skenario A: Docker Container** (Rekomendasi Dev) | `mysql://souqna_user:souqna_password@localhost:3307/souqna_db?sslmode=prefer` | Jalankan `docker compose --env-file backend/.env -f docker-compose.mysql.yml up -d` |
+| **Skenario B: MySQL Native Laptop** (XAMPP / System Service) | `mysql://root:password_laptop@localhost:3306/souqna_db` | 1. Matikan container: `docker compose -f docker-compose.mysql.yml down`<br>2. Nyalakan MySQL laptop.<br>3. Sesuaikan user/password di `backend/.env`. |
+| **Skenario C: Remote Server / VPS** (Staging / Production) | `mysql://db_user:secret_vps@vps.unida.ac.id:3306/souqna_db?sslmode=prefer` | Ubah host dan kredensial di `backend/.env` ke IP/domain server VPS tujuan. |
 
 ---
 
@@ -80,7 +81,7 @@ Aplikasi SOUQNA (Prisma ORM) **hanya membaca satu variabel**: `DATABASE_URL`. Pe
 ### 4.1 Menjalankan & Menghentikan Container
 - **Menyalakan container MySQL di background:**
   ```bash
-  docker compose -f docker-compose.mysql.yml up -d
+  docker compose --env-file backend/.env -f docker-compose.mysql.yml up -d
   ```
 - **Melihat status dan kesehatan container (Healthcheck):**
   ```bash

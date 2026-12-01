@@ -13,9 +13,12 @@ export '../../mocks/stores_mock.dart' show StoreMock;
 export '../../mocks/users_mock.dart' show UserMock;
 
 // Mock-first: Dio terpasang, tapi useMock=true → kembalikan dummy lokal.
-// Saat backend siap: flip ke false + set baseUrl ke /api/v1.
-bool useMock = true;
-String apiBaseUrl = 'http://localhost:3000/api/v1';
+// Baca konfigurasi dari flutter/.env via `flutter run --dart-define-from-file=.env`.
+bool useMock = const bool.fromEnvironment('USE_MOCK', defaultValue: true);
+String apiBaseUrl = const String.fromEnvironment(
+  'API_BASE_URL',
+  defaultValue: 'http://localhost:3000/api/v1',
+);
 
 void setMockMode(bool mock) {
   useMock = mock;

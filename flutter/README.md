@@ -2,6 +2,15 @@
 
 A new Flutter project.
 
+## Environment
+
+Salin `flutter/.env.example` menjadi `flutter/.env` (tidak di-commit ke Git), lalu jalankan aplikasi dengan:
+
+```bash
+cp .env.example .env
+flutter run --dart-define-from-file=.env
+```
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.
