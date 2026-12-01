@@ -1,5 +1,11 @@
 import path from 'node:path';
-import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import {
+  DeleteObjectCommand,
+  PutBucketCorsCommand,
+  PutBucketPolicyCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
 import { env } from '../../config/env.js';
 import type { IStorageService, StorageUploadResult, UploadOptions } from './storage.interface.js';
 
@@ -98,6 +104,45 @@ export class S3StorageDriver implements IStorageService {
       return true;
     } catch {
       return false;
+    }
+  }
+
+  async ensurePublicReadAndCors(): Promise<void> {
+    try {
+      await this.client.send(
+        new PutBucketPolicyCommand({
+          Bucket: this.bucket,
+          Policy: JSON.stringify({
+            Version: '2012-10-17',
+            Statement: [
+              {
+                Effect: 'Allow',
+                Principal: { AWS: ['*'] },
+                Action: ['s3:GetObject'],
+                Resource: [`arn:aws:s3:::${this.bucket}/*`],
+              },
+            ],
+          }),
+        })
+      );
+      await this.client.send(
+        new PutBucketCorsCommand({
+          Bucket: this.bucket,
+          CORSConfiguration: {
+            CORSRules: [
+              {
+                AllowedHeaders: ['*'],
+                AllowedMethods: ['GET', 'HEAD'],
+                AllowedOrigins: ['*'],
+                ExposeHeaders: ['ETag'],
+                MaxAgeSeconds: 3600,
+              },
+            ],
+          },
+        })
+      );
+    } catch (err) {
+      console.warn('⚠️  Gagal mengatur public policy/CORS bucket S3 (pastikan bucket sudah public-read):', err);
     }
   }
 

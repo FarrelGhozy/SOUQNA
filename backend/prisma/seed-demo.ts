@@ -12,7 +12,7 @@ import {
   DiscountType,
 } from '@prisma/client';
 import { env } from '../src/config/env.js';
-import { storageService, type StorageFolder } from '../src/services/storage/index.js';
+import { S3StorageDriver, storageService, type StorageFolder } from '../src/services/storage/index.js';
 import { clearAllTables, upsertAdminFromEnv } from './seed-admin.js';
 
 const prisma = new PrismaClient();
@@ -126,6 +126,10 @@ function mapDiscountType(type: string): DiscountType {
 
 async function main() {
   console.log(`🌱 Starting SOUQNA DEMO database seed (storage: S3 bucket=${env.S3_BUCKET})...`);
+
+  if (storageService instanceof S3StorageDriver) {
+    await storageService.ensurePublicReadAndCors();
+  }
 
   // 1. Clean existing records in correct relation order
   await clearAllTables(prisma);
