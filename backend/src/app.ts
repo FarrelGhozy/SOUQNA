@@ -30,7 +30,25 @@ import { merchantRoutes } from './modules/merchant/merchant.routes.js';
 import { extraRoutes } from './modules/extra/extra.routes.js';
 import { adminRoutes } from './modules/admin/admin.routes.js';
 
+const requestStartTimes = new WeakMap<Request, number>();
+
 export const app = new Elysia()
+  .onRequest(({ request }) => {
+    requestStartTimes.set(request, performance.now());
+  })
+  .onAfterResponse(({ request, set, response }) => {
+    const start = requestStartTimes.get(request);
+    const durationMs = start !== undefined ? Math.round(performance.now() - start) : 0;
+    const url = new URL(request.url);
+    const status =
+      response instanceof Response
+        ? response.status
+        : typeof set.status === 'number'
+          ? set.status
+          : 200;
+    const time = new Date().toTimeString().slice(0, 8);
+    console.log(`[${time}] ${request.method} ${url.pathname}${url.search} ${status} (${durationMs}ms)`);
+  })
   // Global Plugins
   .use(
     cors({
