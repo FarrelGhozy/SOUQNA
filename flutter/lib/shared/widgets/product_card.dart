@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../core/api/api_client.dart';
 import '../../../core/utils/money.dart';
-import '../../../mocks/products_mock.dart';
 import '../../features/catalog/screens/store_detail_screen.dart';
 import '../theme/app_theme.dart';
 import 'product_image.dart';

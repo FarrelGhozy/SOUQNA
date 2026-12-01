@@ -1,9 +1,22 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:souqna/mocks/products_mock.dart';
+import 'package:souqna/core/models/app_models.dart';
 import 'package:souqna/shared/widgets/product_card.dart';
 
 void main() {
+  late List<ProductMock> productsMock;
+
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final raw = await rootBundle.loadString('assets/mocks/products.json');
+    productsMock = (jsonDecode(raw) as List)
+        .whereType<Map<String, dynamic>>()
+        .map(ProductMock.fromJson)
+        .toList();
+  });
+
   group('ProductCard Widget Tests', () {
     testWidgets('renders properly without overflow on various phone widths', (tester) async {
       for (final width in [360.0, 390.0, 412.0]) {

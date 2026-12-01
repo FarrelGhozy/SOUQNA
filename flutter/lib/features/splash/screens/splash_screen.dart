@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../app/bottom_nav.dart';
+import '../../../core/api/api_client.dart';
 import '../../../core/auth/mock_auth.dart';
 import '../../../shared/theme/app_theme.dart';
 
@@ -50,11 +51,12 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   }
 
   Future<void> _startAppInit() async {
-    // Jalankan inisialisasi sesi mock & pre-cache asset secara paralel
+    // Jalankan inisialisasi mock JSON, sesi mock & delay splash secara paralel
+    final mocksFuture = ApiClient.ensureMocksLoaded();
     final authFuture = MockAuth.instance.ensureLoaded();
     final delayFuture = Future<void>.delayed(const Duration(milliseconds: 1200));
 
-    await Future.wait([authFuture, delayFuture]);
+    await Future.wait([mocksFuture, authFuture, delayFuture]);
 
     if (!mounted) return;
 
@@ -117,17 +119,15 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                             ),
                           ],
                         ),
-                        child: ClipOval(
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Image.asset(
-                              'assets/images/logo-512.png',
-                              fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) => const Icon(
-                                Icons.storefront,
-                                size: 56,
-                                color: AppTheme.unidaGold,
-                              ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(22),
+                          child: Image.asset(
+                            'assets/images/logo-mark-white.png',
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => const Icon(
+                              Icons.storefront,
+                              size: 56,
+                              color: AppTheme.unidaGold,
                             ),
                           ),
                         ),

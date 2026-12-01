@@ -45,10 +45,12 @@ lib/
 ├── mock-auth.ts             # sesi + override profil/toko
 └── format.ts                # formatIDR, formatDateWIB, delay
 mocks/
-├── categories.mock.ts
-├── stores.mock.ts
-├── products.mock.ts
-└── extras.mock.ts           # users, cart, order, chat, review, voucher, audit
+├── categories.json
+├── stores.json
+├── products.json
+├── users.json
+├── vouchers.json
+└── extras.json              # cart awal, order, chat, review, wishlist
 pages/                       # halaman flat, tanpa routing logic
 routes/
 ├── router.tsx               # semua route
@@ -84,6 +86,7 @@ app/
 core/
 ├── api/api_client.dart
 ├── auth/mock_auth.dart
+├── models/app_models.dart    # model + fromJson()
 └── utils/money.dart, date_id.dart
 features/
 ├── auth/screens/
@@ -92,18 +95,12 @@ features/
 ├── orders/screens/
 ├── merchant/screens/
 ├── wishlist/screens/
+├── splash/screens/
 └── chat/screens/
-mocks/
-├── categories_mock.dart
-├── stores_mock.dart
-├── products_mock.dart
-├── users_mock.dart
-└── vouchers_mock.dart
 shared/widgets/product_card.dart
 ```
 
-Tidak ada `app/router.dart`, `core/config`, `core/errors`, atau `shared/theme`
-saat ini. Theme target M11 akan ditambahkan.
+Seed data dummy Flutter berada di `flutter/assets/mocks/*.json` (dimuat via `rootBundle` di `api_client.dart`).
 
 ## 4.5 `flutter/lib/` target M11
 

@@ -3,7 +3,6 @@ import '../../../core/api/api_client.dart';
 import '../../../core/auth/mock_auth.dart';
 import '../../../core/utils/chat_helpers.dart';
 import '../../../core/utils/date_id.dart';
-import '../../../mocks/users_mock.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../auth/screens/login_screen.dart';
 

@@ -29,21 +29,16 @@ lib/
 ├── core/
 │   ├── api/api_client.dart
 │   ├── auth/mock_auth.dart
+│   ├── models/app_models.dart
 │   └── utils/money.dart, date_id.dart
 ├── features/
-│   ├── auth, catalog, cart, orders, merchant, wishlist, chat
+│   ├── auth, catalog, cart, orders, merchant, wishlist, splash, chat
 │   └── <fitur>/screens/*.dart
-├── mocks/
-│   ├── categories_mock.dart
-│   ├── stores_mock.dart
-│   ├── products_mock.dart
-│   ├── users_mock.dart
-│   └── vouchers_mock.dart
 └── shared/widgets/product_card.dart
 ```
 
-Tidak ada router deklaratif, `core/config`, `core/errors`, atau `shared/theme`
-saat ini. Theme target akan ditambahkan di M11.
+Seed data dummy Flutter berada di `assets/mocks/*.json` (mirror `frontend/src/mocks/*.json`),
+dimuat secara terpusat oleh `ApiClient.ensureMocksLoaded()`.
 
 ## Aturan
 

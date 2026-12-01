@@ -1,14 +1,77 @@
 // Mock-first API client — bentuk mirror docs/api-contract.md.
 // Terintegrasi Axios real ke /api/v1 saat VITE_USE_MOCK=false, tanpa ubah komponen UI.
 import axios, { type AxiosInstance, type AxiosRequestConfig } from 'axios';
-import { categories } from '../mocks/categories.mock.js';
-import { stores } from '../mocks/stores.mock.js';
-import { products } from '../mocks/products.mock.js';
-import {
-  checkouts as seedCheckouts, conversations, messages, orders as seedOrders,
-  orderItems as seedOrderItems, reviews, users, vouchers, wishlist,
-} from '../mocks/extras.mock.js';
+import categoriesJson from '../mocks/categories.json';
+import storesJson from '../mocks/stores.json';
+import productsJson from '../mocks/products.json';
+import usersJson from '../mocks/users.json';
+import vouchersJson from '../mocks/vouchers.json';
+import extrasJson from '../mocks/extras.json';
 import type { Checkout, AdminAuditLog, AdminStoreItem, Category, Conversation, Message, MockUser, Order, OrderItem, OrderStatus, OrderStatusHistory, Product, ProductVariant, Review, Store, Voucher, WishlistItem } from '../types/index.js';
+
+const nowMs = Date.now();
+const resolveDate = (row: { created_at?: string; relative_minutes?: number }): string =>
+  row.created_at ?? new Date(nowMs + (row.relative_minutes ?? 0) * 60_000).toISOString();
+
+const categories = categoriesJson as Category[];
+const stores = storesJson as Store[];
+const products = structuredClone(productsJson) as unknown as Product[];
+const users = usersJson as MockUser[];
+const vouchers = structuredClone(vouchersJson) as unknown as Voucher[];
+const seedCheckouts: Checkout[] = extrasJson.checkouts.map((c) => ({
+  id: c.id,
+  buyer_id: c.buyer_id,
+  checkout_code: c.checkout_code,
+  subtotal: c.subtotal,
+  discount_total: c.discount_total,
+  grand_total: c.grand_total,
+  created_at: resolveDate(c),
+}));
+const seedOrders: Order[] = extrasJson.orders.map((o) => ({
+  id: o.id,
+  checkout_id: o.checkout_id,
+  store_id: o.store_id,
+  buyer_id: o.buyer_id,
+  status: o.status as OrderStatus,
+  payment_method: o.payment_method as 'cod',
+  payment_status: o.payment_status as 'unpaid' | 'paid',
+  delivery_method: o.delivery_method as 'pickup' | 'merchant_delivery',
+  delivery_fee: o.delivery_fee,
+  subtotal: o.subtotal,
+  discount_amount: o.discount_amount,
+  grand_total: o.grand_total,
+  ...(o.buyer_note ? { buyer_note: o.buyer_note } : {}),
+  created_at: resolveDate(o),
+}));
+const seedOrderItems: OrderItem[] = extrasJson.order_items as OrderItem[];
+const wishlist: WishlistItem[] = extrasJson.wishlist.map((w) => ({
+  id: w.id,
+  user_id: w.user_id,
+  product_id: w.product_id,
+  created_at: resolveDate(w),
+}));
+const conversations: Conversation[] = extrasJson.conversations.map((c) => ({
+  id: c.id,
+  buyer_id: c.buyer_id,
+  store_id: c.store_id,
+  created_at: resolveDate(c),
+}));
+const messages: Message[] = extrasJson.messages.map((m) => ({
+  id: m.id,
+  conversation_id: m.conversation_id,
+  sender_id: m.sender_id,
+  body: m.body,
+  created_at: resolveDate(m),
+}));
+const reviews: Review[] = extrasJson.reviews.map((r) => ({
+  id: r.id,
+  order_item_id: r.order_item_id,
+  product_id: r.product_id,
+  buyer_id: r.buyer_id,
+  rating: r.rating,
+  review_text: r.review_text,
+  created_at: resolveDate(r),
+}));
 import { delay } from './format.js';
 import {
   attachStore, currentSession, storage, updateProfile,
@@ -544,10 +607,11 @@ const extraOrderItems = (): OrderItem[] => readJSON<OrderItem[]>(OI_KEY, []);
 
 // --- Cart ---
 export interface CartLine { id: string; variant_id: string; quantity: number }
-const seedCart: CartLine[] = [
-  { id: 'cart-1', variant_id: 'var-01a', quantity: 2 },
-  { id: 'cart-2', variant_id: 'var-04a', quantity: 1 },
-];
+const seedCart: CartLine[] = extrasJson.initial_cart.map((c) => ({
+  id: c.id,
+  variant_id: c.product_variant_id,
+  quantity: c.quantity,
+}));
 export function notifyCartChange() {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('souqna:cart-changed'));

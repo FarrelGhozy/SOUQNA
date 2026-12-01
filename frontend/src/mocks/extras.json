@@ -1,0 +1,178 @@
+{
+  "initial_cart": [
+    {
+      "id": "cart-1",
+      "user_id": "user-buyer-1",
+      "product_variant_id": "var-01a",
+      "quantity": 2
+    },
+    {
+      "id": "cart-2",
+      "user_id": "user-buyer-1",
+      "product_variant_id": "var-04a",
+      "quantity": 1
+    }
+  ],
+  "checkouts": [
+    {
+      "id": "co-01",
+      "buyer_id": "user-buyer-1",
+      "checkout_code": "SQN-2026-0001",
+      "subtotal": 59000,
+      "discount_total": 5000,
+      "grand_total": 61000,
+      "relative_minutes": 0
+    }
+  ],
+  "orders": [
+    {
+      "id": "ord-01",
+      "checkout_id": "co-01",
+      "store_id": "store-01",
+      "store_name": "Kantin Berkah Jaya",
+      "buyer_id": "user-buyer-1",
+      "status": "out_for_delivery",
+      "payment_method": "cod",
+      "payment_status": "unpaid",
+      "delivery_method": "merchant_delivery",
+      "delivery_fee": 5000,
+      "subtotal": 24000,
+      "discount_amount": 2000,
+      "grand_total": 27000,
+      "relative_minutes": 0,
+      "history": [
+        { "from": "created", "to": "pending_merchant_confirmation" },
+        { "from": "pending_merchant_confirmation", "to": "accepted" },
+        { "from": "accepted", "to": "out_for_delivery" }
+      ]
+    },
+    {
+      "id": "ord-02",
+      "checkout_id": "co-01",
+      "store_id": "store-02",
+      "store_name": "Hijab Nusa",
+      "buyer_id": "user-buyer-1",
+      "status": "accepted",
+      "payment_method": "cod",
+      "payment_status": "unpaid",
+      "delivery_method": "pickup",
+      "delivery_fee": 0,
+      "subtotal": 35000,
+      "discount_amount": 3000,
+      "grand_total": 32000,
+      "buyer_note": "Ambil jam 4 sore",
+      "relative_minutes": 0,
+      "history": [
+        { "from": "created", "to": "pending_merchant_confirmation" },
+        { "from": "pending_merchant_confirmation", "to": "accepted" }
+      ]
+    },
+    {
+      "id": "ord-03",
+      "checkout_id": "co-01",
+      "store_id": "store-03",
+      "store_name": "PrintQu Cepat",
+      "buyer_id": "user-buyer-1",
+      "status": "completed",
+      "payment_method": "cod",
+      "payment_status": "paid",
+      "delivery_method": "pickup",
+      "delivery_fee": 0,
+      "subtotal": 25000,
+      "discount_amount": 0,
+      "grand_total": 25000,
+      "relative_minutes": -4320,
+      "history": [
+        { "from": "created", "to": "pending_merchant_confirmation" },
+        { "from": "pending_merchant_confirmation", "to": "accepted" },
+        { "from": "accepted", "to": "ready_for_pickup" },
+        { "from": "ready_for_pickup", "to": "completed", "note": "Diterima + lunas." }
+      ]
+    }
+  ],
+  "order_items": [
+    {
+      "id": "oi-01",
+      "order_id": "ord-03",
+      "product_id": "prod-08",
+      "product_variant_id": "var-08a",
+      "product_name_snapshot": "Jilid Softcover Skripsi",
+      "variant_options_snapshot": "Standar",
+      "unit_price_snapshot": 25000,
+      "quantity": 1,
+      "line_total": 25000
+    },
+    {
+      "id": "oi-02",
+      "order_id": "ord-01",
+      "product_id": "prod-01",
+      "product_variant_id": "var-01a",
+      "product_name_snapshot": "Ayam Geprek Sambal Bawang",
+      "variant_options_snapshot": "Level 1 + Es Teh",
+      "unit_price_snapshot": 12000,
+      "quantity": 2,
+      "line_total": 24000
+    },
+    {
+      "id": "oi-03",
+      "order_id": "ord-02",
+      "product_id": "prod-04",
+      "product_variant_id": "var-04a",
+      "product_name_snapshot": "Hijab Voal Premium",
+      "variant_options_snapshot": "Hitam",
+      "unit_price_snapshot": 35000,
+      "quantity": 1,
+      "line_total": 35000
+    }
+  ],
+  "wishlist": [
+    {
+      "id": "w-1",
+      "user_id": "user-buyer-1",
+      "product_id": "prod-04",
+      "relative_minutes": 0
+    }
+  ],
+  "conversations": [
+    {
+      "id": "conv-01",
+      "buyer_id": "user-buyer-1",
+      "store_id": "store-01",
+      "relative_minutes": -2880
+    }
+  ],
+  "messages": [
+    {
+      "id": "m-1",
+      "conversation_id": "conv-01",
+      "sender_id": "user-buyer-1",
+      "body": "Kak, geprek level 1 masih ada?",
+      "relative_minutes": -1440
+    },
+    {
+      "id": "m-2",
+      "conversation_id": "conv-01",
+      "sender_id": "user-merchant-1",
+      "body": "Ada kak, ready. Mau diantar atau ambil?",
+      "relative_minutes": -1439
+    },
+    {
+      "id": "m-3",
+      "conversation_id": "conv-01",
+      "sender_id": "user-buyer-1",
+      "body": "Pesanan minggu lalu sudah diterima ya kak, terima kasih!",
+      "relative_minutes": -11520
+    }
+  ],
+  "reviews": [
+    {
+      "id": "r-1",
+      "order_item_id": "oi-01",
+      "product_id": "prod-08",
+      "buyer_id": "user-buyer-1",
+      "rating": 5,
+      "review_text": "Jilid rapi, cepat!",
+      "relative_minutes": -300
+    }
+  ]
+}

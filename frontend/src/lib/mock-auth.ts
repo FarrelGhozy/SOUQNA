@@ -1,6 +1,9 @@
-import type { MockUser } from '../types/index.js';
-import { users } from '../mocks/extras.mock.js';
-import { products } from '../mocks/products.mock.js';
+import type { MockUser, Product } from '../types/index.js';
+import usersJson from '../mocks/users.json';
+import productsJson from '../mocks/products.json';
+
+const users = usersJson as unknown as MockUser[];
+const products = productsJson as unknown as Product[];
 
 // Mock-auth dummy — satu-satunya pembaca/penulis sesi (`souqna:session`).
 // Guard dan komponen dilarang baca localStorage langsung — lewat sini / api.getMe.

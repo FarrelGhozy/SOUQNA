@@ -1,7 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../mocks/users_mock.dart';
+import '../api/api_client.dart';
+import '../models/app_models.dart';
 
 // Mock-auth dummy — satu-satunya sumber sesi. Guard baca dari sini,
 // bukan dari input user. Role tidak pernah ditulis dari form.
@@ -87,6 +88,7 @@ class MockAuth {
     if (_loaded) return;
     _loaded = true;
     try {
+      await ApiClient.ensureMocksLoaded();
       final sp = await SharedPreferences.getInstance();
       _accessToken = sp.getString(_accessTokenKey);
       _refreshToken = sp.getString(_refreshTokenKey);
@@ -150,7 +152,7 @@ class MockAuth {
     for (final u in _extras) {
       if (u.id == id) return u;
     }
-    for (final u in usersMock) {
+    for (final u in ApiClient.seedUsers) {
       if (u.id == id) return u;
     }
     return null;
@@ -230,7 +232,7 @@ class MockAuth {
     for (final u in _extras) {
       if (u.email.toLowerCase().trim() == e) return u;
     }
-    for (final u in usersMock) {
+    for (final u in ApiClient.seedUsers) {
       if (u.email.toLowerCase().trim() == e) return u;
     }
     return null;
@@ -241,6 +243,7 @@ class MockAuth {
 
   /// Login mock: validasi kata sandi (default preset 'password123').
   Future<UserMock> loginWithEmail(String email, [String password = 'password123']) async {
+    await ApiClient.ensureMocksLoaded();
     if (!validEmail(email)) throw Exception('Email tidak valid.');
     final e = email.trim().toLowerCase();
     await clearTokens();
@@ -276,6 +279,7 @@ class MockAuth {
 
   /// Register mock: menolak email duplikat, simpan kata sandi dan extras JSON.
   Future<UserMock> register(String name, String email, [String password = 'password123']) async {
+    await ApiClient.ensureMocksLoaded();
     if (name.trim().isEmpty) throw Exception('Nama lengkap wajib diisi.');
     if (!validEmail(email)) throw Exception('Email tidak valid.');
     if (password.length < 6) throw Exception('Kata sandi minimal 6 karakter.');
@@ -308,9 +312,22 @@ class MockAuth {
 
   /// Switch peran demo antar akun preset (bukan dari input user).
   Future<UserMock> loginAs(String role) async {
+    await ApiClient.ensureMocksLoaded();
     await clearTokens();
     final sp = await SharedPreferences.getInstance();
-    final base = usersMock.firstWhere((u) => u.role == role, orElse: () => usersMock[0]);
+    final seeds = ApiClient.seedUsers;
+    final base = seeds.firstWhere(
+      (u) => u.role == role,
+      orElse: () => seeds.isNotEmpty
+          ? seeds[0]
+          : const UserMock(
+              id: 'user-buyer-1',
+              fullName: 'Budi Pembeli',
+              email: 'budi@kampus.ac.id',
+              role: 'buyer',
+              hasStore: false,
+            ),
+    );
     session.value = _applyOverride(base, sp);
     await _persist();
     await _loadSellerMode(session.value!.id);

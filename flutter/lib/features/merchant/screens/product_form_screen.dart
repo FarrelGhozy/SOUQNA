@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../../core/api/api_client.dart';
-import '../../../mocks/categories_mock.dart';
 import '../../../shared/theme/app_theme.dart';
 
 // Form tambah/edit produk milik sendiri + kelola varian.
@@ -32,7 +31,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   final _name = TextEditingController();
   final _desc = TextEditingController();
   final _img = TextEditingController();
-  String _cat = categoriesMock.first.id;
+  List<Category> _cats = [];
+  String _cat = 'cat-01';
   String _status = 'draft';
   List<_VarRow> _vars = [_VarRow()];
 
@@ -45,11 +45,12 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   }
 
   Future<void> _load() async {
-    if (isNew) {
-      setState(() => loading = false);
-      return;
-    }
     try {
+      _cats = await _api.getCategories();
+      if (_cats.isNotEmpty && !_cats.any((c) => c.id == _cat)) {
+        _cat = _cats.first.id;
+      }
+      if (isNew) return;
       final mine = await _api.getMyProducts(widget.storeId);
       final p = mine.where((e) => e.id == widget.productId);
       if (p.isEmpty) throw Exception('Produk tidak ditemukan / bukan milik tokomu.');
@@ -161,18 +162,19 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 TextField(controller: _name,
                     decoration:
                         const InputDecoration(labelText: 'Nama* (min 3)')),
-                DropdownButtonFormField<String>(
-                  value: categoriesMock.any((c) => c.id == _cat)
-                      ? _cat
-                      : categoriesMock.first.id,
-                  items: [
-                    for (final c in categoriesMock)
-                      DropdownMenuItem(value: c.id, child: Text(c.name)),
-                  ],
-                  onChanged: (v) =>
-                      setState(() => _cat = v ?? categoriesMock.first.id),
-                  decoration: const InputDecoration(labelText: 'Kategori'),
-                ),
+                if (_cats.isNotEmpty)
+                  DropdownButtonFormField<String>(
+                    value: _cats.any((c) => c.id == _cat)
+                        ? _cat
+                        : _cats.first.id,
+                    items: [
+                      for (final c in _cats)
+                        DropdownMenuItem(value: c.id, child: Text(c.name)),
+                    ],
+                    onChanged: (v) =>
+                        setState(() => _cat = v ?? _cats.first.id),
+                    decoration: const InputDecoration(labelText: 'Kategori'),
+                  ),
                 TextField(controller: _desc,
                     decoration: const InputDecoration(labelText: 'Deskripsi')),
                 DropdownButtonFormField<String>(

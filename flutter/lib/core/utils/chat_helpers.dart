@@ -1,5 +1,4 @@
 import '../api/api_client.dart';
-import '../../mocks/users_mock.dart';
 
 enum ThreadRole { asBuyer, asMerchant, both, none }
 
@@ -74,7 +73,7 @@ ThreadContext resolveCounterpart(
   }
 
   // asBuyer or default
-  final owner = store != null ? users?[store.ownerId] : null;
+  final owner = (store != null && users != null) ? users[store.ownerId] : null;
   final ownerName = owner?.fullName ?? 'Penjual';
   return ThreadContext(
     role: role,

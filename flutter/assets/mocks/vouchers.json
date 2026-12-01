@@ -1,0 +1,26 @@
+[
+  {
+    "id": "v-1",
+    "code": "HEMAT5K",
+    "description": "Potongan 5rb min belanja 30rb",
+    "discount_type": "fixed_amount",
+    "discount_value": 5000,
+    "minimum_subtotal": 30000,
+    "starts_at": "2025-01-01T00:00:00.000Z",
+    "ends_at": "2035-12-31T23:59:59.000Z",
+    "is_active": true,
+    "used_count": 0
+  },
+  {
+    "id": "v-2",
+    "code": "KADALUARSA",
+    "description": "Contoh expired",
+    "discount_type": "fixed_amount",
+    "discount_value": 10000,
+    "minimum_subtotal": 0,
+    "starts_at": "2024-01-01T00:00:00.000Z",
+    "ends_at": "2024-12-31T23:59:59.000Z",
+    "is_active": true,
+    "used_count": 0
+  }
+]

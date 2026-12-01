@@ -1,0 +1,27 @@
+[
+  {
+    "id": "user-buyer-1",
+    "full_name": "Budi Pembeli",
+    "email": "budi@kampus.ac.id",
+    "role": "buyer",
+    "hasStore": false,
+    "avatar_url": "/images/avatars/avatar-student-m1.svg"
+  },
+  {
+    "id": "user-merchant-1",
+    "full_name": "Siti Kantin",
+    "email": "siti@kantin.id",
+    "role": "merchant",
+    "hasStore": true,
+    "store_id": "store-01",
+    "avatar_url": "/images/avatars/avatar-student-f1.svg"
+  },
+  {
+    "id": "user-admin-1",
+    "full_name": "Admin Souqna",
+    "email": "admin@souqna.id",
+    "role": "admin",
+    "hasStore": false,
+    "avatar_url": "/images/avatars/avatar-lecturer-m.svg"
+  }
+]

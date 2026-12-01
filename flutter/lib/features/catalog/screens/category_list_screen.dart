@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../../core/api/api_client.dart';
-import '../../../mocks/categories_mock.dart';
 import '../../../shared/theme/app_theme.dart';
 import 'search_screen.dart';
 

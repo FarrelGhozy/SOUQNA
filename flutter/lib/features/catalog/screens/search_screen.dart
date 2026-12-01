@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../../core/api/api_client.dart';
-import '../../../mocks/categories_mock.dart';
-import '../../../mocks/products_mock.dart';
 import '../../../shared/widgets/product_card.dart';
 import 'product_detail_screen.dart';
 

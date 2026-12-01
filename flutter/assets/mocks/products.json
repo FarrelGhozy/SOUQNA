@@ -1,0 +1,505 @@
+[
+  {
+    "id": "prod-01",
+    "store_id": "store-01",
+    "category_id": "cat-01",
+    "name": "Ayam Geprek Sambal Bawang",
+    "slug": "ayam-geprek",
+    "description": "Ayam geprek + nasi + es teh. Level 1-5.",
+    "status": "published",
+    "image_url": "/images/products/ayam-geprek.jpg",
+    "created_at": "2026-10-20T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-01a",
+        "product_id": "prod-01",
+        "label": "Level 1 + Es Teh",
+        "options": { "level": "1" },
+        "price": 12000,
+        "stock_quantity": 20,
+        "is_active": true
+      },
+      {
+        "id": "var-01b",
+        "product_id": "prod-01",
+        "label": "Level 5 + Es Teh",
+        "options": { "level": "5" },
+        "price": 13000,
+        "stock_quantity": 0,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-02",
+    "store_id": "store-01",
+    "category_id": "cat-01",
+    "name": "Kopi Susu Gula Aren 500ml",
+    "slug": "kopi-susu-aren",
+    "description": "Kopi susu kekinian kampus.",
+    "status": "published",
+    "image_url": "/images/products/kopi-susu-aren.jpg",
+    "created_at": "2026-10-18T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-02a",
+        "product_id": "prod-02",
+        "label": "Less Sugar",
+        "options": { "gula": "sedikit" },
+        "price": 10000,
+        "stock_quantity": 30,
+        "is_active": true
+      },
+      {
+        "id": "var-02b",
+        "product_id": "prod-02",
+        "label": "Normal",
+        "options": { "gula": "normal" },
+        "price": 10000,
+        "stock_quantity": 25,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-03",
+    "store_id": "store-01",
+    "category_id": "cat-01",
+    "name": "Rice Bowl Telur Balado",
+    "slug": "rice-bowl-telur",
+    "description": "Rice bowl hemat anak kos.",
+    "status": "published",
+    "image_url": "/images/products/rice-bowl-telur.jpg",
+    "created_at": "2026-10-15T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-03a",
+        "product_id": "prod-03",
+        "label": "Reguler",
+        "options": { "porsi": "reguler" },
+        "price": 8000,
+        "stock_quantity": 15,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-04",
+    "store_id": "store-02",
+    "category_id": "cat-02",
+    "name": "Hijab Voal Premium",
+    "slug": "hijab-voal",
+    "description": "Voal anti gerah, banyak warna.",
+    "status": "published",
+    "image_url": "/images/products/hijab-voal.jpg",
+    "created_at": "2026-10-22T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-04a",
+        "product_id": "prod-04",
+        "label": "Hitam",
+        "options": { "warna": "Hitam" },
+        "price": 35000,
+        "stock_quantity": 12,
+        "is_active": true
+      },
+      {
+        "id": "var-04b",
+        "product_id": "prod-04",
+        "label": "Cream",
+        "options": { "warna": "Cream" },
+        "price": 35000,
+        "stock_quantity": 8,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-05",
+    "store_id": "store-02",
+    "category_id": "cat-02",
+    "name": "Kemeja Flanel Kotak",
+    "slug": "kemeja-flanel",
+    "description": "Flanel tebal, size M-XL.",
+    "status": "published",
+    "image_url": "/images/products/kemeja-flanel.jpg",
+    "created_at": "2026-10-12T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-05a",
+        "product_id": "prod-05",
+        "label": "M",
+        "options": { "size": "M" },
+        "price": 75000,
+        "stock_quantity": 5,
+        "is_active": true
+      },
+      {
+        "id": "var-05b",
+        "product_id": "prod-05",
+        "label": "XL",
+        "options": { "size": "XL" },
+        "price": 80000,
+        "stock_quantity": 3,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-06",
+    "store_id": "store-02",
+    "category_id": "cat-02",
+    "name": "Tote Bag Kanvas Sablon",
+    "slug": "tote-bag",
+    "description": "Tote bag sablon komunitas.",
+    "status": "published",
+    "image_url": "/images/products/tote-bag.jpg",
+    "created_at": "2026-10-10T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-06a",
+        "product_id": "prod-06",
+        "label": "Natural",
+        "options": { "warna": "Natural" },
+        "price": 25000,
+        "stock_quantity": 40,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-07",
+    "store_id": "store-03",
+    "category_id": "cat-04",
+    "name": "Print A4 Hitam Putih (per lbr)",
+    "slug": "print-a4",
+    "description": "Print cepat, min 5 lembar.",
+    "status": "published",
+    "image_url": "/images/products/print-a4.jpg",
+    "created_at": "2026-10-25T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-07a",
+        "product_id": "prod-07",
+        "label": "HVS 70gr",
+        "options": { "kertas": "HVS" },
+        "price": 500,
+        "stock_quantity": 1000,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-08",
+    "store_id": "store-03",
+    "category_id": "cat-04",
+    "name": "Jilid Softcover Skripsi",
+    "slug": "jilid-skripsi",
+    "description": "Jilid + cover elegan.",
+    "status": "published",
+    "image_url": "/images/products/jilid-skripsi.jpg",
+    "created_at": "2026-10-08T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-08a",
+        "product_id": "prod-08",
+        "label": "Standar",
+        "options": { "tipe": "standar" },
+        "price": 25000,
+        "stock_quantity": 50,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-09",
+    "store_id": "store-03",
+    "category_id": "cat-03",
+    "name": "Kabel Data Type-C 1m",
+    "slug": "kabel-typec",
+    "description": "Fast charging 3A.",
+    "status": "published",
+    "image_url": "/images/products/kabel-typec.jpg",
+    "created_at": "2026-10-05T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-09a",
+        "product_id": "prod-09",
+        "label": "Putih",
+        "options": { "warna": "Putih" },
+        "price": 15000,
+        "stock_quantity": 0,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-10",
+    "store_id": "store-01",
+    "category_id": "cat-01",
+    "name": "Pisang Coklat Lumer",
+    "slug": "pisang-coklat",
+    "description": "Jajanan sore favorit.",
+    "status": "hidden",
+    "image_url": "/images/products/pisang-coklat.jpg",
+    "created_at": "2026-10-03T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-10a",
+        "product_id": "prod-10",
+        "label": "Isi 5",
+        "options": { "isi": "5" },
+        "price": 10000,
+        "stock_quantity": 10,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-11",
+    "store_id": "store-01",
+    "category_id": "cat-01",
+    "name": "Es Teh Manis Jumbo",
+    "slug": "es-teh-jumbo",
+    "description": "Es teh gula batu, gelas jumbo.",
+    "status": "published",
+    "image_url": "/images/products/es-teh-jumbo.jpg",
+    "created_at": "2026-10-27T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-11a",
+        "product_id": "prod-11",
+        "label": "Manis",
+        "options": { "rasa": "manis" },
+        "price": 3500,
+        "stock_quantity": 100,
+        "is_active": true
+      },
+      {
+        "id": "var-11b",
+        "product_id": "prod-11",
+        "label": "Tawar",
+        "options": { "rasa": "tawar" },
+        "price": 3000,
+        "stock_quantity": 80,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-12",
+    "store_id": "store-02",
+    "category_id": "cat-05",
+    "name": "Sunscreen Tone Up SPF50",
+    "slug": "sunscreen-spf50",
+    "description": "Sunscreen ringan untuk aktivitas kampus.",
+    "status": "published",
+    "image_url": "/images/products/sunscreen-spf50.jpg",
+    "created_at": "2026-10-26T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-12a",
+        "product_id": "prod-12",
+        "label": "30ml",
+        "options": { "ukuran": "30ml" },
+        "price": 45000,
+        "stock_quantity": 20,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-13",
+    "store_id": "store-02",
+    "category_id": "cat-05",
+    "name": "Lip Tint Mini",
+    "slug": "lip-tint-mini",
+    "description": "Lip tint travel size, 2 shade.",
+    "status": "published",
+    "image_url": "/images/products/lip-tint-mini.jpg",
+    "created_at": "2026-10-24T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-13a",
+        "product_id": "prod-13",
+        "label": "Cherry",
+        "options": { "shade": "cherry" },
+        "price": 28000,
+        "stock_quantity": 14,
+        "is_active": true
+      },
+      {
+        "id": "var-13b",
+        "product_id": "prod-13",
+        "label": "Peach",
+        "options": { "shade": "peach" },
+        "price": 28000,
+        "stock_quantity": 0,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-14",
+    "store_id": "store-03",
+    "category_id": "cat-06",
+    "name": "Jasa Cuci Sepatu Express",
+    "slug": "cuci-sepatu",
+    "description": "Cuci sepatu 1 hari jadi, area kampus.",
+    "status": "published",
+    "image_url": "/images/products/cuci-sepatu.jpg",
+    "created_at": "2026-10-28T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-14a",
+        "product_id": "prod-14",
+        "label": "Reguler",
+        "options": { "paket": "reguler" },
+        "price": 20000,
+        "stock_quantity": 30,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-15",
+    "store_id": "store-03",
+    "category_id": "cat-06",
+    "name": "Jasa Desain Poster",
+    "slug": "desain-poster",
+    "description": "Desain poster acara/organisasi, revisi 2x.",
+    "status": "published",
+    "image_url": "/images/products/desain-poster.jpg",
+    "created_at": "2026-10-29T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-15a",
+        "product_id": "prod-15",
+        "label": "1 Desain",
+        "options": { "paket": "1-desain" },
+        "price": 50000,
+        "stock_quantity": 10,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-16",
+    "store_id": "store-01",
+    "category_id": "cat-01",
+    "name": "Nasi Goreng Mawut",
+    "slug": "nasgor-mawut",
+    "description": "Nasgor + mi lezat, porsi jumbo khas kantin.",
+    "status": "published",
+    "image_url": "/images/products/nasgor-mawut.jpg",
+    "created_at": "2026-10-06T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-16a",
+        "product_id": "prod-16",
+        "label": "Original",
+        "options": { "level": "ori" },
+        "price": 13000,
+        "stock_quantity": 0,
+        "is_active": true
+      },
+      {
+        "id": "var-16b",
+        "product_id": "prod-16",
+        "label": "Pedas",
+        "options": { "level": "pedas" },
+        "price": 14000,
+        "stock_quantity": 0,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-17",
+    "store_id": "store-02",
+    "category_id": "cat-02",
+    "name": "Celana Kulot Linen",
+    "slug": "kulot-linen",
+    "description": "Kulot linen adem, all size.",
+    "status": "published",
+    "image_url": "/images/products/kulot-linen.jpg",
+    "created_at": "2026-10-21T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-17a",
+        "product_id": "prod-17",
+        "label": "All Size",
+        "options": { "size": "all" },
+        "price": 65000,
+        "stock_quantity": 7,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-18",
+    "store_id": "store-04",
+    "category_id": "cat-03",
+    "name": "Powerbank 10000mAh",
+    "slug": "powerbank-10k",
+    "description": "Powerbank 10000mAh dual output fast charging.",
+    "status": "published",
+    "image_url": "/images/products/powerbank-10k.jpg",
+    "created_at": "2026-10-19T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-18a",
+        "product_id": "prod-18",
+        "label": "Hitam",
+        "options": { "warna": "hitam" },
+        "price": 120000,
+        "stock_quantity": 5,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-19",
+    "store_id": "store-03",
+    "category_id": "cat-03",
+    "name": "Mouse Wireless Silent",
+    "slug": "mouse-silent",
+    "description": "Mouse silent untuk ruang baca.",
+    "status": "published",
+    "image_url": "/images/products/mouse-silent.jpg",
+    "created_at": "2026-10-23T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-19a",
+        "product_id": "prod-19",
+        "label": "Hitam",
+        "options": { "warna": "hitam" },
+        "price": 85000,
+        "stock_quantity": 9,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-20",
+    "store_id": "store-02",
+    "category_id": "cat-02",
+    "name": "Inner Hijab Ciput Rajut",
+    "slug": "inner-ciput",
+    "description": "Inner hijab ciput rajut elastis dan nyaman seharian.",
+    "status": "suspended",
+    "image_url": "/images/products/ciput-rajut.jpg",
+    "created_at": "2026-10-02T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-20a",
+        "product_id": "prod-20",
+        "label": "Hitam",
+        "options": { "warna": "hitam" },
+        "price": 15000,
+        "stock_quantity": 25,
+        "is_active": true
+      }
+    ]
+  }
+]

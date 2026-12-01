@@ -11,24 +11,24 @@ bad() { say "  ❌ $*"; fail=1; }
 
 say "== 1. Parity ID & Nilai Kunci mock web ↔ flutter =="
 for pat in "prod-[0-9]+" "store-[0-9]+" "cat-[0-9]+" "var-[0-9]+[a-z]"; do
-  webm=$(grep -rhoE "$pat" frontend/src/mocks/*.ts | sort -u)
-  fltm=$(grep -rhoE "$pat" flutter/lib/mocks/*.dart | sort -u)
+  webm=$(grep -rhoE "$pat" frontend/src/mocks/*.json | sort -u)
+  fltm=$(grep -rhoE "$pat" flutter/assets/mocks/*.json | sort -u)
   if [ "$webm" = "$fltm" ]; then ok "$pat sama ($(echo "$webm" | wc -l) id)"; else
     bad "$pat BEDA"; diff <(echo "$webm") <(echo "$fltm") || true
   fi
 done
 
-# Parity nilai kunci produk & varian (status & harga min)
-web_status=$(grep -oE "status: '(published|hidden|suspended)'" frontend/src/mocks/products.mock.ts | sort)
-flt_status=$(grep -oE "status: '(published|hidden|suspended)'" flutter/lib/mocks/products_mock.dart | sort)
+# Parity nilai kunci produk & varian (status & harga)
+web_status=$(grep -oE '"status": "(published|hidden|suspended)"' frontend/src/mocks/products.json | sort)
+flt_status=$(grep -oE '"status": "(published|hidden|suspended)"' flutter/assets/mocks/products.json | sort)
 if [ "$web_status" = "$flt_status" ]; then
   ok "Status produk parity (published, hidden, suspended sama)"
 else
   bad "Status produk web vs flutter tidak sama"
 fi
 
-web_prices=$(grep -oE "price: [0-9]+" frontend/src/mocks/products.mock.ts | sort)
-flt_prices=$(grep -oE ", [0-9]+, [0-9]+\)" flutter/lib/mocks/products_mock.dart | sed -E 's/, ([0-9]+), [0-9]+\)/price: \1/' | sort)
+web_prices=$(grep -oE '"price": [0-9]+' frontend/src/mocks/products.json | sort)
+flt_prices=$(grep -oE '"price": [0-9]+' flutter/assets/mocks/products.json | sort)
 if [ "$web_prices" = "$flt_prices" ]; then
   ok "Harga varian produk parity (27 varian sama)"
 else
@@ -47,7 +47,8 @@ missing=$(for f in flutter/lib/features/*/screens/*.dart; do
   grep -q "api_client\|mock_auth" "$f" || echo "$f"
 done || true)
 if [ -n "$missing" ]; then bad "layar tanpa api_client/mock_auth: $missing"; else ok "semua screen pakai api_client/mock_auth"; fi
-if [ -e flutter/lib/mocks/souqna_mock.dart ]; then bad "souqna_mock.dart mati masih ada"; else ok "file mock mati terhapus"; fi
+if [ -e flutter/lib/mocks ]; then bad "folder flutter/lib/mocks lama masih ada"; else ok "file mock Dart lama terhapus"; fi
+if [ -n "$(find frontend/src/mocks -name '*.mock.ts' 2>/dev/null)" ]; then bad "file .mock.ts lama masih ada"; else ok "file .mock.ts lama terhapus"; fi
 
 say "== 4. Tanpa secret di klien =="
 if grep -rniE "service_role|SUPABASE_SERVICE_ROLE|BEGIN PRIVATE KEY|BEGIN RSA" frontend/src flutter/lib docs/openapi.yaml 2>/dev/null; then

@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/mock_auth.dart';
-import '../../../mocks/products_mock.dart';
-import '../../../mocks/stores_mock.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/widgets/product_card.dart';
 import '../../chat/widgets/floating_chat_sheet.dart';
