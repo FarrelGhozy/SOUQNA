@@ -52,7 +52,7 @@ async function uploadDemoAsset(publicPath: string, folder: StorageFolder): Promi
 }
 
 async function main() {
-  console.log(`🌱 Starting SOUQNA DEMO database seed (storage: ${env.STORAGE_DRIVER})...`);
+  console.log(`🌱 Starting SOUQNA DEMO database seed (storage: S3 bucket=${env.S3_BUCKET})...`);
 
   // 1. Clean existing records in correct relation order
   await clearAllTables(prisma);

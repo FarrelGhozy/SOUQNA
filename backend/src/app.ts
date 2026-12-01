@@ -1,23 +1,8 @@
 import { Elysia } from 'elysia';
 import { cors } from '@elysiajs/cors';
 import { swagger } from '@elysiajs/swagger';
-import { staticPlugin } from '@elysiajs/static';
-import fs from 'node:fs';
-import path from 'node:path';
 import { env } from './config/env.js';
 import { AppError, type ApiErrorResponse } from './utils/response.js';
-
-// Pastikan folder uploads lokal tersedia
-const uploadDir = path.resolve(process.cwd(), env.STORAGE_LOCAL_DIR);
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
-}
-for (const sub of ['avatars', 'stores', 'products']) {
-  const subDir = path.join(uploadDir, sub);
-  if (!fs.existsSync(subDir)) {
-    fs.mkdirSync(subDir, { recursive: true });
-  }
-}
 
 // Route modules
 import { authRoutes } from './modules/auth/auth.routes.js';
@@ -71,7 +56,7 @@ export const app = new Elysia()
         tags: [
           { name: 'Authentication', description: 'Registrasi, Login, dan Rotasi Token Sesi' },
           { name: 'User & Profile', description: 'Pengelolaan data profil civitas kampus' },
-          { name: 'Uploads & Media', description: 'Penyimpanan berkas media lokal & S3' },
+          { name: 'Uploads & Media', description: 'Penyimpanan berkas media S3-compatible' },
           { name: 'Catalog & Products', description: 'Katalog publik, varian, dan pencarian produk' },
           { name: 'Stores & Merchants', description: 'Profil toko dan gerai merchant civitas' },
           { name: 'Cart & Checkout', description: 'Keranjang belanja dan checkout atomik COD multi-toko' },
@@ -81,12 +66,6 @@ export const app = new Elysia()
           { name: 'Admin Panel', description: 'Dashboard, moderasi, audit log, dan kupon voucher' },
         ],
       },
-    })
-  )
-  .use(
-    staticPlugin({
-      assets: path.resolve(process.cwd(), env.STORAGE_LOCAL_DIR),
-      prefix: '/uploads',
     })
   )
 

@@ -6,21 +6,27 @@ import type { IStorageService, StorageUploadResult, UploadOptions } from './stor
 export class S3StorageDriver implements IStorageService {
   private client: S3Client;
   private bucket: string;
+  private endpoint: string;
+  private forcePathStyle: boolean;
   private publicUrlPrefix: string;
 
-  constructor() {
+  constructor(customClient?: S3Client) {
     this.bucket = env.S3_BUCKET;
+    this.endpoint = env.S3_ENDPOINT.replace(/\/$/, '');
+    this.forcePathStyle = env.S3_FORCE_PATH_STYLE;
     this.publicUrlPrefix = env.S3_PUBLIC_URL_PREFIX.replace(/\/$/, '');
 
-    this.client = new S3Client({
-      region: env.S3_REGION || 'auto',
-      endpoint: env.S3_ENDPOINT || undefined,
-      credentials: {
-        accessKeyId: env.S3_ACCESS_KEY_ID,
-        secretAccessKey: env.S3_SECRET_ACCESS_KEY,
-      },
-      forcePathStyle: env.S3_FORCE_PATH_STYLE,
-    });
+    this.client =
+      customClient ??
+      new S3Client({
+        region: env.S3_REGION || 'us-east-1',
+        endpoint: this.endpoint || undefined,
+        credentials: {
+          accessKeyId: env.S3_ACCESS_KEY_ID,
+          secretAccessKey: env.S3_SECRET_ACCESS_KEY,
+        },
+        forcePathStyle: this.forcePathStyle,
+      });
   }
 
   private getExtension(mimeType: string, filename?: string): string {
@@ -99,6 +105,9 @@ export class S3StorageDriver implements IStorageService {
     const cleanKey = key.replace(/^\/+/, '');
     if (this.publicUrlPrefix) {
       return `${this.publicUrlPrefix}/${cleanKey}`;
+    }
+    if (this.endpoint && this.forcePathStyle) {
+      return `${this.endpoint}/${this.bucket}/${cleanKey}`;
     }
     return `https://${this.bucket}.s3.amazonaws.com/${cleanKey}`;
   }

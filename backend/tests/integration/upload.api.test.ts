@@ -64,7 +64,7 @@ describe('Integration Test: Media Upload API', () => {
     expect(res.status).toBe(200);
     const json: any = await res.json();
     expect(json.success).toBe(true);
-    expect(json.data.url).toContain('/uploads/avatars/');
+    expect(json.data.url).toContain('/avatars/');
     expect(json.data.key.startsWith('avatars/')).toBe(true);
   });
 });

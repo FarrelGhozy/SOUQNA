@@ -29,5 +29,5 @@ setInterval(async () => {
 app.listen(env.PORT, () => {
   console.log(`🌟 SOUQNA Backend running at http://localhost:${env.PORT}`);
   console.log(`📖 Swagger API Docs available at http://localhost:${env.PORT}/swagger`);
-  console.log(`📁 Static uploads served at http://localhost:${env.PORT}/uploads`);
+  console.log(`🪣 S3 Storage active: bucket=${env.S3_BUCKET} endpoint=${env.S3_ENDPOINT || 'AWS S3'}`);
 });

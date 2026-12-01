@@ -9,7 +9,7 @@ Layanan backend REST API SOUQNA dibangun menggunakan **Bun + Elysia.js + TypeScr
 - **Database ORM**: [Prisma ORM](https://www.prisma.io/) dengan provider `mysql`
 - **Database Engine**: MySQL 8.0 (dijalankan via `docker-compose.mysql.yml` di root atau MySQL lokal/VPS)
 - **Autentikasi**: Native JWT (`@elysiajs/jwt`) + Argon2id password hashing via native `Bun.password`
-- **Storage Engine**: Dual-driver `IStorageService` (Local disk filesystem via `@elysiajs/static` dan S3-compatible via `@aws-sdk/client-s3`)
+- **Storage Engine**: S3-compatible (`S3StorageDriver` via `@aws-sdk/client-s3` — mendukung self-hosted MinIO/S3, Cloudflare R2, AWS S3)
 - **API Documentation**: Otomatis via `@elysiajs/swagger` pada endpoint `/swagger`
 
 ## 2. Struktur Modul Backend (`src/`)
@@ -103,7 +103,7 @@ bun run seed:demo
 
 > **Catatan Admin & Upload Gambar Demo:**
 > - Kredensial Admin awal diatur di `backend/.env` (`ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_FULL_NAME`, `ADMIN_PHONE`, `ADMIN_LOCATION`). Jika diubah di kemudian hari, jalankan ulang `bun run seed` (sesi refresh token admin lama otomatis dicabut).
-> - Pada `bun run seed:demo`, seluruh gambar produk & avatar demo otomatis diunggah ke storage aktif sesuai `STORAGE_DRIVER` di `backend/.env` (`s3` → bucket S3, `local` → `backend/uploads/`).
+> - Pada `bun run seed:demo`, seluruh gambar produk & avatar demo otomatis diunggah ke bucket S3 sesuai konfigurasi `S3_*` di `backend/.env`.
 
 ### Perintah Prisma Tambahan
 
