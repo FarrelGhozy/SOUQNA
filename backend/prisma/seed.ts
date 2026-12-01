@@ -1,15 +1,5 @@
-import path from 'path';
-import fs from 'fs';
+import '../src/config/env.js';
 import { PrismaClient, StoreStatus, ProductStatus, OrderStatus, PaymentMethod, PaymentStatus, DeliveryMethod, DiscountType, RoleType } from '@prisma/client';
-
-if (!process.env.DATABASE_URL) {
-  const rootEnvPath = path.resolve(import.meta.dir, '../../.env');
-  if (fs.existsSync(rootEnvPath) && typeof process.loadEnvFile === 'function') {
-    try {
-      process.loadEnvFile(rootEnvPath);
-    } catch (_) {}
-  }
-}
 
 const prisma = new PrismaClient();
 

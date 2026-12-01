@@ -9,10 +9,11 @@
     "test": "bun test",
     "typecheck": "tsc --noEmit",
     "verify": "tsc --noEmit && bun test",
-    "prisma:generate": "bun run --env-file=.env prisma generate",
-    "prisma:migrate": "bun run --env-file=.env prisma migrate dev",
-    "prisma:push": "bun run --env-file=.env prisma db push",
-    "prisma:studio": "bun run --env-file=.env prisma studio",
+    "prisma:exec": "bun --env-file=.env -e \"import './src/config/env.ts'; process.exit(Bun.spawnSync(['bunx', 'prisma', ...process.argv.slice(1)], { stdio: ['inherit', 'inherit', 'inherit'], env: process.env }).exitCode)\" --",
+    "prisma:generate": "bun run prisma:exec generate",
+    "prisma:migrate": "bun run prisma:exec migrate dev",
+    "prisma:push": "bun run prisma:exec db push",
+    "prisma:studio": "bun run prisma:exec studio",
     "seed": "bun run --env-file=.env prisma/seed.ts"
   },
   "prisma": {
