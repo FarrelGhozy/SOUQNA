@@ -50,15 +50,80 @@ backend/
 - **Kontrak API & OpenAPI**: [docs/api-contract.md](file:///home/fazy/projek/SOUQNA/docs/api-contract.md)
 - **Strategi Pengujian & Quality Gate**: [docs/backend-testing-strategy.md](file:///home/fazy/projek/SOUQNA/docs/backend-testing-strategy.md)
 
-## 4. Konfigurasi Environment
+## 4. Setup Awal (Dari Nol)
 
-Salin template `backend/.env.example` menjadi `backend/.env` lalu sesuaikan variabel database, JWT, dan storage. File `.env` tidak di-commit ke Git.
+### 4.1 Install Dependencies & Siapkan `.env`
 
 ```bash
+cd backend
+bun install
 cp .env.example .env
 ```
 
-## 5. Perintah Pengujian & Quality Gate
+Sesuaikan nilai di `backend/.env` (file ini tidak di-commit ke Git):
+- Konfigurasi database cukup lewat variabel `MYSQL_*` (`MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`). `DATABASE_URL` untuk Prisma dirakit otomatis oleh `src/config/env.ts`.
+- `MYSQL_ROOT_PASSWORD` hanya dipakai container Docker MySQL (boleh kosong bila memakai MySQL langsung di host/VPS).
+
+### 4.2 Jalankan Database MySQL (Docker)
+
+Dari **root repositori**, nyalakan container MySQL 8.0 (port default `3307` agar tidak bentrok dengan MySQL lokal `3306`):
+
+```bash
+docker compose --env-file backend/.env -f docker-compose.mysql.yml up -d
+```
+
+> Bila memakai MySQL lokal laptop/VPS tanpa Docker, cukup ubah `MYSQL_HOST`, `MYSQL_PORT` (biasanya `3306`), `MYSQL_USER`, `MYSQL_PASSWORD`, dan `MYSQL_DATABASE` di `backend/.env`, lalu buat database kosong `souqna_db`.
+
+## 5. Panduan Prisma ORM & Seeding
+
+> **Penting:** Selalu gunakan skrip `bun run prisma:*` (bukan `bunx prisma` langsung), karena skrip di `package.json` otomatis memuat `backend/.env` dan merakit `DATABASE_URL` dari `MYSQL_*`.
+
+Jalankan urutan berikut di dalam folder `backend/` saat setup pertama kali:
+
+```bash
+# 1. Generate Prisma Client berdasarkan prisma/schema.prisma
+bun run prisma:generate
+
+# 2. Sinkronkan schema ke database MySQL
+#    - Untuk setup cepat dev / sinkronisasi langsung tanpa membuat file migrasi:
+bun run prisma:push
+#    - ATAU bila ingin membuat & menerapkan riwayat migrasi SQL formal:
+bun run prisma:migrate
+
+# 3. Isi data demo awal (user civitas, kategori, 4 toko, 20 produk, voucher)
+bun run seed
+```
+
+### Perintah Prisma Tambahan
+
+```bash
+# Membuka Prisma Studio (GUI browser untuk melihat & mengedit data tabel)
+bun run prisma:studio
+```
+
+### Akun Demo Hasil Seed (`bun run seed`)
+
+Seluruh akun demo memakai password: `password123`
+
+| Peran | Email |
+|---|---|
+| Admin | `admin@souqna.id` |
+| Merchant (Kantin Berkah Jaya) | `siti@kantin.id` |
+| Buyer (Pembeli) | `budi@kampus.ac.id` |
+
+## 6. Menjalankan Server & Uji Endpoint
+
+```bash
+# Jalankan server development dengan hot-reload (port 3000)
+bun run dev
+```
+
+Setelah server berjalan:
+- Health check: `http://localhost:3000/health`
+- Swagger UI: `http://localhost:3000/swagger`
+- **Bruno Collection**: Buka aplikasi **Bruno** → **Open Collection** → pilih folder `backend/bruno-collection` (format OpenCollection YAML, pilih environment `Local`, jalankan `02 Authentication → Login` agar token otomatis tersimpan).
+
+## 7. Perintah Pengujian & Quality Gate
 
 ```bash
 # Menjalankan seluruh test suite (unit + integration tests)
