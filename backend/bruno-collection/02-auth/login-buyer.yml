@@ -1,0 +1,32 @@
+info:
+  name: "Login (Buyer)"
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/auth/login"
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{buyerEmail}}",
+        "password": "{{defaultPassword}}"
+      }
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const data = res.body?.data;
+        if (res.status === 200 && data?.access_token) {
+          bru.setEnvVar("accessToken", data.access_token);
+          if (data.refresh_token) {
+            bru.setEnvVar("refreshToken", data.refresh_token);
+          }
+        }

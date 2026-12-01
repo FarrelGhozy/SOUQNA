@@ -1,0 +1,17 @@
+info:
+  name: "Mark Conversation Read"
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/conversations/{{conversationId}}/read"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5

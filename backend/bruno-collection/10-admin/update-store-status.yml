@@ -1,0 +1,24 @@
+info:
+  name: "Moderate Store Status"
+  type: http
+  seq: 6
+
+http:
+  method: PATCH
+  url: "{{apiBaseUrl}}/admin/stores/{{storeId}}/status"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "status": "ACTIVE",
+        "note": "Terverifikasi aktif"
+      }
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5

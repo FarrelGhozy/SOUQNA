@@ -1,0 +1,23 @@
+info:
+  name: "Update Product"
+  type: http
+  seq: 6
+
+http:
+  method: PATCH
+  url: "{{apiBaseUrl}}/merchant/products/{{productId}}"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "status": "PUBLISHED"
+      }
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5

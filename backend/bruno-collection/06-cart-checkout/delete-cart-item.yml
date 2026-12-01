@@ -1,0 +1,17 @@
+info:
+  name: "Delete Cart Item"
+  type: http
+  seq: 4
+
+http:
+  method: DELETE
+  url: "{{apiBaseUrl}}/cart/items/{{cartItemId}}"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5

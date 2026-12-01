@@ -1,0 +1,43 @@
+info:
+  name: "Execute Checkout (COD)"
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/checkout"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "items": [
+          {
+            "product_variant_id": "{{variantId}}",
+            "quantity": 1
+          }
+        ],
+        "fulfillment_options": {
+          "store-01": "PICKUP"
+        },
+        "handover_location": "Kantin Utama Kampus Siman",
+        "buyer_note": "Sambal dipisah ya"
+      }
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const data = res.body?.data;
+        if (res.status === 200 && data) {
+          if (data.checkout?.id) bru.setEnvVar("checkoutId", data.checkout.id);
+          if (data.orders?.[0]?.id) bru.setEnvVar("orderId", data.orders[0].id);
+        }

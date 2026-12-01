@@ -1,0 +1,24 @@
+info:
+  name: "Update Voucher"
+  type: http
+  seq: 12
+
+http:
+  method: PATCH
+  url: "{{apiBaseUrl}}/admin/vouchers/{{voucherId}}"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "is_active": true,
+        "usage_limit": 200
+      }
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5

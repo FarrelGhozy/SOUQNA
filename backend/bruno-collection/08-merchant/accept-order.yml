@@ -1,0 +1,17 @@
+info:
+  name: "Accept Order"
+  type: http
+  seq: 11
+
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/merchant/orders/{{orderId}}/accept"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5

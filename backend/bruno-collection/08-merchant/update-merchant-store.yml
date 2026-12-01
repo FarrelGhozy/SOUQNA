@@ -1,0 +1,25 @@
+info:
+  name: "Update Store"
+  type: http
+  seq: 3
+
+http:
+  method: PATCH
+  url: "{{apiBaseUrl}}/merchant/store"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "description": "Kantin favorit civitas kampus UNIDA Gontor",
+        "delivery_available": true,
+        "delivery_fee": 3000
+      }
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5

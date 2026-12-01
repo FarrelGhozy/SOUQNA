@@ -1,0 +1,31 @@
+info:
+  name: "Refresh Token"
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/auth/refresh"
+  body:
+    type: json
+    data: |-
+      {
+        "refresh_token": "{{refreshToken}}"
+      }
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const data = res.body?.data;
+        if (res.status === 200 && data?.access_token) {
+          bru.setEnvVar("accessToken", data.access_token);
+          if (data.refresh_token) {
+            bru.setEnvVar("refreshToken", data.refresh_token);
+          }
+        }

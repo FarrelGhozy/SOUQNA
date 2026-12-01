@@ -1,0 +1,17 @@
+info:
+  name: "Mark Out for Delivery"
+  type: http
+  seq: 14
+
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/merchant/orders/{{orderId}}/out-for-delivery"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5

@@ -1,0 +1,40 @@
+info:
+  name: "Create Voucher"
+  type: http
+  seq: 11
+
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/admin/vouchers"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "code": "UNIDA10",
+        "description": "Diskon 10% khusus civitas UNIDA",
+        "discount_type": "PERCENTAGE",
+        "discount_value": 10,
+        "minimum_subtotal": 15000,
+        "maximum_discount": 5000,
+        "starts_at": "2026-01-01T00:00:00.000Z",
+        "ends_at": "2026-12-31T23:59:59.000Z",
+        "usage_limit": 100
+      }
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const id = res.body?.data?.id;
+        if (res.status === 200 && id) {
+          bru.setEnvVar("voucherId", id);
+        }

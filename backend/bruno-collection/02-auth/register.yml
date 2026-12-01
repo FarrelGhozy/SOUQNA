@@ -1,0 +1,35 @@
+info:
+  name: "Register Civitas"
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/auth/register"
+  body:
+    type: json
+    data: |-
+      {
+        "email": "mahasiswa.baru@unida.gontor.ac.id",
+        "password": "password123",
+        "full_name": "Mahasiswa Baru",
+        "phone": "081234567899",
+        "default_location": "Asrama Al-Ghazali Lt. 2"
+      }
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const data = res.body?.data;
+        if (res.status === 200 && data?.access_token) {
+          bru.setEnvVar("accessToken", data.access_token);
+          if (data.refresh_token) {
+            bru.setEnvVar("refreshToken", data.refresh_token);
+          }
+        }

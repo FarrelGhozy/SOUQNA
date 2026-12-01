@@ -1,0 +1,23 @@
+info:
+  name: "Reject Order"
+  type: http
+  seq: 12
+
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/merchant/orders/{{orderId}}/reject"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "reason": "Stok bahan habis hari ini"
+      }
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5

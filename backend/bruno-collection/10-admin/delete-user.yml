@@ -1,0 +1,17 @@
+info:
+  name: "Delete / Anonymize User"
+  type: http
+  seq: 4
+
+http:
+  method: DELETE
+  url: "{{apiBaseUrl}}/admin/users/{{userId}}"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5

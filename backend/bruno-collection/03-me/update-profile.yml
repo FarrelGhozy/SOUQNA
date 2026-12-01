@@ -1,0 +1,25 @@
+info:
+  name: "Update Profile"
+  type: http
+  seq: 2
+
+http:
+  method: PATCH
+  url: "{{apiBaseUrl}}/me"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "full_name": "Budi Pembeli UNIDA",
+        "phone": "081234567895",
+        "default_location": "Asrama Al-Farabi Kamar 204"
+      }
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5

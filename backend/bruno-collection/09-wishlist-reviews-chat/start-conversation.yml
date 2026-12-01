@@ -1,0 +1,32 @@
+info:
+  name: "Start Conversation"
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/conversations"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "store_id": "{{storeId}}"
+      }
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const id = res.body?.data?.id;
+        if (res.status === 200 && id) {
+          bru.setEnvVar("conversationId", id);
+        }

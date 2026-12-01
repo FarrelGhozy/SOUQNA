@@ -1,0 +1,9 @@
+opencollection: 1.0.0
+info:
+  name: SOUQNA Backend API
+  version: 1.0.0
+  description: Koleksi endpoint REST API SOUQNA (Bun + Elysia.js + Prisma + MySQL) untuk pengujian di Bruno.
+extensions:
+  bruno:
+    defaultEnvironment: Local
+

@@ -1,0 +1,32 @@
+info:
+  name: "Checkout Preview"
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/checkout/preview"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "items": [
+          {
+            "product_variant_id": "{{variantId}}",
+            "quantity": 1
+          }
+        ],
+        "fulfillment_options": {
+          "store-01": "PICKUP"
+        },
+        "voucher_code": "KAMPUSHEMAT"
+      }
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5

@@ -1,0 +1,26 @@
+info:
+  name: "Upload Image (Local / S3)"
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/uploads"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: multipart-form
+    data:
+      - name: "folder"
+        type: text
+        value: "products"
+      - name: "file"
+        type: file
+        value: ""
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5

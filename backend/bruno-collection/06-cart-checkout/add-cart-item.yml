@@ -1,0 +1,33 @@
+info:
+  name: "Add Item to Cart"
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/cart/items"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "product_variant_id": "{{variantId}}",
+        "quantity": 1
+      }
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const id = res.body?.data?.id;
+        if (res.status === 200 && id) {
+          bru.setEnvVar("cartItemId", id);
+        }

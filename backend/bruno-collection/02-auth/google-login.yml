@@ -1,0 +1,31 @@
+info:
+  name: "Google OAuth Login"
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/auth/google"
+  body:
+    type: json
+    data: |-
+      {
+        "id_token": "paste-google-id-token-here"
+      }
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const data = res.body?.data;
+        if (res.status === 200 && data?.access_token) {
+          bru.setEnvVar("accessToken", data.access_token);
+          if (data.refresh_token) {
+            bru.setEnvVar("refreshToken", data.refresh_token);
+          }
+        }

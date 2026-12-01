@@ -1,0 +1,23 @@
+info:
+  name: "Cancel Order"
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/orders/{{orderId}}/cancel"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "note": "Salah pilih varian"
+      }
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5

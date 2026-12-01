@@ -1,0 +1,17 @@
+info:
+  name: "Mark Order Paid (COD)"
+  type: http
+  seq: 15
+
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/merchant/orders/{{orderId}}/mark-paid"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5

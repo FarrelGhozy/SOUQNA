@@ -1,0 +1,23 @@
+info:
+  name: "Send Message"
+  type: http
+  seq: 9
+
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/conversations/{{conversationId}}/messages"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "body": "Assalamualaikum, apakah produk ini ready hari ini?"
+      }
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5

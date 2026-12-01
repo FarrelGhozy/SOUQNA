@@ -1,0 +1,26 @@
+info:
+  name: "Add Product Variant"
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/merchant/products/{{productId}}/variants"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "label": "Level 3 + Es Teh",
+        "price": 12500,
+        "stock_quantity": 15,
+        "sku": "AGP-L3"
+      }
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5

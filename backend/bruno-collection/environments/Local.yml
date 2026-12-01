@@ -1,0 +1,41 @@
+name: Local
+variables:
+  - name: baseUrl
+    value: "http://localhost:3000"
+  - name: apiBaseUrl
+    value: "http://localhost:3000/api/v1"
+  - name: accessToken
+    value: ""
+  - name: refreshToken
+    value: ""
+  - name: buyerEmail
+    value: "budi@kampus.ac.id"
+  - name: merchantEmail
+    value: "siti@kantin.id"
+  - name: adminEmail
+    value: "admin@souqna.id"
+  - name: defaultPassword
+    value: "password123"
+  - name: categoryId
+    value: "cat-01"
+  - name: storeId
+    value: "store-01"
+  - name: productId
+    value: "prod-01"
+  - name: variantId
+    value: "var-01a"
+  - name: cartItemId
+    value: ""
+  - name: checkoutId
+    value: ""
+  - name: orderId
+    value: ""
+  - name: orderItemId
+    value: ""
+  - name: conversationId
+    value: ""
+  - name: voucherId
+    value: ""
+  - name: userId
+    value: "user-buyer-1"
+

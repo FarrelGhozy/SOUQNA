@@ -1,0 +1,27 @@
+info:
+  name: "Create Store"
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/merchant/store"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Kedai Mahasiswa UNIDA",
+        "description": "Jajanan dan kebutuhan kuliah",
+        "pickup_location": "Kantin Timur Kampus Siman",
+        "delivery_available": true,
+        "delivery_fee": 3000
+      }
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5

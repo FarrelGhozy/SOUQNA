@@ -1,0 +1,24 @@
+info:
+  name: "Create Order Item Review"
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/order-items/{{orderItemId}}/review"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "rating": 5,
+        "review_text": "Enak, cepat, dan sesuai pesanan!"
+      }
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5

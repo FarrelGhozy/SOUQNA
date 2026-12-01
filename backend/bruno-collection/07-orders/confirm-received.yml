@@ -1,0 +1,17 @@
+info:
+  name: "Confirm Received (COD Paid)"
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/orders/{{orderId}}/confirm-received"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5

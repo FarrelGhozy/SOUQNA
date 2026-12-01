@@ -1,0 +1,23 @@
+info:
+  name: "Update Cart Item Quantity"
+  type: http
+  seq: 3
+
+http:
+  method: PATCH
+  url: "{{apiBaseUrl}}/cart/items/{{cartItemId}}"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "quantity": 2
+      }
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5

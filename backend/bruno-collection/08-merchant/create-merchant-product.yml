@@ -1,0 +1,34 @@
+info:
+  name: "Create Product"
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/merchant/products"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "category_id": "{{categoryId}}",
+        "name": "Es Teh Tarik Kampus",
+        "description": "Teh tarik segar ukuran cup besar",
+        "status": "PUBLISHED",
+        "variants": [
+          {
+            "label": "Cup Besar",
+            "price": 7000,
+            "stock_quantity": 25,
+            "sku": "ETT-L"
+          }
+        ]
+      }
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
