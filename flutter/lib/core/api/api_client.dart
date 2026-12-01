@@ -260,6 +260,108 @@ class ApiClient {
   Future<void> _delay([int ms = 40]) =>
       Future<void>.delayed(Duration(milliseconds: ms));
 
+  static Exception _apiError(Object err, [String fallback = 'Terjadi kesalahan pada server.']) {
+    if (err is DioException) {
+      final data = err.response?.data;
+      if (data is Map && data['message'] != null && data['message'].toString().trim().isNotEmpty) {
+        return Exception(data['message'].toString());
+      }
+      if (err.type == DioExceptionType.connectionTimeout ||
+          err.type == DioExceptionType.receiveTimeout ||
+          err.type == DioExceptionType.connectionError) {
+        return Exception('Tidak dapat terhubung ke server ($apiBaseUrl). Pastikan backend berjalan.');
+      }
+      if (err.message != null && err.message!.isNotEmpty) {
+        return Exception(err.message!);
+      }
+    }
+    return Exception(err is Exception ? err.toString().replaceFirst('Exception: ', '') : fallback);
+  }
+
+  static UserMock _mapUserPayload(Map<String, dynamic> data, {String fallbackName = 'User'}) {
+    final userMap = (data['user'] is Map<String, dynamic>) ? data['user'] as Map<String, dynamic> : data;
+    final profMap = (data['profile'] is Map<String, dynamic>) ? data['profile'] as Map<String, dynamic> : null;
+    final roles = (userMap['roles'] as List? ?? const []).map((r) => r.toString().toUpperCase()).toList();
+    final hasStore = userMap['has_store'] == true;
+    final role = roles.contains('ADMIN') ? 'admin' : (hasStore ? 'merchant' : 'buyer');
+    final storeIdRaw = userMap['store_id'] ?? (data['store'] is Map ? (data['store'] as Map)['id'] : null);
+    final phoneRaw = profMap?['phone'] ?? userMap['phone'];
+    final locRaw = profMap?['default_location'] ?? userMap['default_location'];
+    final avatarRaw = profMap?['avatar_url'] ?? userMap['avatar_url'];
+
+    return UserMock(
+      id: (userMap['id'] ?? '').toString(),
+      fullName: (profMap?['full_name'] ?? userMap['full_name'] ?? fallbackName).toString(),
+      email: (userMap['email'] ?? '').toString(),
+      role: role,
+      hasStore: hasStore,
+      storeId: storeIdRaw != null && storeIdRaw.toString().isNotEmpty ? storeIdRaw.toString() : null,
+      phone: phoneRaw != null && phoneRaw.toString().isNotEmpty ? phoneRaw.toString() : null,
+      defaultLocation: locRaw != null && locRaw.toString().isNotEmpty ? locRaw.toString() : null,
+      avatarUrl: avatarRaw != null && avatarRaw.toString().isNotEmpty ? avatarRaw.toString() : null,
+    );
+  }
+
+  static final Map<String, ReviewMock> _orderItemReviewCache = {};
+
+  static OrderMock _mapOrderFromBackend(Map<String, dynamic> o) {
+    final storeMap = o['store'] is Map<String, dynamic> ? o['store'] as Map<String, dynamic> : null;
+    final storeId = (storeMap?['id'] ?? o['store_id'] ?? '').toString();
+    final storeName = (storeMap?['name'] ?? o['store_name'] ?? '-').toString();
+    final methodRaw = (o['delivery_method'] ?? o['fulfillment_option'] ?? 'PICKUP').toString().toUpperCase();
+    final method = methodRaw == 'MERCHANT_DELIVERY' ? FulfillmentMethod.merchantDelivery : FulfillmentMethod.pickup;
+
+    final rawItems = (o['items'] as List? ?? const []).whereType<Map<String, dynamic>>();
+    final items = rawItems.map((it) {
+      final itemId = (it['id'] ?? '').toString();
+      final revRaw = it['review'];
+      if (revRaw is Map<String, dynamic> && itemId.isNotEmpty) {
+        _orderItemReviewCache[itemId] = ReviewMock(
+          id: (revRaw['id'] ?? '').toString(),
+          orderItemId: itemId,
+          productId: (it['product_id'] ?? '').toString(),
+          buyerId: (o['buyer_id'] ?? '').toString(),
+          rating: revRaw['rating'] is num ? (revRaw['rating'] as num).toInt() : 5,
+          text: (revRaw['review_text'] ?? '').toString(),
+          createdAt: (revRaw['created_at'] ?? DateTime.now().toIso8601String()).toString(),
+        );
+      }
+      return OrderItemMock(
+        (it['product_name'] ?? it['product_name_snapshot'] ?? '').toString(),
+        (it['variant_label'] ?? it['variant_options_snapshot'] ?? '').toString(),
+        it['quantity'] is num ? (it['quantity'] as num).toInt() : 1,
+        it['line_total'] is num ? (it['line_total'] as num).toInt() : 0,
+        id: itemId,
+        productId: (it['product_id'] ?? '').toString(),
+      );
+    }).toList();
+
+    final rawHist = (o['status_history'] as List? ?? const []).whereType<Map<String, dynamic>>();
+    final history = rawHist
+        .map((h) => HistoryMock(
+              (h['from_status'] ?? '').toString().toLowerCase(),
+              (h['to_status'] ?? '').toString().toLowerCase(),
+              h['note']?.toString(),
+            ))
+        .toList();
+
+    return OrderMock(
+      id: (o['id'] ?? '').toString(),
+      storeId: storeId,
+      storeName: storeName,
+      buyerId: (o['buyer_id'] ?? '').toString(),
+      status: (o['status'] ?? 'PENDING_MERCHANT_CONFIRMATION').toString().toLowerCase(),
+      paymentStatus: (o['payment_status'] ?? 'UNPAID').toString().toLowerCase(),
+      method: method,
+      deliveryFee: o['delivery_fee'] is num ? (o['delivery_fee'] as num).toInt() : 0,
+      subtotal: o['subtotal'] is num ? (o['subtotal'] as num).toInt() : 0,
+      discount: o['discount_amount'] is num ? (o['discount_amount'] as num).toInt() : 0,
+      items: items,
+      history: history,
+      handoverLocation: o['handover_location']?.toString(),
+    );
+  }
+
   // --- Seed JSON mocks (dimuat dari assets/mocks/*.json & di-cache) ---
   static List<Category> _categoriesSeed = [];
   static List<StoreMock> _storesSeed = [];
@@ -496,6 +598,20 @@ class ApiClient {
   }
 
   Future<StoreMock?> getMyStore(String ownerId) async {
+    if (!useMock) {
+      try {
+        final res = await dio.get('/merchant/store');
+        final data = res.data['data'];
+        if (data is! Map<String, dynamic>) return null;
+        return StoreMock.fromJson({
+          ...data,
+          'owner_id': data['owner_id'] ?? ownerId,
+        });
+      } on DioException catch (e) {
+        if (e.response?.statusCode == 404) return null;
+        throw _apiError(e, 'Gagal memuat toko.');
+      }
+    }
     await ensureMocksLoaded();
     await _delay(30);
     return _myStore(ownerId);
@@ -510,6 +626,25 @@ class ApiClient {
     required bool deliveryAvailable,
     required int deliveryFee,
   }) async {
+    if (!useMock) {
+      try {
+        final res = await dio.post('/merchant/store', data: {
+          'name': name.trim(),
+          'description': description.trim().isEmpty ? 'Toko merchant SOUQNA.' : description.trim(),
+          'pickup_location': pickupLocation.trim(),
+          'delivery_available': deliveryAvailable,
+          'delivery_fee': deliveryAvailable ? deliveryFee : 0,
+          if (logoUrl.trim().isNotEmpty) 'logo_url': logoUrl.trim(),
+        });
+        final data = res.data['data'] as Map<String, dynamic>;
+        final st = StoreMock.fromJson({...data, 'owner_id': ownerId});
+        await MockAuth.instance.attachStore(st.id);
+        await getMe().catchError((_) => null);
+        return st;
+      } catch (e) {
+        throw _apiError(e, 'Gagal membuat toko.');
+      }
+    }
     await ensureMocksLoaded();
     await _delay(60);
     if (_myStore(ownerId) != null) {
@@ -536,6 +671,21 @@ class ApiClient {
     bool? deliveryAvailable,
     int? deliveryFee,
   }) async {
+    if (!useMock) {
+      try {
+        final res = await dio.patch('/merchant/store', data: {
+          if (name != null) 'name': name.trim(),
+          if (description != null) 'description': description.trim(),
+          if (pickupLocation != null) 'pickup_location': pickupLocation.trim(),
+          if (deliveryAvailable != null) 'delivery_available': deliveryAvailable,
+          if (deliveryFee != null) 'delivery_fee': deliveryFee,
+        });
+        final data = res.data['data'] as Map<String, dynamic>;
+        return StoreMock.fromJson({...data, 'owner_id': ownerId});
+      } catch (e) {
+        throw _apiError(e, 'Gagal memperbarui toko.');
+      }
+    }
     await ensureMocksLoaded();
     await _delay(50);
     final cur = _myStore(ownerId);
@@ -566,6 +716,18 @@ class ApiClient {
   }
 
   Future<List<ProductMock>> getMyProducts(String storeId) async {
+    if (!useMock) {
+      try {
+        final res = await dio.get('/merchant/products');
+        final items = (res.data['data'] as List? ?? const []);
+        return items
+            .whereType<Map<String, dynamic>>()
+            .map((p) => ProductMock.fromJson({'store_id': storeId, ...p}))
+            .toList();
+      } catch (e) {
+        throw _apiError(e, 'Gagal memuat daftar produk toko.');
+      }
+    }
     await ensureMocksLoaded();
     await _delay(40);
     final list = _allProducts().where((p) => p.storeId == storeId).toList();
@@ -583,6 +745,31 @@ class ApiClient {
     String imageUrl = '',
     required List<VariantMock> variants,
   }) async {
+    if (!useMock) {
+      try {
+        final res = await dio.post('/merchant/products', data: {
+          'category_id': categoryId,
+          'name': name.trim(),
+          'description': description.trim().isEmpty ? '-' : description.trim(),
+          'status': status.toUpperCase(),
+          'variants': variants
+              .map((v) => {
+                    'label': v.label.trim(),
+                    'price': v.price,
+                    'stock_quantity': v.stock,
+                  })
+              .toList(),
+          if (imageUrl.trim().isNotEmpty)
+            'images': [
+              {'image_url': imageUrl.trim(), 'sort_order': 0}
+            ],
+        });
+        final data = res.data['data'] as Map<String, dynamic>;
+        return ProductMock.fromJson({'store_id': storeId, ...data});
+      } catch (e) {
+        throw _apiError(e, 'Gagal menambah produk.');
+      }
+    }
     await ensureMocksLoaded();
     await _delay(60);
     final st = _myStore(ownerId);
@@ -621,6 +808,20 @@ class ApiClient {
     String? status,
     String? imageUrl,
   }) async {
+    if (!useMock) {
+      try {
+        final res = await dio.patch('/merchant/products/$productId', data: {
+          if (name != null) 'name': name.trim(),
+          if (categoryId != null) 'category_id': categoryId,
+          if (description != null) 'description': description.trim(),
+          if (status != null) 'status': status.toUpperCase(),
+        });
+        final data = res.data['data'] as Map<String, dynamic>;
+        return ProductMock.fromJson(data);
+      } catch (e) {
+        throw _apiError(e, 'Gagal memperbarui produk.');
+      }
+    }
     await ensureMocksLoaded();
     await _delay(50);
     final st = _myStore(ownerId);
@@ -645,6 +846,14 @@ class ApiClient {
   }
 
   Future<void> deleteMyProduct({required String ownerId, required String productId}) async {
+    if (!useMock) {
+      try {
+        await dio.delete('/merchant/products/$productId');
+        return;
+      } catch (e) {
+        throw _apiError(e, 'Gagal menghapus produk.');
+      }
+    }
     await ensureMocksLoaded();
     await _delay(50);
     final st = _myStore(ownerId);
@@ -669,6 +878,18 @@ class ApiClient {
     required int price,
     required int stock,
   }) async {
+    if (!useMock) {
+      try {
+        final res = await dio.post('/merchant/products/$productId/variants', data: {
+          'label': label.trim(),
+          'price': price,
+          'stock_quantity': stock,
+        });
+        return VariantMock.fromJson(res.data['data'] as Map<String, dynamic>);
+      } catch (e) {
+        throw _apiError(e, 'Gagal menambah varian.');
+      }
+    }
     await ensureMocksLoaded();
     await _delay(50);
     final st = _myStore(ownerId);
@@ -692,6 +913,18 @@ class ApiClient {
     int? price,
     int? stock,
   }) async {
+    if (!useMock) {
+      try {
+        final res = await dio.patch('/merchant/variants/$variantId', data: {
+          if (label != null) 'label': label.trim(),
+          if (price != null) 'price': price,
+          if (stock != null) 'stock_quantity': stock,
+        });
+        return VariantMock.fromJson(res.data['data'] as Map<String, dynamic>);
+      } catch (e) {
+        throw _apiError(e, 'Gagal memperbarui varian.');
+      }
+    }
     await ensureMocksLoaded();
     await _delay(50);
     final st = _myStore(ownerId);
@@ -911,17 +1144,38 @@ class ApiClient {
     if (_initialized) return;
     _initialized = true;
     MockAuth.instance.session.addListener(_onAuthChanged);
-    ensureMocksLoaded();
+    if (useMock) {
+      ensureMocksLoaded();
+    }
   }
 
   static void _onAuthChanged() {
     final s = MockAuth.instance.session.value;
+    if (!useMock) {
+      if (s != null) {
+        instance._syncCartCountFromBackend();
+      } else {
+        cartCount.value = 0;
+      }
+      return;
+    }
     if (s != null) {
       _loadPersistedCart(s.id).then((_) {
         mergeGuestCart(s.id);
       });
     }
     _notifyCart();
+  }
+
+  Future<void> _syncCartCountFromBackend() async {
+    if (useMock || MockAuth.instance.accessToken == null) return;
+    try {
+      final res = await dio.get('/cart');
+      final total = res.data['data']?['total_items'];
+      if (total is num) {
+        cartCount.value = total.toInt();
+      }
+    } catch (_) {}
   }
 
   static String get _currentCartKey {
@@ -1134,12 +1388,73 @@ class ApiClient {
   }
 
   Future<List<CartDetailed>> getCartDetailed() async {
+    if (!useMock) {
+      if (MockAuth.instance.accessToken == null) {
+        cartCount.value = 0;
+        return [];
+      }
+      try {
+        final res = await dio.get('/cart');
+        final data = res.data['data'] as Map<String, dynamic>? ?? const {};
+        final storesRaw = (data['stores'] as List? ?? const []).whereType<Map<String, dynamic>>();
+        final out = <CartDetailed>[];
+        for (final group in storesRaw) {
+          final st = group['store'] is Map<String, dynamic> ? group['store'] as Map<String, dynamic> : const <String, dynamic>{};
+          final storeId = (st['id'] ?? group['store_id'] ?? '').toString();
+          final storeName = (st['name'] ?? group['store_name'] ?? '-').toString();
+          for (final it in (group['items'] as List? ?? const []).whereType<Map<String, dynamic>>()) {
+            final qty = it['quantity'] is num ? (it['quantity'] as num).toInt() : 1;
+            final price = it['price'] is num ? (it['price'] as num).toInt() : 0;
+            final stock = it['stock_quantity'] is num ? (it['stock_quantity'] as num).toInt() : 0;
+            String? blocked;
+            if (stock <= 0) {
+              blocked = 'Stok habis.';
+            } else if (qty > stock) {
+              blocked = 'Sisa stok $stock.';
+            }
+            out.add(CartDetailed(
+              id: (it['id'] ?? '').toString(),
+              variantId: (it['variant_id'] ?? it['product_variant_id'] ?? '').toString(),
+              quantity: qty,
+              productId: (it['product_id'] ?? '').toString(),
+              productName: (it['product_name'] ?? '').toString(),
+              storeId: storeId,
+              storeName: storeName,
+              variantLabel: (it['variant_label'] ?? 'Standar').toString(),
+              unitPrice: price,
+              stock: stock,
+              blockReason: blocked,
+            ));
+          }
+        }
+        final totalItems = data['total_items'];
+        cartCount.value = totalItems is num ? totalItems.toInt() : out.fold<int>(0, (s, e) => s + e.quantity);
+        return out;
+      } catch (e) {
+        throw _apiError(e, 'Gagal memuat keranjang.');
+      }
+    }
     await ensureMocksLoaded();
     await _delay(60);
     return _getCart().map(_detail).toList();
   }
 
   Future<void> addToCart(String variantId, [int qty = 1]) async {
+    if (!useMock) {
+      if (MockAuth.instance.accessToken == null) {
+        throw Exception('Silakan masuk terlebih dahulu untuk menambahkan ke keranjang.');
+      }
+      try {
+        await dio.post('/cart/items', data: {
+          'product_variant_id': variantId,
+          'quantity': qty,
+        });
+        await _syncCartCountFromBackend();
+        return;
+      } catch (e) {
+        throw _apiError(e, 'Gagal menambahkan ke keranjang.');
+      }
+    }
     await ensureMocksLoaded();
     await _delay(30);
     final r = _resolve(variantId);
@@ -1166,6 +1481,19 @@ class ApiClient {
   }
 
   Future<void> updateCartItemQty(String id, int qty) async {
+    if (!useMock) {
+      try {
+        if (qty <= 0) {
+          await dio.delete('/cart/items/$id');
+        } else {
+          await dio.patch('/cart/items/$id', data: {'quantity': qty});
+        }
+        await _syncCartCountFromBackend();
+        return;
+      } catch (e) {
+        throw _apiError(e, 'Gagal memperbarui kuantitas.');
+      }
+    }
     await ensureMocksLoaded();
     await _delay(30);
     final cart = _getCart();
@@ -1185,6 +1513,15 @@ class ApiClient {
   }
 
   Future<void> removeCartItem(String id) async {
+    if (!useMock) {
+      try {
+        await dio.delete('/cart/items/$id');
+        await _syncCartCountFromBackend();
+        return;
+      } catch (e) {
+        throw _apiError(e, 'Gagal menghapus item keranjang.');
+      }
+    }
     await ensureMocksLoaded();
     await _delay(30);
     final cart = _getCart();
@@ -1231,13 +1568,54 @@ class ApiClient {
     return voucherAmount(code, subtotal);
   }
 
-  // --- Checkout dummy: hitung server-side, atomik ---
-  CheckoutPreview validateCheckout({
+  // --- Checkout: hitung server-side (real API / simulasi mock) ---
+  Future<CheckoutPreview> validateCheckout({
     required List<CartLine> items,
     required Map<String, FulfillmentMethod> methods,
     required Map<String, String> locations,
     String? voucherCode,
-  }) {
+  }) async {
+    if (!useMock) {
+      if (MockAuth.instance.accessToken == null) {
+        throw Exception('Wajib login untuk checkout.');
+      }
+      try {
+        final fulfillmentOptions = <String, String>{};
+        methods.forEach((sid, m) {
+          fulfillmentOptions[sid] = m == FulfillmentMethod.merchantDelivery ? 'MERCHANT_DELIVERY' : 'PICKUP';
+        });
+        final code = voucherCode?.trim();
+        final res = await dio.post('/checkout/preview', data: {
+          if (items.isNotEmpty)
+            'items': items
+                .map((i) => {'product_variant_id': i.variantId, 'quantity': i.quantity})
+                .toList(),
+          'fulfillment_options': fulfillmentOptions,
+          if (code != null && code.isNotEmpty) 'voucher_code': code,
+        });
+        final d = res.data['data'] as Map<String, dynamic>;
+        final storesRaw = (d['stores'] as List? ?? const []).whereType<Map<String, dynamic>>();
+        final perStore = storesRaw.map((ps) {
+          final mRaw = (ps['fulfillment_option'] ?? 'PICKUP').toString().toUpperCase();
+          return StoreBreakdown(
+            storeId: (ps['store_id'] ?? '').toString(),
+            storeName: (ps['store_name'] ?? '').toString(),
+            subtotal: ps['store_subtotal'] is num ? (ps['store_subtotal'] as num).toInt() : 0,
+            discount: ps['discount_amount'] is num ? (ps['discount_amount'] as num).toInt() : 0,
+            deliveryFee: ps['delivery_fee'] is num ? (ps['delivery_fee'] as num).toInt() : 0,
+            method: mRaw == 'MERCHANT_DELIVERY' ? FulfillmentMethod.merchantDelivery : FulfillmentMethod.pickup,
+          );
+        }).toList();
+        return CheckoutPreview(
+          perStore: perStore,
+          subtotal: d['subtotal'] is num ? (d['subtotal'] as num).toInt() : 0,
+          discountTotal: d['discount_total'] is num ? (d['discount_total'] as num).toInt() : 0,
+        );
+      } catch (e) {
+        throw _apiError(e, 'Gagal menghitung ringkasan checkout.');
+      }
+    }
+    await ensureMocksLoaded();
     final errors = <String>[];
     final lines = items.map(_detail).toList();
     for (final l in lines) {
@@ -1312,13 +1690,68 @@ class ApiClient {
     required Map<String, String> locations,
     String? voucherCode,
   }) async {
+    if (!useMock) {
+      final me = MockAuth.instance.session.value;
+      if (me == null || MockAuth.instance.accessToken == null) {
+        throw Exception('Wajib login untuk checkout.');
+      }
+      try {
+        final fulfillmentOptions = <String, String>{};
+        final handoverLocations = <String, String>{};
+        final nonEmptyLocs = <String>[];
+        methods.forEach((sid, m) {
+          fulfillmentOptions[sid] = m == FulfillmentMethod.merchantDelivery ? 'MERCHANT_DELIVERY' : 'PICKUP';
+          final loc = (locations[sid] ?? '').trim();
+          if (m == FulfillmentMethod.merchantDelivery && loc.isEmpty) {
+            throw Exception('Isi lokasi serah terima untuk pengantaran toko.');
+          }
+          final resolvedLoc = loc.isNotEmpty
+              ? loc
+              : (m == FulfillmentMethod.pickup ? 'Ambil di Gerai Toko' : 'Area Kampus UNIDA Gontor');
+          handoverLocations[sid] = resolvedLoc;
+          if (loc.isNotEmpty) nonEmptyLocs.add(loc);
+        });
+        final handoverLocation = nonEmptyLocs.isNotEmpty ? nonEmptyLocs.join(' · ') : 'Ambil di Gerai Toko';
+        final code = voucherCode?.trim();
+
+        final res = await dio.post('/checkout', data: {
+          'fulfillment_options': fulfillmentOptions,
+          'handover_location': handoverLocation,
+          'handover_locations': handoverLocations,
+          if (code != null && code.isNotEmpty) 'voucher_code': code,
+        });
+        final d = res.data['data'] as Map<String, dynamic>;
+        final storesList = await getStores().catchError((_) => <StoreMock>[]);
+        final storeNames = {for (final s in storesList) s.id: s.name};
+
+        final rawOrders = (d['orders'] as List? ?? const []).whereType<Map<String, dynamic>>();
+        final placed = rawOrders.map((o) {
+          final sid = (o['store_id'] ?? '').toString();
+          return PlacedOrder(
+            id: (o['order_id'] ?? o['id'] ?? '').toString(),
+            storeId: sid,
+            storeName: storeNames[sid] ?? sid,
+            grandTotal: o['grand_total'] is num ? (o['grand_total'] as num).toInt() : 0,
+            method: methods[sid] ?? FulfillmentMethod.pickup,
+          );
+        }).toList();
+
+        cartCount.value = 0;
+        return CheckoutResult(
+          code: (d['checkout_code'] ?? '').toString(),
+          orders: placed,
+        );
+      } catch (e) {
+        throw _apiError(e, 'Checkout gagal diproses.');
+      }
+    }
     await ensureMocksLoaded();
     final me = MockAuth.instance.session.value;
     if (me == null) throw Exception('Wajib login untuk checkout.');
 
     await _delay(80);
     final cart = _getCart();
-    final prev = validateCheckout(items: List.of(cart), methods: methods,
+    final prev = await validateCheckout(items: List.of(cart), methods: methods,
       locations: locations, voucherCode: voucherCode);
     // Mutasi stok (atomik: hanya setelah validasi lolos).
     for (final ps in prev.perStore) {
@@ -1390,8 +1823,18 @@ class ApiClient {
     return CheckoutResult(code: code, orders: orders);
   }
 
-  // --- Orders M4: list/detail + transisi legal + histori (seed dari extras.json) ---
+  // --- Orders M4: list/detail + transisi legal + histori (real API / seed extras.json) ---
   Future<List<OrderMock>> getOrders({String? buyerId}) async {
+    if (!useMock) {
+      if (MockAuth.instance.accessToken == null) return [];
+      try {
+        final res = await dio.get('/orders');
+        final items = (res.data['data'] as List? ?? const []).whereType<Map<String, dynamic>>();
+        return items.map((o) => _mapOrderFromBackend({'buyer_id': buyerId ?? MockAuth.instance.session.value?.id ?? '', ...o})).toList();
+      } catch (e) {
+        throw _apiError(e, 'Gagal memuat pesanan.');
+      }
+    }
     await ensureMocksLoaded();
     await _delay(60);
     var list = _orders.toList();
@@ -1403,6 +1846,19 @@ class ApiClient {
   }
 
   Future<List<OrderMock>> getMerchantOrders(String ownerId) async {
+    if (!useMock) {
+      if (MockAuth.instance.accessToken == null) return [];
+      try {
+        final res = await dio.get('/merchant/orders');
+        final items = (res.data['data'] as List? ?? const []).whereType<Map<String, dynamic>>();
+        final sid = MockAuth.instance.session.value?.storeId ?? '';
+        return items
+            .map((o) => _mapOrderFromBackend({'store_id': sid, 'store_name': 'Pesanan Toko', ...o}))
+            .toList();
+      } catch (e) {
+        throw _apiError(e, 'Gagal memuat pesanan toko.');
+      }
+    }
     await ensureMocksLoaded();
     await _delay(60);
     final mine = _allStores().where((s) => s.ownerId == ownerId).map((s) => s.id).toSet();
@@ -1410,6 +1866,17 @@ class ApiClient {
   }
 
   Future<OrderMock?> getOrder(String id) async {
+    if (!useMock) {
+      try {
+        final res = await dio.get('/orders/$id');
+        final data = res.data['data'];
+        if (data is! Map<String, dynamic>) return null;
+        return _mapOrderFromBackend(data);
+      } on DioException catch (e) {
+        if (e.response?.statusCode == 404) return null;
+        throw _apiError(e, 'Gagal memuat detail pesanan.');
+      }
+    }
     await ensureMocksLoaded();
     await _delay(60);
     try {
@@ -1421,6 +1888,40 @@ class ApiClient {
 
   /// Transisi legal saja; [isMerchant] = pemilik toko, else pembeli pemilik.
   Future<OrderMock> transitionOrder(String id, String action, {required bool isMerchant}) async {
+    if (!useMock) {
+      try {
+        switch (action) {
+          case 'cancel':
+            await dio.post('/orders/$id/cancel');
+            break;
+          case 'received':
+            await dio.post('/orders/$id/confirm-received');
+            break;
+          case 'accept':
+            await dio.post('/merchant/orders/$id/accept');
+            break;
+          case 'reject':
+            await dio.post('/merchant/orders/$id/reject');
+            break;
+          case 'ready':
+            await dio.post('/merchant/orders/$id/ready-for-pickup');
+            break;
+          case 'out':
+            await dio.post('/merchant/orders/$id/out-for-delivery');
+            break;
+          case 'paid':
+            await dio.post('/merchant/orders/$id/mark-paid');
+            break;
+          default:
+            throw Exception('Aksi tidak dikenal.');
+        }
+        final updated = await getOrder(id);
+        if (updated == null) throw Exception('Pesanan tidak ditemukan.');
+        return updated;
+      } catch (e) {
+        throw _apiError(e, 'Gagal memperbarui status pesanan.');
+      }
+    }
     await ensureMocksLoaded();
     await _delay(50);
     final o = _orders.firstWhere((x) => x.id == id, orElse: () => throw Exception('Pesanan tidak ditemukan.'));
@@ -1484,8 +1985,22 @@ class ApiClient {
     return o;
   }
 
-  // --- Wishlist per user (unique, seed dari extras.json), wajib login (dijaga UI guard) ---
+  // --- Wishlist per user (unique), wajib login ---
   Future<List<ProductMock>> getWishlist(String userId) async {
+    if (!useMock) {
+      if (MockAuth.instance.accessToken == null) return [];
+      try {
+        final res = await dio.get('/wishlist');
+        final items = (res.data['data'] as List? ?? const []).whereType<Map<String, dynamic>>();
+        return items
+            .map((w) => w['product'])
+            .whereType<Map<String, dynamic>>()
+            .map(ProductMock.fromJson)
+            .toList();
+      } catch (e) {
+        throw _apiError(e, 'Gagal memuat wishlist.');
+      }
+    }
     await ensureMocksLoaded();
     await _delay(30);
     final ids = _wishlist[userId] ?? const <String>{};
@@ -1493,12 +2008,32 @@ class ApiClient {
   }
 
   Future<bool> isWishlisted(String userId, String productId) async {
+    if (!useMock) {
+      if (userId.isEmpty || MockAuth.instance.accessToken == null) return false;
+      try {
+        final list = await getWishlist(userId);
+        return list.any((p) => p.id == productId);
+      } catch (_) {
+        return false;
+      }
+    }
     await ensureMocksLoaded();
     await _delay(20);
     return _wishlist[userId]?.contains(productId) ?? false;
   }
 
   Future<void> addToWishlist(String userId, String productId) async {
+    if (!useMock) {
+      if (MockAuth.instance.accessToken == null) {
+        throw Exception('Wajib login untuk menyimpan wishlist.');
+      }
+      try {
+        await dio.post('/wishlist/$productId');
+        return;
+      } catch (e) {
+        throw _apiError(e, 'Gagal menambahkan wishlist.');
+      }
+    }
     await ensureMocksLoaded();
     await _delay(40);
     if (userId.isEmpty) throw Exception('Wajib login untuk menyimpan wishlist.');
@@ -1519,14 +2054,42 @@ class ApiClient {
   }
 
   Future<void> removeFromWishlist(String userId, String productId) async {
+    if (!useMock) {
+      if (MockAuth.instance.accessToken == null) throw Exception('Wajib login.');
+      try {
+        await dio.delete('/wishlist/$productId');
+        return;
+      } catch (e) {
+        throw _apiError(e, 'Gagal menghapus wishlist.');
+      }
+    }
     await ensureMocksLoaded();
     await _delay(40);
     if (userId.isEmpty) throw Exception('Wajib login.');
     _wishlist[userId]?.remove(productId);
   }
 
-  // --- Ulasan: hanya order-item completed milik sendiri, 1 per item (seed dari extras.json) ---
+  // --- Ulasan: hanya order-item completed milik sendiri, 1 per item ---
   Future<List<ReviewMock>> getReviews(String productId) async {
+    if (!useMock) {
+      try {
+        final res = await dio.get('/products/$productId/reviews');
+        final items = (res.data['data'] as List? ?? const []).whereType<Map<String, dynamic>>();
+        return items
+            .map((r) => ReviewMock(
+                  id: (r['id'] ?? '').toString(),
+                  orderItemId: (r['order_item_id'] ?? '').toString(),
+                  productId: productId,
+                  buyerId: (r['buyer_id'] ?? '').toString(),
+                  rating: r['rating'] is num ? (r['rating'] as num).toInt() : 5,
+                  text: (r['review_text'] ?? '').toString(),
+                  createdAt: (r['created_at'] ?? DateTime.now().toIso8601String()).toString(),
+                ))
+            .toList();
+      } catch (_) {
+        return [];
+      }
+    }
     await ensureMocksLoaded();
     await _delay(40);
     final list = _reviews.where((r) => r.productId == productId).toList();
@@ -1535,6 +2098,9 @@ class ApiClient {
   }
 
   Future<ReviewMock?> getReviewForItem(String orderItemId) async {
+    if (!useMock) {
+      return _orderItemReviewCache[orderItemId];
+    }
     await ensureMocksLoaded();
     await _delay(20);
     try {
@@ -1550,6 +2116,31 @@ class ApiClient {
     required int rating,
     String text = '',
   }) async {
+    if (!useMock) {
+      if (MockAuth.instance.accessToken == null) {
+        throw Exception('Wajib login untuk memberi ulasan.');
+      }
+      try {
+        final res = await dio.post('/order-items/$orderItemId/review', data: {
+          'rating': rating,
+          if (text.trim().isNotEmpty) 'review_text': text.trim(),
+        });
+        final r = res.data['data'] as Map<String, dynamic>;
+        final review = ReviewMock(
+          id: (r['id'] ?? '').toString(),
+          orderItemId: orderItemId,
+          productId: '',
+          buyerId: buyerId,
+          rating: r['rating'] is num ? (r['rating'] as num).toInt() : rating,
+          text: (r['review_text'] ?? '').toString(),
+          createdAt: DateTime.now().toIso8601String(),
+        );
+        _orderItemReviewCache[orderItemId] = review;
+        return review;
+      } catch (e) {
+        throw _apiError(e, 'Gagal mengirim ulasan.');
+      }
+    }
     await ensureMocksLoaded();
     await _delay(50);
     if (buyerId.isEmpty) throw Exception('Wajib login untuk memberi ulasan.');
@@ -1600,6 +2191,27 @@ class ApiClient {
 
   Future<List<ConversationMock>> getConversations(
       String userId, Set<String> storeIds) async {
+    if (!useMock) {
+      if (MockAuth.instance.accessToken == null) {
+        throw Exception('Wajib login untuk membuka chat.');
+      }
+      try {
+        final res = await dio.get('/conversations');
+        final items = (res.data['data'] as List? ?? const []).whereType<Map<String, dynamic>>();
+        return items.map((c) {
+          final buyer = c['buyer'] is Map ? c['buyer'] as Map : const {};
+          final store = c['store'] is Map ? c['store'] as Map : const {};
+          return ConversationMock(
+            id: (c['id'] ?? '').toString(),
+            buyerId: (buyer['id'] ?? c['buyer_id'] ?? '').toString(),
+            storeId: (store['id'] ?? c['store_id'] ?? '').toString(),
+            createdAt: (c['updated_at'] ?? c['created_at'] ?? DateTime.now().toIso8601String()).toString(),
+          );
+        }).toList();
+      } catch (e) {
+        throw _apiError(e, 'Gagal memuat obrolan.');
+      }
+    }
     await ensureMocksLoaded();
     await _delay(30);
     if (userId.isEmpty) throw Exception('Wajib login untuk membuka chat.');
@@ -1610,6 +2222,22 @@ class ApiClient {
 
   Future<ConversationMock> getOrCreateConversation(
       String buyerId, String storeId) async {
+    if (!useMock) {
+      if (MockAuth.instance.accessToken == null) throw Exception('Wajib login untuk chat.');
+      try {
+        final res = await dio.post('/conversations', data: {'store_id': storeId});
+        final c = res.data['data'] as Map<String, dynamic>;
+        final st = c['store'] is Map ? c['store'] as Map : const {};
+        return ConversationMock(
+          id: (c['id'] ?? '').toString(),
+          buyerId: buyerId,
+          storeId: (st['id'] ?? storeId).toString(),
+          createdAt: DateTime.now().toIso8601String(),
+        );
+      } catch (e) {
+        throw _apiError(e, 'Gagal membuka ruang obrolan.');
+      }
+    }
     await ensureMocksLoaded();
     await _delay(40);
     if (buyerId.isEmpty) throw Exception('Wajib login untuk chat.');
@@ -1642,6 +2270,25 @@ class ApiClient {
 
   Future<ConversationMock> getOrCreateConversationForOrder(
       String storeId, String buyerId, String callerId) async {
+    if (!useMock) {
+      if (MockAuth.instance.accessToken == null) throw Exception('Wajib login untuk chat.');
+      try {
+        final res = await dio.post('/conversations', data: {
+          'store_id': storeId,
+          'buyer_id': buyerId,
+        });
+        final c = res.data['data'] as Map<String, dynamic>;
+        final st = c['store'] is Map ? c['store'] as Map : const {};
+        return ConversationMock(
+          id: (c['id'] ?? '').toString(),
+          buyerId: buyerId,
+          storeId: (st['id'] ?? storeId).toString(),
+          createdAt: DateTime.now().toIso8601String(),
+        );
+      } catch (e) {
+        throw _apiError(e, 'Gagal membuka obrolan pesanan.');
+      }
+    }
     await ensureMocksLoaded();
     await _delay(40);
     if (callerId.isEmpty) throw Exception('Wajib login untuk chat.');
@@ -1677,6 +2324,25 @@ class ApiClient {
 
   Future<({List<MessageMock> messages, int hidden})> getMessages(
       String convId, String userId, Set<String> storeIds) async {
+    if (!useMock) {
+      if (MockAuth.instance.accessToken == null) throw Exception('Wajib login.');
+      try {
+        final res = await dio.get('/conversations/$convId/messages');
+        final items = (res.data['data'] as List? ?? const []).whereType<Map<String, dynamic>>();
+        final msgs = items
+            .map((m) => MessageMock(
+                  id: (m['id'] ?? '').toString(),
+                  conversationId: convId,
+                  senderId: (m['sender_id'] ?? '').toString(),
+                  body: (m['body'] ?? '').toString(),
+                  createdAt: (m['created_at'] ?? DateTime.now().toIso8601String()).toString(),
+                ))
+            .toList();
+        return (messages: msgs, hidden: 0);
+      } catch (e) {
+        throw _apiError(e, 'Gagal memuat pesan.');
+      }
+    }
     await ensureMocksLoaded();
     await _delay(30);
     if (userId.isEmpty) throw Exception('Wajib login.');
@@ -1699,6 +2365,22 @@ class ApiClient {
 
   Future<MessageMock> sendMessage(String convId, String senderId,
       Set<String> storeIds, String body) async {
+    if (!useMock) {
+      if (MockAuth.instance.accessToken == null) throw Exception('Wajib login.');
+      try {
+        final res = await dio.post('/conversations/$convId/messages', data: {'body': body.trim()});
+        final m = res.data['data'] as Map<String, dynamic>;
+        return MessageMock(
+          id: (m['id'] ?? '').toString(),
+          conversationId: convId,
+          senderId: (m['sender_id'] ?? senderId).toString(),
+          body: (m['body'] ?? body.trim()).toString(),
+          createdAt: (m['created_at'] ?? DateTime.now().toIso8601String()).toString(),
+        );
+      } catch (e) {
+        throw _apiError(e, 'Gagal mengirim pesan.');
+      }
+    }
     await ensureMocksLoaded();
     await _delay(40);
     if (senderId.isEmpty) throw Exception('Wajib login.');
@@ -1730,6 +2412,10 @@ class ApiClient {
 
   void markConversationAsRead(String convId, String userId) {
     if (userId.isEmpty) return;
+    if (!useMock && MockAuth.instance.accessToken != null) {
+      dio.post('/conversations/$convId/read').catchError((_) => Response(requestOptions: RequestOptions(path: '')));
+      return;
+    }
     _lastReadMap['$convId:$userId'] = DateTime.now();
   }
 
@@ -1741,6 +2427,96 @@ class ApiClient {
     Map<String, int> unreadCounts,
     int totalUnread,
   })> getChatOverview(String userId, Set<String> storeIds) async {
+    if (!useMock) {
+      if (userId.isEmpty || MockAuth.instance.accessToken == null) {
+        return (
+          conversations: <ConversationMock>[],
+          stores: <String, StoreMock>{},
+          users: <String, UserMock>{},
+          lastMessages: <String, MessageMock>{},
+          unreadCounts: <String, int>{},
+          totalUnread: 0,
+        );
+      }
+      try {
+        final res = await dio.get('/conversations');
+        final items = (res.data['data'] as List? ?? const []).whereType<Map<String, dynamic>>();
+        final publicStores = await getStores().catchError((_) => <StoreMock>[]);
+        final publicStoreById = {for (final s in publicStores) s.id: s};
+
+        final convs = <ConversationMock>[];
+        final storesMap = <String, StoreMock>{};
+        final usersMap = <String, UserMock>{};
+        final lastMsgMap = <String, MessageMock>{};
+        final unreadMap = <String, int>{};
+        int totalUnread = 0;
+
+        for (final c in items) {
+          final cid = (c['id'] ?? '').toString();
+          final buyerRaw = c['buyer'] is Map<String, dynamic> ? c['buyer'] as Map<String, dynamic> : const <String, dynamic>{};
+          final storeRaw = c['store'] is Map<String, dynamic> ? c['store'] as Map<String, dynamic> : const <String, dynamic>{};
+          final buyerId = (buyerRaw['id'] ?? '').toString();
+          final storeId = (storeRaw['id'] ?? '').toString();
+          final isBuyerView = c['is_buyer_view'] != false;
+
+          convs.add(ConversationMock(
+            id: cid,
+            buyerId: buyerId,
+            storeId: storeId,
+            createdAt: (c['updated_at'] ?? DateTime.now().toIso8601String()).toString(),
+          ));
+
+          final pubStore = publicStoreById[storeId];
+          storesMap[storeId] = StoreMock(
+            id: storeId,
+            name: (storeRaw['name'] ?? pubStore?.name ?? 'Toko').toString(),
+            description: pubStore?.description ?? '',
+            pickupLocation: pubStore?.pickupLocation ?? 'Kampus UNIDA',
+            deliveryAvailable: pubStore?.deliveryAvailable ?? false,
+            deliveryFee: pubStore?.deliveryFee ?? 0,
+            status: pubStore?.status ?? 'active',
+            ownerId: isBuyerView ? (pubStore?.ownerId ?? '') : userId,
+          );
+
+          if (buyerId.isNotEmpty) {
+            usersMap[buyerId] = UserMock(
+              id: buyerId,
+              fullName: (buyerRaw['full_name'] ?? 'Civitas UNIDA').toString(),
+              email: '',
+              role: 'buyer',
+              hasStore: false,
+              avatarUrl: buyerRaw['avatar_url']?.toString(),
+            );
+          }
+
+          final lm = c['latest_message'];
+          if (lm is Map<String, dynamic> && (lm['body'] ?? '').toString().isNotEmpty) {
+            lastMsgMap[cid] = MessageMock(
+              id: (lm['id'] ?? cid).toString(),
+              conversationId: cid,
+              senderId: (lm['sender_id'] ?? '').toString(),
+              body: (lm['body'] ?? '').toString(),
+              createdAt: (lm['created_at'] ?? c['updated_at'] ?? DateTime.now().toIso8601String()).toString(),
+            );
+          }
+
+          final unread = c['unread_count'] is num ? (c['unread_count'] as num).toInt() : 0;
+          unreadMap[cid] = unread;
+          totalUnread += unread;
+        }
+
+        return (
+          conversations: convs,
+          stores: storesMap,
+          users: usersMap,
+          lastMessages: lastMsgMap,
+          unreadCounts: unreadMap,
+          totalUnread: totalUnread,
+        );
+      } catch (e) {
+        throw _apiError(e, 'Gagal memuat ringkasan obrolan.');
+      }
+    }
     await ensureMocksLoaded();
     await _delay(30);
     if (userId.isEmpty) {
@@ -1831,55 +2607,124 @@ class ApiClient {
   // --- Auth & Admin Recovery / User Deletion ---
   Future<UserMock> login(String email, [String password = 'password123']) async {
     if (!useMock) {
-      final res = await dio.post('/auth/login', data: {'email': email, 'password': password});
-      final data = res.data['data'] as Map<String, dynamic>;
-      final userMap = data['user'] as Map<String, dynamic>;
-      final profMap = data['profile'] as Map<String, dynamic>?;
-      await MockAuth.instance.saveTokens(
-        data['access_token'] as String,
-        data['refresh_token'] as String?,
-      );
-      final u = UserMock(
-        id: userMap['id'] as String,
-        fullName: profMap?['full_name'] as String? ?? 'User',
-        email: userMap['email'] as String,
-        role: (userMap['roles'] as List?)?.contains('ADMIN') == true ? 'admin' : (userMap['has_store'] == true ? 'merchant' : 'buyer'),
-        hasStore: userMap['has_store'] == true,
-        storeId: userMap['store_id'] as String?,
-        avatarUrl: profMap?['avatar_url'] as String?,
-      );
-      MockAuth.instance.session.value = u;
-      return u;
+      try {
+        final res = await dio.post('/auth/login', data: {'email': email.trim(), 'password': password});
+        final data = res.data['data'] as Map<String, dynamic>;
+        await MockAuth.instance.saveTokens(
+          data['access_token'] as String,
+          data['refresh_token'] as String?,
+        );
+        final u = _mapUserPayload(data);
+        await MockAuth.instance.setSessionUser(u);
+        await _syncCartCountFromBackend();
+        return u;
+      } catch (e) {
+        throw _apiError(e, 'Email atau kata sandi tidak cocok.');
+      }
     }
     return MockAuth.instance.loginWithEmail(email, password);
   }
 
+  Future<UserMock> loginAs(String role) async {
+    if (!useMock) {
+      const presetEmails = {
+        'buyer': 'budi@kampus.ac.id',
+        'merchant': 'siti@kantin.id',
+        'admin': 'admin@souqna.id',
+      };
+      final email = presetEmails[role] ?? presetEmails['buyer']!;
+      return login(email, 'password123');
+    }
+    return MockAuth.instance.loginAs(role);
+  }
+
   Future<UserMock> register(String name, String email, [String password = 'password123']) async {
     if (!useMock) {
-      final res = await dio.post('/auth/register', data: {
-        'full_name': name,
-        'email': email,
-        'password': password,
-      });
-      final data = res.data['data'] as Map<String, dynamic>;
-      final userMap = data['user'] as Map<String, dynamic>;
-      final profMap = data['profile'] as Map<String, dynamic>?;
-      await MockAuth.instance.saveTokens(
-        data['access_token'] as String,
-        data['refresh_token'] as String?,
-      );
-      final u = UserMock(
-        id: userMap['id'] as String,
-        fullName: profMap?['full_name'] as String? ?? name,
-        email: userMap['email'] as String,
-        role: 'buyer',
-        hasStore: false,
-        avatarUrl: profMap?['avatar_url'] as String?,
-      );
-      MockAuth.instance.session.value = u;
-      return u;
+      try {
+        final res = await dio.post('/auth/register', data: {
+          'full_name': name.trim(),
+          'email': email.trim(),
+          'password': password,
+        });
+        final data = res.data['data'] as Map<String, dynamic>;
+        await MockAuth.instance.saveTokens(
+          data['access_token'] as String,
+          data['refresh_token'] as String?,
+        );
+        final u = _mapUserPayload(data, fallbackName: name.trim());
+        await MockAuth.instance.setSessionUser(u);
+        await _syncCartCountFromBackend();
+        return u;
+      } catch (e) {
+        throw _apiError(e, 'Pendaftaran akun gagal.');
+      }
     }
     return MockAuth.instance.register(name, email, password);
+  }
+
+  Future<UserMock?> getMe() async {
+    if (!useMock) {
+      if (MockAuth.instance.accessToken == null) return null;
+      try {
+        final res = await dio.get('/me');
+        final data = res.data['data'];
+        if (data is! Map<String, dynamic>) return null;
+        final u = _mapUserPayload(data);
+        await MockAuth.instance.setSessionUser(u);
+        return u;
+      } catch (_) {
+        return null;
+      }
+    }
+    return MockAuth.instance.session.value;
+  }
+
+  Future<UserMock> updateMe({
+    String? fullName,
+    String? phone,
+    String? defaultLocation,
+    String? avatarUrl,
+  }) async {
+    if (!useMock) {
+      if (MockAuth.instance.accessToken == null) throw Exception('Belum login.');
+      try {
+        final res = await dio.patch('/me', data: {
+          if (fullName != null) 'full_name': fullName.trim(),
+          if (phone != null) 'phone': phone.trim(),
+          if (defaultLocation != null) 'default_location': defaultLocation.trim(),
+          if (avatarUrl != null) 'avatar_url': avatarUrl.trim(),
+        });
+        final prof = res.data['data'] as Map<String, dynamic>? ?? const {};
+        final cur = MockAuth.instance.session.value;
+        final updated = (cur ?? const UserMock(id: '', fullName: 'User', email: '', role: 'buyer', hasStore: false)).copyWith(
+          fullName: prof['full_name']?.toString() ?? fullName,
+          phone: prof['phone']?.toString(),
+          defaultLocation: prof['default_location']?.toString(),
+          avatarUrl: prof['avatar_url']?.toString(),
+        );
+        await MockAuth.instance.setSessionUser(updated);
+        return updated;
+      } catch (e) {
+        throw _apiError(e, 'Gagal memperbarui profil.');
+      }
+    }
+    return MockAuth.instance.updateProfile(
+      fullName: fullName,
+      phone: phone,
+      defaultLocation: defaultLocation,
+      avatarUrl: avatarUrl,
+    );
+  }
+
+  Future<void> logout() async {
+    if (!useMock) {
+      final rt = MockAuth.instance.refreshToken;
+      await dio.post('/auth/logout', data: {if (rt != null) 'refresh_token': rt}).catchError(
+        (_) => Response(requestOptions: RequestOptions(path: '')),
+      );
+      cartCount.value = 0;
+    }
+    await MockAuth.instance.logout();
   }
 
   Future<UserMock> loginWithGoogle(String idToken) async {

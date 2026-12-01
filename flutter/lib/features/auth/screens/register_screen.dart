@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/api/api_client.dart';
 import '../../../core/auth/mock_auth.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/widgets/souqna_logo.dart';
@@ -15,6 +16,7 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
+  final _api = ApiClient();
   final _auth = MockAuth.instance;
   final _name = TextEditingController();
   final _email = TextEditingController();
@@ -64,7 +66,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
 
     try {
-      await _auth.register(name, email, pass);
+      await _api.register(name, email, pass);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/api/api_client.dart';
 import '../../../core/auth/mock_auth.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/widgets/souqna_logo.dart';
@@ -14,6 +15,7 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  final _api = ApiClient();
   final _auth = MockAuth.instance;
   final _email = TextEditingController();
   final _password = TextEditingController();
@@ -53,7 +55,7 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() => err = 'Kata sandi wajib diisi.');
       return;
     }
-    await _go(() => _auth.loginWithEmail(email, pass));
+    await _go(() => _api.login(email, pass));
   }
 
   void _openRegister() {
@@ -347,7 +349,7 @@ class _LoginScreenState extends State<LoginScreen> {
         side: const BorderSide(color: AppTheme.border),
       ),
       child: ListTile(
-        onTap: busy ? null : () => _go(() => _auth.loginAs(role)),
+        onTap: busy ? null : () => _go(() => _api.loginAs(role)),
         leading: Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(

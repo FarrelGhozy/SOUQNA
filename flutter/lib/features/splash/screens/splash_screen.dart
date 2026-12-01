@@ -51,12 +51,22 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   }
 
   Future<void> _startAppInit() async {
-    // Jalankan inisialisasi mock JSON, sesi mock & delay splash secara paralel
-    final mocksFuture = ApiClient.ensureMocksLoaded();
-    final authFuture = MockAuth.instance.ensureLoaded();
+    // Jalankan inisialisasi mock JSON (jika mock aktif), sesi & delay splash
     final delayFuture = Future<void>.delayed(const Duration(milliseconds: 1200));
+    final initFuture = () async {
+      if (useMock) {
+        await ApiClient.ensureMocksLoaded();
+      }
+      await MockAuth.instance.ensureLoaded();
+      if (!useMock && MockAuth.instance.accessToken != null) {
+        final me = await ApiClient.instance.getMe();
+        if (me == null) {
+          await MockAuth.instance.logout();
+        }
+      }
+    }();
 
-    await Future.wait([mocksFuture, authFuture, delayFuture]);
+    await Future.wait([initFuture, delayFuture]);
 
     if (!mounted) return;
 

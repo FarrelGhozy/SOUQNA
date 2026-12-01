@@ -48,7 +48,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Future<void> _recheck() async {
     setState(() { err = null; });
     try {
-      final p = _api.validateCheckout(items: lines.map((l) =>
+      final p = await _api.validateCheckout(items: lines.map((l) =>
         CartLine(id: l.id, variantId: l.variantId, quantity: l.quantity)).toList(),
         methods: methods, locations: _locations,
         voucherCode: _code.text.isEmpty ? null : _code.text);

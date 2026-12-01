@@ -88,10 +88,35 @@ class MockAuth {
     if (_loaded) return;
     _loaded = true;
     try {
-      await ApiClient.ensureMocksLoaded();
+      if (useMock) {
+        await ApiClient.ensureMocksLoaded();
+      }
       final sp = await SharedPreferences.getInstance();
       _accessToken = sp.getString(_accessTokenKey);
       _refreshToken = sp.getString(_refreshTokenKey);
+
+      if (!useMock) {
+        final raw = sp.getString(_key);
+        if (raw != null) {
+          try {
+            final data = jsonDecode(raw) as Map<String, dynamic>;
+            final u = UserMock(
+              id: data['id']?.toString() ?? '',
+              fullName: data['name']?.toString() ?? 'User',
+              email: (data['email']?.toString() ?? '').toLowerCase().trim(),
+              role: data['role']?.toString() ?? 'buyer',
+              hasStore: data['hasStore'] == true,
+              storeId: data['storeId']?.toString().isNotEmpty == true ? data['storeId']?.toString() : null,
+              phone: data['phone']?.toString().isNotEmpty == true ? data['phone']?.toString() : null,
+              defaultLocation: data['defaultLocation']?.toString().isNotEmpty == true ? data['defaultLocation']?.toString() : null,
+              avatarUrl: data['avatarUrl']?.toString().isNotEmpty == true ? data['avatarUrl']?.toString() : null,
+            );
+            session.value = u;
+            await _loadSellerMode(u.id);
+          } catch (_) {}
+        }
+        return;
+      }
 
       // Muat daftar extra-users secara terstruktur (JSON)
       final extraRaw = sp.getString(_extraKey);
@@ -158,6 +183,12 @@ class MockAuth {
     return null;
   }
 
+  Future<void> setSessionUser(UserMock user) async {
+    session.value = user;
+    await _persist();
+    await _loadSellerMode(user.id);
+  }
+
   Future<void> _persist() async {
     try {
       final sp = await SharedPreferences.getInstance();
@@ -172,6 +203,8 @@ class MockAuth {
           'role': s.role,
           'hasStore': s.hasStore,
           'storeId': s.storeId ?? '',
+          'phone': s.phone ?? '',
+          'defaultLocation': s.defaultLocation ?? '',
           'avatarUrl': s.avatarUrl ?? '',
         };
         await sp.setString(_key, jsonEncode(map));

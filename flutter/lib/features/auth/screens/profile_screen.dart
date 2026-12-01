@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/api/api_client.dart';
 import '../../../core/auth/mock_auth.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../merchant/screens/become_merchant_screen.dart';
@@ -14,6 +15,7 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  final _api = ApiClient();
   final _auth = MockAuth.instance;
   final _name = TextEditingController();
   final _phone = TextEditingController();
@@ -292,7 +294,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 err = null;
                               });
                               try {
-                                await _auth.updateProfile(
+                                await _api.updateMe(
                                   fullName: _name.text,
                                   phone: _phone.text,
                                   defaultLocation: _loc.text,
@@ -347,7 +349,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 foregroundColor: AppTheme.danger,
                 side: const BorderSide(color: AppTheme.dangerSoft),
               ),
-              onPressed: () => _auth.logout(),
+              onPressed: () => _api.logout(),
               icon: const Icon(Icons.logout, size: 18),
               label: const Text('Keluar dari Akun'),
             ),

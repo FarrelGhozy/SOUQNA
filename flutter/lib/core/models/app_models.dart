@@ -126,10 +126,21 @@ class ProductMock {
   });
 
   factory ProductMock.fromJson(Map<String, dynamic> json) {
-    final vars = (json['variants'] as List? ?? const [])
+    var vars = (json['variants'] as List? ?? const [])
         .whereType<Map<String, dynamic>>()
         .map(VariantMock.fromJson)
         .toList();
+
+    if (vars.isEmpty && json['min_price'] is num) {
+      vars = [
+        VariantMock(
+          '',
+          'Standar',
+          (json['min_price'] as num).toInt(),
+          (json['total_stock'] is num ? (json['total_stock'] as num).toInt() : 1),
+        ),
+      ];
+    }
 
     final rawImg = (json['image_url'] ?? json['imageUrl'] ?? '').toString();
     final images = json['images'] as List?;
