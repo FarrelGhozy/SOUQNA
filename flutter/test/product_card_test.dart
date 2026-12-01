@@ -38,7 +38,7 @@ void main() {
                   itemCount: productsMock.length.clamp(0, 6),
                   itemBuilder: (_, idx) => ProductCard(
                     p: productsMock[idx],
-                    storeName: 'PrintQu Cepat',
+                    storeName: 'UNIDA Gontor Press',
                   ),
                 ),
               ),
@@ -71,7 +71,7 @@ void main() {
                 itemCount: 4,
                 itemBuilder: (_, idx) => ProductCard(
                   p: productsMock[idx],
-                  storeName: 'PrintQu Cepat',
+                  storeName: 'UNIDA Gontor Press',
                 ),
               ),
             ),
@@ -88,7 +88,7 @@ void main() {
       expect(cardSize.height, lessThan(255.0));
       expect(cardSize.height, greaterThan(245.0));
 
-      final storeFinder = find.text('PrintQu Cepat').first;
+      final storeFinder = find.text('UNIDA Gontor Press').first;
       final storeRect = tester.getRect(storeFinder);
       final priceFinder = find.text('Rp12.000');
       final priceRect = tester.getRect(priceFinder);

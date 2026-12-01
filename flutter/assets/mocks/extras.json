@@ -18,9 +18,9 @@
       "id": "co-01",
       "buyer_id": "user-buyer-1",
       "checkout_code": "SQN-2026-0001",
-      "subtotal": 59000,
+      "subtotal": 50000,
       "discount_total": 5000,
-      "grand_total": 61000,
+      "grand_total": 48000,
       "relative_minutes": 0
     }
   ],
@@ -29,16 +29,16 @@
       "id": "ord-01",
       "checkout_id": "co-01",
       "store_id": "store-01",
-      "store_name": "Kantin Berkah Jaya",
+      "store_name": "Kantin Sehat & Halal UNIDA Gontor",
       "buyer_id": "user-buyer-1",
       "status": "out_for_delivery",
       "payment_method": "cod",
       "payment_status": "unpaid",
       "delivery_method": "merchant_delivery",
-      "delivery_fee": 5000,
+      "delivery_fee": 3000,
       "subtotal": 24000,
-      "discount_amount": 2000,
-      "grand_total": 27000,
+      "discount_amount": 2400,
+      "grand_total": 24600,
       "relative_minutes": 0,
       "history": [
         { "from": "created", "to": "pending_merchant_confirmation" },
@@ -50,17 +50,17 @@
       "id": "ord-02",
       "checkout_id": "co-01",
       "store_id": "store-02",
-      "store_name": "Hijab Nusa",
+      "store_name": "UNIDA Minimarket (UNIDA Mart)",
       "buyer_id": "user-buyer-1",
       "status": "accepted",
       "payment_method": "cod",
       "payment_status": "unpaid",
       "delivery_method": "pickup",
       "delivery_fee": 0,
-      "subtotal": 35000,
-      "discount_amount": 3000,
-      "grand_total": 32000,
-      "buyer_note": "Ambil jam 4 sore",
+      "subtotal": 26000,
+      "discount_amount": 2600,
+      "grand_total": 23400,
+      "buyer_note": "Ambil jam 4 sore selepas Ashar",
       "relative_minutes": 0,
       "history": [
         { "from": "created", "to": "pending_merchant_confirmation" },
@@ -71,22 +71,22 @@
       "id": "ord-03",
       "checkout_id": "co-01",
       "store_id": "store-03",
-      "store_name": "PrintQu Cepat",
+      "store_name": "UNIDA Gontor Press",
       "buyer_id": "user-buyer-1",
       "status": "completed",
       "payment_method": "cod",
       "payment_status": "paid",
       "delivery_method": "pickup",
       "delivery_fee": 0,
-      "subtotal": 25000,
+      "subtotal": 48000,
       "discount_amount": 0,
-      "grand_total": 25000,
+      "grand_total": 48000,
       "relative_minutes": -4320,
       "history": [
         { "from": "created", "to": "pending_merchant_confirmation" },
         { "from": "pending_merchant_confirmation", "to": "accepted" },
         { "from": "accepted", "to": "ready_for_pickup" },
-        { "from": "ready_for_pickup", "to": "completed", "note": "Diterima + lunas." }
+        { "from": "ready_for_pickup", "to": "completed", "note": "Diterima + lunas tunai." }
       ]
     }
   ],
@@ -96,11 +96,11 @@
       "order_id": "ord-03",
       "product_id": "prod-08",
       "product_variant_id": "var-08a",
-      "product_name_snapshot": "Jilid Softcover Skripsi",
-      "variant_options_snapshot": "Standar",
-      "unit_price_snapshot": 25000,
+      "product_name_snapshot": "Buku Ajar Bahasa Arab Al-Jawhar",
+      "variant_options_snapshot": "Jilid 1 (Dasar)",
+      "unit_price_snapshot": 48000,
       "quantity": 1,
-      "line_total": 25000
+      "line_total": 48000
     },
     {
       "id": "oi-02",
@@ -118,18 +118,18 @@
       "order_id": "ord-02",
       "product_id": "prod-04",
       "product_variant_id": "var-04a",
-      "product_name_snapshot": "Hijab Voal Premium",
-      "variant_options_snapshot": "Hitam",
-      "unit_price_snapshot": 35000,
+      "product_name_snapshot": "Paket Perlengkapan Mandi Asrama",
+      "variant_options_snapshot": "Sabun + Pasta + Sikat",
+      "unit_price_snapshot": 26000,
       "quantity": 1,
-      "line_total": 35000
+      "line_total": 26000
     }
   ],
   "wishlist": [
     {
       "id": "w-1",
       "user_id": "user-buyer-1",
-      "product_id": "prod-04",
+      "product_id": "prod-08",
       "relative_minutes": 0
     }
   ],
@@ -146,14 +146,14 @@
       "id": "m-1",
       "conversation_id": "conv-01",
       "sender_id": "user-buyer-1",
-      "body": "Kak, geprek level 1 masih ada?",
+      "body": "Assalamualaikum, ayam geprek level 1 masih ready di Kantin UNIDA?",
       "relative_minutes": -1440
     },
     {
       "id": "m-2",
       "conversation_id": "conv-01",
       "sender_id": "user-merchant-1",
-      "body": "Ada kak, ready. Mau diantar atau ambil?",
+      "body": "Waalaikumsalam, ready kak. Mau diambil di kantin atau diantar ke asrama?",
       "relative_minutes": -1439
     },
     {
@@ -171,7 +171,7 @@
       "product_id": "prod-08",
       "buyer_id": "user-buyer-1",
       "rating": 5,
-      "review_text": "Jilid rapi, cepat!",
+      "review_text": "Cetakan rapi, kertas bersih, sangat membantu kelas bahasa Arab intensif!",
       "relative_minutes": -300
     }
   ]

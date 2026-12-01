@@ -14,7 +14,7 @@ describe('Chat & Floating Widget Logic', () => {
     const overview = await api.getChatOverview();
     expect(overview.conversations.length).toBeGreaterThan(0);
     expect(overview.stores['store-01']).toBeDefined();
-    expect(overview.stores['store-01'].name).toBe('Kantin Berkah Jaya');
+    expect(overview.stores['store-01'].name).toBe('Kantin Sehat & Halal UNIDA Gontor');
 
     // Overview wajib mengembalikan mapping users
     expect(overview.users).toBeDefined();
@@ -60,7 +60,7 @@ describe('Chat & Floating Widget Logic', () => {
     const buyerCtx = resolveCounterpart(conv01, meBuyer, buyerStore, buyerOverview.users);
 
     expect(buyerCtx.role).toBe('as_buyer');
-    expect(buyerCtx.title).toBe('Kantin Berkah Jaya'); // Judul toko untuk pembeli
+    expect(buyerCtx.title).toBe('Kantin Sehat & Halal UNIDA Gontor'); // Judul toko untuk pembeli
     expect(buyerCtx.subtitle).toContain('Siti Kantin'); // Subjudul nama pemilik gerai
 
     // 2. Sisi Penjual (Siti Kantin - pemilik store-01)
@@ -74,9 +74,9 @@ describe('Chat & Floating Widget Logic', () => {
 
     expect(merchantCtx.role).toBe('as_merchant');
     expect(merchantCtx.title).toBe('Budi Pembeli'); // Judul nama pembeli untuk penjual
-    expect(merchantCtx.subtitle).toBe('Untuk toko: Kantin Berkah Jaya');
+    expect(merchantCtx.subtitle).toBe('Untuk toko: Kantin Sehat & Halal UNIDA Gontor');
     // Penjual tidak boleh melihat toko sendiri sebagai lawan bicara
-    expect(merchantCtx.title).not.toBe('Kantin Berkah Jaya');
+    expect(merchantCtx.title).not.toBe('Kantin Sehat & Halal UNIDA Gontor');
   });
 
   it('prevents self-chat in getOrCreateConversation when merchant chats own store', async () => {

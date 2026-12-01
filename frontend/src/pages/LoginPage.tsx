@@ -170,7 +170,7 @@ export function LoginPage() {
             variant="secondary"
             size="sm"
             onClick={() => handleDemoSwitch(() => loginAs('merchant'))}
-            title="Masuk sebagai Penjual (Siti Kantin)"
+            title="Masuk sebagai Penjual (Kantin Sehat & Halal UNIDA)"
           >
             Merchant
           </Button>

@@ -16,7 +16,7 @@ describe('Integration Test: Catalog, Categories & Stores API', () => {
 
     const slugs = json.data.map((c: any) => c.slug);
     expect(slugs).toContain('makanan-minuman');
-    expect(slugs).toContain('atk-buku');
+    expect(slugs).toContain('buku-akademik');
   });
 
   it('GET /api/v1/stores mengembalikan daftar gerai toko aktif', async () => {

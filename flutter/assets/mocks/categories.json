@@ -3,42 +3,42 @@
     "id": "cat-01",
     "name": "Makanan & Minuman",
     "slug": "makanan-minuman",
-    "description": "Jajanan kampus dan katering UMKM",
+    "description": "Makanan berat, minuman segar, dan nasi kotak Kantin UNIDA",
     "is_active": true
   },
   {
     "id": "cat-02",
-    "name": "Fashion",
-    "slug": "fashion",
-    "description": "Pakaian, hijab, aksesoris",
+    "name": "Kebutuhan Asrama & Snack",
+    "slug": "kebutuhan-asrama",
+    "description": "Snack, roti, mi instan, dan perlengkapan kebersihan UNIDA Mart",
     "is_active": true
   },
   {
     "id": "cat-03",
-    "name": "Elektronik & Aksesoris",
-    "slug": "elektronik",
-    "description": "Aksesoris HP, laptop, lampu",
+    "name": "Buku & Akademik",
+    "slug": "buku-akademik",
+    "description": "Buku kuliah, kamus bahasa Arab, monograf, dan terbitan UNIDA Gontor Press",
     "is_active": true
   },
   {
     "id": "cat-04",
-    "name": "Alat Tulis & Buku",
-    "slug": "atk-buku",
-    "description": "Fotokopi, print, buku kuliah",
+    "name": "Alat Tulis & Kuliah",
+    "slug": "alat-tulis",
+    "description": "Buku catatan, pulpen, highlighter, dan perlengkapan kuliah",
     "is_active": true
   },
   {
     "id": "cat-05",
-    "name": "Kesehatan & Kecantikan",
-    "slug": "kesehatan",
-    "description": "Skincare, herbal, vitamin",
+    "name": "Perawatan Diri",
+    "slug": "perawatan-diri",
+    "description": "Sabun, pomade halal, hair tonic, dan kebutuhan grooming kampus",
     "is_active": true
   },
   {
     "id": "cat-06",
-    "name": "Jasa & Lainnya",
-    "slug": "jasa",
-    "description": "Laundry, servis, desain",
+    "name": "Jasa Kampus",
+    "slug": "jasa-kampus",
+    "description": "Laundry kiloan, cuci almamater/sprei, dan pangkas rambut U3",
     "is_active": true
   }
 ]

@@ -4,11 +4,11 @@
     "store_id": "store-01",
     "category_id": "cat-01",
     "name": "Ayam Geprek Sambal Bawang",
-    "slug": "ayam-geprek",
-    "description": "Ayam geprek + nasi + es teh. Level 1-5.",
+    "slug": "ayam-geprek-sambal-bawang",
+    "description": "Ayam geprek renyah khas Kantin Sehat & Halal UNIDA lengkap dengan nasi hangat, lalapan, dan es teh. Pilihan level pedas 1–5.",
     "status": "published",
     "image_url": "/images/products/ayam-geprek.jpg",
-    "created_at": "2026-10-20T03:00:00.000Z",
+    "created_at": "2026-11-28T03:00:00.000Z",
     "variants": [
       {
         "id": "var-01a",
@@ -34,12 +34,12 @@
     "id": "prod-02",
     "store_id": "store-01",
     "category_id": "cat-01",
-    "name": "Kopi Susu Gula Aren 500ml",
-    "slug": "kopi-susu-aren",
-    "description": "Kopi susu kekinian kampus.",
+    "name": "Kopi Susu Gula Aren UNIDA",
+    "slug": "kopi-susu-gula-aren-unida",
+    "description": "Racikan kopi susu segar dengan gula aren murni favorit mahasiswa saat belajar malam dan diskusi kampus.",
     "status": "published",
     "image_url": "/images/products/kopi-susu-aren.jpg",
-    "created_at": "2026-10-18T03:00:00.000Z",
+    "created_at": "2026-11-27T03:00:00.000Z",
     "variants": [
       {
         "id": "var-02a",
@@ -53,7 +53,7 @@
       {
         "id": "var-02b",
         "product_id": "prod-02",
-        "label": "Normal",
+        "label": "Normal Sugar",
         "options": { "gula": "normal" },
         "price": 10000,
         "stock_quantity": 25,
@@ -65,19 +65,28 @@
     "id": "prod-03",
     "store_id": "store-01",
     "category_id": "cat-01",
-    "name": "Rice Bowl Telur Balado",
-    "slug": "rice-bowl-telur",
-    "description": "Rice bowl hemat anak kos.",
+    "name": "Soto Ayam Lamongan Kampus",
+    "slug": "soto-ayam-lamongan-kampus",
+    "description": "Soto ayam kuah bening gurih dengan taburan koya, suwiran ayam kampung, telur rebus, dan sambal segar.",
     "status": "published",
-    "image_url": "/images/products/rice-bowl-telur.jpg",
-    "created_at": "2026-10-15T03:00:00.000Z",
+    "image_url": "/images/products/soto-ayam.jpg",
+    "created_at": "2026-11-26T03:00:00.000Z",
     "variants": [
       {
         "id": "var-03a",
         "product_id": "prod-03",
-        "label": "Reguler",
-        "options": { "porsi": "reguler" },
-        "price": 8000,
+        "label": "Soto + Nasi Campur",
+        "options": { "penyajian": "campur" },
+        "price": 13000,
+        "stock_quantity": 25,
+        "is_active": true
+      },
+      {
+        "id": "var-03b",
+        "product_id": "prod-03",
+        "label": "Soto Pisah Nasi",
+        "options": { "penyajian": "pisah" },
+        "price": 14000,
         "stock_quantity": 15,
         "is_active": true
       }
@@ -86,30 +95,30 @@
   {
     "id": "prod-04",
     "store_id": "store-02",
-    "category_id": "cat-02",
-    "name": "Hijab Voal Premium",
-    "slug": "hijab-voal",
-    "description": "Voal anti gerah, banyak warna.",
+    "category_id": "cat-05",
+    "name": "Paket Perlengkapan Mandi Asrama",
+    "slug": "paket-perlengkapan-mandi-asrama",
+    "description": "Paket hemat perlengkapan mandi harian mahasiswa asrama dari UNIDA Mart: sabun mandi, pasta gigi, dan sikat gigi lembut.",
     "status": "published",
-    "image_url": "/images/products/hijab-voal.jpg",
-    "created_at": "2026-10-22T03:00:00.000Z",
+    "image_url": "/images/products/perlengkapan-mandi.jpg",
+    "created_at": "2026-11-26T02:00:00.000Z",
     "variants": [
       {
         "id": "var-04a",
         "product_id": "prod-04",
-        "label": "Hitam",
-        "options": { "warna": "Hitam" },
-        "price": 35000,
-        "stock_quantity": 12,
+        "label": "Sabun + Pasta + Sikat",
+        "options": { "paket": "lengkap" },
+        "price": 26000,
+        "stock_quantity": 20,
         "is_active": true
       },
       {
         "id": "var-04b",
         "product_id": "prod-04",
-        "label": "Cream",
-        "options": { "warna": "Cream" },
-        "price": 35000,
-        "stock_quantity": 8,
+        "label": "Refill Sabun Cair 450ml",
+        "options": { "paket": "refill" },
+        "price": 19000,
+        "stock_quantity": 30,
         "is_active": true
       }
     ]
@@ -118,29 +127,29 @@
     "id": "prod-05",
     "store_id": "store-02",
     "category_id": "cat-02",
-    "name": "Kemeja Flanel Kotak",
-    "slug": "kemeja-flanel",
-    "description": "Flanel tebal, size M-XL.",
+    "name": "Roti Sobek Cokelat & Roti Tawar",
+    "slug": "roti-sobek-cokelat-roti-tawar",
+    "description": "Roti lembut siap santap untuk sarapan pagi sebelum kuliah atau bekal belajar di perpustakaan. Tersedia di UNIDA Minimarket.",
     "status": "published",
-    "image_url": "/images/products/kemeja-flanel.jpg",
-    "created_at": "2026-10-12T03:00:00.000Z",
+    "image_url": "/images/products/roti-sobek.jpg",
+    "created_at": "2026-11-25T03:00:00.000Z",
     "variants": [
       {
         "id": "var-05a",
         "product_id": "prod-05",
-        "label": "M",
-        "options": { "size": "M" },
-        "price": 75000,
-        "stock_quantity": 5,
+        "label": "Roti Sobek Cokelat",
+        "options": { "rasa": "cokelat" },
+        "price": 12000,
+        "stock_quantity": 24,
         "is_active": true
       },
       {
         "id": "var-05b",
         "product_id": "prod-05",
-        "label": "XL",
-        "options": { "size": "XL" },
-        "price": 80000,
-        "stock_quantity": 3,
+        "label": "Roti Tawar Kupas",
+        "options": { "rasa": "tawar" },
+        "price": 15000,
+        "stock_quantity": 18,
         "is_active": true
       }
     ]
@@ -149,20 +158,29 @@
     "id": "prod-06",
     "store_id": "store-02",
     "category_id": "cat-02",
-    "name": "Tote Bag Kanvas Sablon",
-    "slug": "tote-bag",
-    "description": "Tote bag sablon komunitas.",
+    "name": "Paket Mi Instan Asrama (Isi 5)",
+    "slug": "paket-mi-instan-asrama",
+    "description": "Paket ekonomis 5 bungkus mi instan halal bersertifikat MUI untuk stok kamar asrama.",
     "status": "published",
-    "image_url": "/images/products/tote-bag.jpg",
-    "created_at": "2026-10-10T03:00:00.000Z",
+    "image_url": "/images/products/mi-instan.jpg",
+    "created_at": "2026-11-24T03:00:00.000Z",
     "variants": [
       {
         "id": "var-06a",
         "product_id": "prod-06",
-        "label": "Natural",
-        "options": { "warna": "Natural" },
-        "price": 25000,
+        "label": "Goreng Original (5 pcs)",
+        "options": { "varian": "goreng" },
+        "price": 16500,
         "stock_quantity": 40,
+        "is_active": true
+      },
+      {
+        "id": "var-06b",
+        "product_id": "prod-06",
+        "label": "Kuah Soto (5 pcs)",
+        "options": { "varian": "soto" },
+        "price": 16000,
+        "stock_quantity": 35,
         "is_active": true
       }
     ]
@@ -170,21 +188,30 @@
   {
     "id": "prod-07",
     "store_id": "store-03",
-    "category_id": "cat-04",
-    "name": "Print A4 Hitam Putih (per lbr)",
-    "slug": "print-a4",
-    "description": "Print cepat, min 5 lembar.",
+    "category_id": "cat-03",
+    "name": "Kamus Arab–Indonesia Kontemporer",
+    "slug": "kamus-arab-indonesia-kontemporer",
+    "description": "Kamus Arab–Indonesia terbitan UNIDA Gontor Press yang memuat kosakata klasik hingga istilah akademik kontemporer.",
     "status": "published",
-    "image_url": "/images/products/print-a4.jpg",
-    "created_at": "2026-10-25T03:00:00.000Z",
+    "image_url": "/images/products/kamus-arab.jpg",
+    "created_at": "2026-11-24T01:00:00.000Z",
     "variants": [
       {
         "id": "var-07a",
         "product_id": "prod-07",
-        "label": "HVS 70gr",
-        "options": { "kertas": "HVS" },
-        "price": 500,
-        "stock_quantity": 1000,
+        "label": "Hardcover Edisi Revisi",
+        "options": { "jilid": "hardcover" },
+        "price": 95000,
+        "stock_quantity": 20,
+        "is_active": true
+      },
+      {
+        "id": "var-07b",
+        "product_id": "prod-07",
+        "label": "Softcover Saku",
+        "options": { "jilid": "softcover" },
+        "price": 55000,
+        "stock_quantity": 30,
         "is_active": true
       }
     ]
@@ -192,21 +219,30 @@
   {
     "id": "prod-08",
     "store_id": "store-03",
-    "category_id": "cat-04",
-    "name": "Jilid Softcover Skripsi",
-    "slug": "jilid-skripsi",
-    "description": "Jilid + cover elegan.",
+    "category_id": "cat-03",
+    "name": "Buku Ajar Bahasa Arab Al-Jawhar",
+    "slug": "buku-ajar-bahasa-arab-al-jawhar",
+    "description": "Buku ajar wajib program bahasa Arab intensif Universitas Darussalam Gontor terbitan resmi UNIDA Gontor Press.",
     "status": "published",
-    "image_url": "/images/products/jilid-skripsi.jpg",
-    "created_at": "2026-10-08T03:00:00.000Z",
+    "image_url": "/images/products/buku-arab-aljawhar.jpg",
+    "created_at": "2026-11-23T03:00:00.000Z",
     "variants": [
       {
         "id": "var-08a",
         "product_id": "prod-08",
-        "label": "Standar",
-        "options": { "tipe": "standar" },
-        "price": 25000,
-        "stock_quantity": 50,
+        "label": "Jilid 1 (Dasar)",
+        "options": { "jilid": "1" },
+        "price": 48000,
+        "stock_quantity": 40,
+        "is_active": true
+      },
+      {
+        "id": "var-08b",
+        "product_id": "prod-08",
+        "label": "Jilid 2 (Menengah)",
+        "options": { "jilid": "2" },
+        "price": 52000,
+        "stock_quantity": 35,
         "is_active": true
       }
     ]
@@ -215,20 +251,20 @@
     "id": "prod-09",
     "store_id": "store-03",
     "category_id": "cat-03",
-    "name": "Kabel Data Type-C 1m",
-    "slug": "kabel-typec",
-    "description": "Fast charging 3A.",
+    "name": "Pengantar Worldview Islam",
+    "slug": "pengantar-worldview-islam",
+    "description": "Buku referensi utama mata kuliah Worldview Islam karya dosen dan peneliti LPPM UNIDA Gontor.",
     "status": "published",
-    "image_url": "/images/products/kabel-typec.jpg",
-    "created_at": "2026-10-05T03:00:00.000Z",
+    "image_url": "/images/products/buku-worldview.jpg",
+    "created_at": "2026-11-22T03:00:00.000Z",
     "variants": [
       {
         "id": "var-09a",
         "product_id": "prod-09",
-        "label": "Putih",
-        "options": { "warna": "Putih" },
-        "price": 15000,
-        "stock_quantity": 0,
+        "label": "Softcover 310 hlm",
+        "options": { "edisi": "mahasiswa" },
+        "price": 65000,
+        "stock_quantity": 35,
         "is_active": true
       }
     ]
@@ -237,20 +273,29 @@
     "id": "prod-10",
     "store_id": "store-01",
     "category_id": "cat-01",
-    "name": "Pisang Coklat Lumer",
-    "slug": "pisang-coklat",
-    "description": "Jajanan sore favorit.",
-    "status": "hidden",
-    "image_url": "/images/products/pisang-coklat.jpg",
-    "created_at": "2026-10-03T03:00:00.000Z",
+    "name": "Nasi Goreng Spesial Kantin",
+    "slug": "nasi-goreng-spesial-kantin",
+    "description": "Nasi goreng bumbu rempah hangat dengan acar segar, kerupuk, dan pilihan topping telur mata sapi atau ayam suwir.",
+    "status": "published",
+    "image_url": "/images/products/nasgor-mawut.jpg",
+    "created_at": "2026-11-22T01:00:00.000Z",
     "variants": [
       {
         "id": "var-10a",
         "product_id": "prod-10",
-        "label": "Isi 5",
-        "options": { "isi": "5" },
-        "price": 10000,
-        "stock_quantity": 10,
+        "label": "Telur Mata Sapi",
+        "options": { "topping": "telur" },
+        "price": 14000,
+        "stock_quantity": 20,
+        "is_active": true
+      },
+      {
+        "id": "var-10b",
+        "product_id": "prod-10",
+        "label": "Pedas Ayam Suwir",
+        "options": { "topping": "ayam" },
+        "price": 16000,
+        "stock_quantity": 18,
         "is_active": true
       }
     ]
@@ -259,103 +304,121 @@
     "id": "prod-11",
     "store_id": "store-01",
     "category_id": "cat-01",
-    "name": "Es Teh Manis Jumbo",
-    "slug": "es-teh-jumbo",
-    "description": "Es teh gula batu, gelas jumbo.",
+    "name": "Mie Ayam Pangsit Halal",
+    "slug": "mie-ayam-pangsit-halal",
+    "description": "Mie kenyal buatan sendiri dengan topping ayam kecap manis gurih, sawi segar, dan pangsit goreng renyah.",
     "status": "published",
-    "image_url": "/images/products/es-teh-jumbo.jpg",
-    "created_at": "2026-10-27T03:00:00.000Z",
+    "image_url": "/images/products/mie-ayam.jpg",
+    "created_at": "2026-11-21T03:00:00.000Z",
     "variants": [
       {
         "id": "var-11a",
         "product_id": "prod-11",
-        "label": "Manis",
-        "options": { "rasa": "manis" },
-        "price": 3500,
-        "stock_quantity": 100,
+        "label": "Original Pangsit",
+        "options": { "varian": "original" },
+        "price": 11000,
+        "stock_quantity": 25,
         "is_active": true
       },
       {
         "id": "var-11b",
         "product_id": "prod-11",
-        "label": "Tawar",
-        "options": { "rasa": "tawar" },
-        "price": 3000,
-        "stock_quantity": 80,
-        "is_active": true
-      }
-    ]
-  },
-  {
-    "id": "prod-12",
-    "store_id": "store-02",
-    "category_id": "cat-05",
-    "name": "Sunscreen Tone Up SPF50",
-    "slug": "sunscreen-spf50",
-    "description": "Sunscreen ringan untuk aktivitas kampus.",
-    "status": "published",
-    "image_url": "/images/products/sunscreen-spf50.jpg",
-    "created_at": "2026-10-26T03:00:00.000Z",
-    "variants": [
-      {
-        "id": "var-12a",
-        "product_id": "prod-12",
-        "label": "30ml",
-        "options": { "ukuran": "30ml" },
-        "price": 45000,
+        "label": "Mie Ayam Bakso",
+        "options": { "varian": "bakso" },
+        "price": 14000,
         "stock_quantity": 20,
         "is_active": true
       }
     ]
   },
   {
-    "id": "prod-13",
-    "store_id": "store-02",
-    "category_id": "cat-05",
-    "name": "Lip Tint Mini",
-    "slug": "lip-tint-mini",
-    "description": "Lip tint travel size, 2 shade.",
+    "id": "prod-12",
+    "store_id": "store-01",
+    "category_id": "cat-01",
+    "name": "Es Teh Manis Jumbo",
+    "slug": "es-teh-manis-jumbo",
+    "description": "Teh melati seduh segar ukuran gelas jumbo 600ml dengan gula murni dan es batu kristal.",
     "status": "published",
-    "image_url": "/images/products/lip-tint-mini.jpg",
-    "created_at": "2026-10-24T03:00:00.000Z",
+    "image_url": "/images/products/es-teh-jumbo.jpg",
+    "created_at": "2026-11-20T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-12a",
+        "product_id": "prod-12",
+        "label": "Manis Dingin",
+        "options": { "rasa": "manis" },
+        "price": 4000,
+        "stock_quantity": 60,
+        "is_active": true
+      },
+      {
+        "id": "var-12b",
+        "product_id": "prod-12",
+        "label": "Tawar Dingin",
+        "options": { "rasa": "tawar" },
+        "price": 3500,
+        "stock_quantity": 40,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-13",
+    "store_id": "store-01",
+    "category_id": "cat-01",
+    "name": "Jus Alpukat & Mangga Segar",
+    "slug": "jus-alpukat-mangga-segar",
+    "description": "Jus buah asli tanpa pemanis buatan, segar dinikmati siang hari selepas perkuliahan di Kampus Siman.",
+    "status": "published",
+    "image_url": "/images/products/jus-alpukat.jpg",
+    "created_at": "2026-11-19T03:00:00.000Z",
     "variants": [
       {
         "id": "var-13a",
         "product_id": "prod-13",
-        "label": "Cherry",
-        "options": { "shade": "cherry" },
-        "price": 28000,
-        "stock_quantity": 14,
+        "label": "Jus Alpukat Cokelat",
+        "options": { "buah": "alpukat" },
+        "price": 10000,
+        "stock_quantity": 20,
         "is_active": true
       },
       {
         "id": "var-13b",
         "product_id": "prod-13",
-        "label": "Peach",
-        "options": { "shade": "peach" },
-        "price": 28000,
-        "stock_quantity": 0,
+        "label": "Jus Mangga Harum Manis",
+        "options": { "buah": "mangga" },
+        "price": 9000,
+        "stock_quantity": 20,
         "is_active": true
       }
     ]
   },
   {
     "id": "prod-14",
-    "store_id": "store-03",
-    "category_id": "cat-06",
-    "name": "Jasa Cuci Sepatu Express",
-    "slug": "cuci-sepatu",
-    "description": "Cuci sepatu 1 hari jadi, area kampus.",
+    "store_id": "store-01",
+    "category_id": "cat-01",
+    "name": "Paket Nasi Kotak Rapat DEMA/UKM",
+    "slug": "paket-nasi-kotak-rapat-dema-ukm",
+    "description": "Paket nasi kotak higienis dan halal untuk kegiatan rapat fakultas, seminar prodi, DEMA, dan UKM UNIDA Gontor.",
     "status": "published",
-    "image_url": "/images/products/cuci-sepatu.jpg",
-    "created_at": "2026-10-28T03:00:00.000Z",
+    "image_url": "/images/products/nasi-kotak.jpg",
+    "created_at": "2026-11-18T03:00:00.000Z",
     "variants": [
       {
         "id": "var-14a",
         "product_id": "prod-14",
-        "label": "Reguler",
+        "label": "Paket Reguler (Ayam Bakar + Sayur)",
         "options": { "paket": "reguler" },
-        "price": 20000,
+        "price": 22000,
+        "stock_quantity": 50,
+        "is_active": true
+      },
+      {
+        "id": "var-14b",
+        "product_id": "prod-14",
+        "label": "Paket VIP (+ Buah & Air Mineral)",
+        "options": { "paket": "vip" },
+        "price": 28000,
         "stock_quantity": 30,
         "is_active": true
       }
@@ -363,53 +426,62 @@
   },
   {
     "id": "prod-15",
-    "store_id": "store-03",
-    "category_id": "cat-06",
-    "name": "Jasa Desain Poster",
-    "slug": "desain-poster",
-    "description": "Desain poster acara/organisasi, revisi 2x.",
+    "store_id": "store-02",
+    "category_id": "cat-02",
+    "name": "Keripik Singkong & Pisang Renyah",
+    "slug": "keripik-singkong-pisang-renyah",
+    "description": "Camilan renyah kemasan 200 gram teman mengerjakan tugas dan diskusi kelompok di asrama.",
     "status": "published",
-    "image_url": "/images/products/desain-poster.jpg",
-    "created_at": "2026-10-29T03:00:00.000Z",
+    "image_url": "/images/products/keripik-singkong.jpg",
+    "created_at": "2026-11-17T03:00:00.000Z",
     "variants": [
       {
         "id": "var-15a",
         "product_id": "prod-15",
-        "label": "1 Desain",
-        "options": { "paket": "1-desain" },
-        "price": 50000,
-        "stock_quantity": 10,
+        "label": "Singkong Balado 200g",
+        "options": { "rasa": "balado" },
+        "price": 10000,
+        "stock_quantity": 30,
+        "is_active": true
+      },
+      {
+        "id": "var-15b",
+        "product_id": "prod-15",
+        "label": "Pisang Cokelat 200g",
+        "options": { "rasa": "cokelat" },
+        "price": 13000,
+        "stock_quantity": 25,
         "is_active": true
       }
     ]
   },
   {
     "id": "prod-16",
-    "store_id": "store-01",
-    "category_id": "cat-01",
-    "name": "Nasi Goreng Mawut",
-    "slug": "nasgor-mawut",
-    "description": "Nasgor + mi lezat, porsi jumbo khas kantin.",
+    "store_id": "store-02",
+    "category_id": "cat-02",
+    "name": "Paket Air Mineral & Teh Kemasan",
+    "slug": "paket-air-mineral-teh-kemasan",
+    "description": "Minuman botol dingin kemasan hemat dari UNIDA Minimarket, praktis untuk stok kamar asrama atau acara kelas.",
     "status": "published",
-    "image_url": "/images/products/nasgor-mawut.jpg",
-    "created_at": "2026-10-06T03:00:00.000Z",
+    "image_url": "/images/products/air-mineral.jpg",
+    "created_at": "2026-11-16T03:00:00.000Z",
     "variants": [
       {
         "id": "var-16a",
         "product_id": "prod-16",
-        "label": "Original",
-        "options": { "level": "ori" },
-        "price": 13000,
-        "stock_quantity": 0,
+        "label": "Air Mineral 600ml (Pack 6)",
+        "options": { "isi": "6 botol" },
+        "price": 18000,
+        "stock_quantity": 30,
         "is_active": true
       },
       {
         "id": "var-16b",
         "product_id": "prod-16",
-        "label": "Pedas",
-        "options": { "level": "pedas" },
-        "price": 14000,
-        "stock_quantity": 0,
+        "label": "Teh Melati 350ml (Pack 4)",
+        "options": { "isi": "4 botol" },
+        "price": 16000,
+        "stock_quantity": 25,
         "is_active": true
       }
     ]
@@ -418,86 +490,444 @@
     "id": "prod-17",
     "store_id": "store-02",
     "category_id": "cat-02",
-    "name": "Celana Kulot Linen",
-    "slug": "kulot-linen",
-    "description": "Kulot linen adem, all size.",
+    "name": "Deterjen Cair & Pewangi Pakaian",
+    "slug": "deterjen-cair-pewangi-pakaian",
+    "description": "Deterjen cair konsentrat dan pelembut pewangi pakaian tahan lama untuk kebutuhan mencuci di asrama.",
     "status": "published",
-    "image_url": "/images/products/kulot-linen.jpg",
-    "created_at": "2026-10-21T03:00:00.000Z",
+    "image_url": "/images/products/deterjen-cair.jpg",
+    "created_at": "2026-11-15T03:00:00.000Z",
     "variants": [
       {
         "id": "var-17a",
         "product_id": "prod-17",
-        "label": "All Size",
-        "options": { "size": "all" },
-        "price": 65000,
-        "stock_quantity": 7,
+        "label": "Deterjen Cair 750ml",
+        "options": { "jenis": "deterjen" },
+        "price": 18500,
+        "stock_quantity": 28,
+        "is_active": true
+      },
+      {
+        "id": "var-17b",
+        "product_id": "prod-17",
+        "label": "Pewangi Konsentrat 800ml",
+        "options": { "jenis": "pewangi" },
+        "price": 15000,
+        "stock_quantity": 25,
         "is_active": true
       }
     ]
   },
   {
     "id": "prod-18",
-    "store_id": "store-04",
-    "category_id": "cat-03",
-    "name": "Powerbank 10000mAh",
-    "slug": "powerbank-10k",
-    "description": "Powerbank 10000mAh dual output fast charging.",
+    "store_id": "store-02",
+    "category_id": "cat-04",
+    "name": "Buku Catatan Kuliah B5 Spiral",
+    "slug": "buku-catatan-kuliah-b5-spiral",
+    "description": "Buku catatan ukuran B5 kertas 80gsm tidak tembus tinta, sampul tebal rapi untuk catatan kuliah satu semester.",
     "status": "published",
-    "image_url": "/images/products/powerbank-10k.jpg",
-    "created_at": "2026-10-19T03:00:00.000Z",
+    "image_url": "/images/products/buku-catatan.jpg",
+    "created_at": "2026-11-14T03:00:00.000Z",
     "variants": [
       {
         "id": "var-18a",
         "product_id": "prod-18",
-        "label": "Hitam",
-        "options": { "warna": "hitam" },
-        "price": 120000,
-        "stock_quantity": 5,
+        "label": "100 Lembar Bergaris",
+        "options": { "kertas": "bergaris" },
+        "price": 14000,
+        "stock_quantity": 45,
+        "is_active": true
+      },
+      {
+        "id": "var-18b",
+        "product_id": "prod-18",
+        "label": "100 Lembar Grid",
+        "options": { "kertas": "grid" },
+        "price": 15000,
+        "stock_quantity": 30,
         "is_active": true
       }
     ]
   },
   {
     "id": "prod-19",
-    "store_id": "store-03",
-    "category_id": "cat-03",
-    "name": "Mouse Wireless Silent",
-    "slug": "mouse-silent",
-    "description": "Mouse silent untuk ruang baca.",
+    "store_id": "store-02",
+    "category_id": "cat-04",
+    "name": "Paket Pulpen Gel & Highlighter",
+    "slug": "paket-pulpen-gel-highlighter",
+    "description": "Perlengkapan alat tulis kuliah favorit mahasiswa: tinta gel cepat kering dan stabilo warna pastel lembut.",
     "status": "published",
-    "image_url": "/images/products/mouse-silent.jpg",
-    "created_at": "2026-10-23T03:00:00.000Z",
+    "image_url": "/images/products/pulpen-gel.jpg",
+    "created_at": "2026-11-13T03:00:00.000Z",
     "variants": [
       {
         "id": "var-19a",
         "product_id": "prod-19",
-        "label": "Hitam",
-        "options": { "warna": "hitam" },
-        "price": 85000,
-        "stock_quantity": 9,
+        "label": "Pulpen Gel Hitam 0.5mm (3 pcs)",
+        "options": { "paket": "pulpen" },
+        "price": 12000,
+        "stock_quantity": 50,
+        "is_active": true
+      },
+      {
+        "id": "var-19b",
+        "product_id": "prod-19",
+        "label": "Highlighter Pastel (4 warna)",
+        "options": { "paket": "highlighter" },
+        "price": 18000,
+        "stock_quantity": 25,
         "is_active": true
       }
     ]
   },
   {
     "id": "prod-20",
-    "store_id": "store-02",
-    "category_id": "cat-02",
-    "name": "Inner Hijab Ciput Rajut",
-    "slug": "inner-ciput",
-    "description": "Inner hijab ciput rajut elastis dan nyaman seharian.",
-    "status": "suspended",
-    "image_url": "/images/products/ciput-rajut.jpg",
-    "created_at": "2026-10-02T03:00:00.000Z",
+    "store_id": "store-03",
+    "category_id": "cat-03",
+    "name": "Seri Ke-Gontor-an: Panca Jiwa & Pendidikan",
+    "slug": "seri-kegontoran-panca-jiwa-pendidikan",
+    "description": "Buku rujukan nilai-nilai Panca Jiwa, sistem pendidikan pesantren modern, dan sejarah ke-Gontor-an terbitan UNIDA Gontor Press.",
+    "status": "published",
+    "image_url": "/images/products/buku-gontor.jpg",
+    "created_at": "2026-11-12T03:00:00.000Z",
     "variants": [
       {
         "id": "var-20a",
         "product_id": "prod-20",
-        "label": "Hitam",
-        "options": { "warna": "hitam" },
-        "price": 15000,
+        "label": "Cetakan Terbaru (Softcover)",
+        "options": { "cetakan": "terbaru" },
+        "price": 58000,
+        "stock_quantity": 30,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-21",
+    "store_id": "store-03",
+    "category_id": "cat-03",
+    "name": "Metodologi Penelitian Integrasi Ilmu",
+    "slug": "metodologi-penelitian-integrasi-ilmu",
+    "description": "Monograf panduan penyusunan proposal, skripsi, dan riset ilmiah berbasis islamisasi ilmu pengetahuan kontemporer.",
+    "status": "published",
+    "image_url": "/images/products/buku-metodologi.jpg",
+    "created_at": "2026-11-11T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-21a",
+        "product_id": "prod-21",
+        "label": "Softcover 240 hlm",
+        "options": { "edisi": "reguler" },
+        "price": 72000,
+        "stock_quantity": 22,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-22",
+    "store_id": "store-03",
+    "category_id": "cat-03",
+    "name": "Antologi Pemikiran Ekonomi Islam",
+    "slug": "antologi-pemikiran-ekonomi-islam",
+    "description": "Kumpulan kajian ilmiah dosen Fakultas Ekonomi dan Manajemen UNIDA Gontor tentang muamalah dan bisnis syariah.",
+    "status": "published",
+    "image_url": "/images/products/buku-ekonomi-islam.jpg",
+    "created_at": "2026-11-10T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-22a",
+        "product_id": "prod-22",
+        "label": "Edisi Fakultas Ekonomi",
+        "options": { "edisi": "fem" },
+        "price": 68000,
         "stock_quantity": 25,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-23",
+    "store_id": "store-05",
+    "category_id": "cat-06",
+    "name": "Laundry Kiloan Cuci + Setrika Reguler",
+    "slug": "laundry-kiloan-cuci-setrika-reguler",
+    "description": "Layanan laundry kiloan bersih, wangi, dan lipat rapi dari U3 Laundry UNIDA. Estimasi selesai 2 hari kerja, bisa antar-jemput asrama.",
+    "status": "published",
+    "image_url": "/images/products/laundry-kiloan.jpg",
+    "created_at": "2026-11-09T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-23a",
+        "product_id": "prod-23",
+        "label": "Paket 3 Kg (2 Hari)",
+        "options": { "berat": "3kg" },
+        "price": 18000,
+        "stock_quantity": 100,
+        "is_active": true
+      },
+      {
+        "id": "var-23b",
+        "product_id": "prod-23",
+        "label": "Paket 5 Kg (2 Hari)",
+        "options": { "berat": "5kg" },
+        "price": 28000,
+        "stock_quantity": 100,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-24",
+    "store_id": "store-05",
+    "category_id": "cat-06",
+    "name": "Laundry Kiloan Ekspres 24 Jam",
+    "slug": "laundry-kiloan-ekspres-24-jam",
+    "description": "Layanan cuci-kering-setrika kilat 1 hari selesai untuk pakaian kuliah mendesak dari U3 Laundry UNIDA.",
+    "status": "published",
+    "image_url": "/images/products/laundry-ekspres.jpg",
+    "created_at": "2026-11-08T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-24a",
+        "product_id": "prod-24",
+        "label": "Paket 3 Kg (24 Jam)",
+        "options": { "berat": "3kg" },
+        "price": 27000,
+        "stock_quantity": 50,
+        "is_active": true
+      },
+      {
+        "id": "var-24b",
+        "product_id": "prod-24",
+        "label": "Paket 5 Kg (24 Jam)",
+        "options": { "berat": "5kg" },
+        "price": 42000,
+        "stock_quantity": 50,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-25",
+    "store_id": "store-05",
+    "category_id": "cat-06",
+    "name": "Cuci Satuan Jas Almamater UNIDA",
+    "slug": "cuci-satuan-jas-almamater-unida",
+    "description": "Perawatan khusus cuci satuan jas almamater UNIDA Gontor dengan setrika uap dan hanger agar bentuk bahu tetap rapi.",
+    "status": "published",
+    "image_url": "/images/products/cuci-almamater.jpg",
+    "created_at": "2026-11-07T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-25a",
+        "product_id": "prod-25",
+        "label": "Cuci + Setrika Uap + Gantung",
+        "options": { "layanan": "uap" },
+        "price": 15000,
+        "stock_quantity": 60,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-26",
+    "store_id": "store-05",
+    "category_id": "cat-06",
+    "name": "Cuci Satuan Jaket & Baju Koko",
+    "slug": "cuci-satuan-jaket-baju-koko",
+    "description": "Cuci satuan lembut tanpa merusak warna dan jahitan untuk jaket tebal, hoodie, baju koko, maupun gamis.",
+    "status": "published",
+    "image_url": "/images/products/cuci-jaket.jpg",
+    "created_at": "2026-11-06T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-26a",
+        "product_id": "prod-26",
+        "label": "Jaket Tebal / Hoodie",
+        "options": { "item": "jaket" },
+        "price": 14000,
+        "stock_quantity": 60,
+        "is_active": true
+      },
+      {
+        "id": "var-26b",
+        "product_id": "prod-26",
+        "label": "Baju Koko / Gamis",
+        "options": { "item": "koko" },
+        "price": 12000,
+        "stock_quantity": 60,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-27",
+    "store_id": "store-05",
+    "category_id": "cat-06",
+    "name": "Cuci Sprei & Selimut Asrama",
+    "slug": "cuci-sprei-selimut-asrama",
+    "description": "Layanan pencucian sprei, sarung bantal, dan selimut ukuran single asrama dengan antibakteri dan pewangi segar.",
+    "status": "published",
+    "image_url": "/images/products/cuci-sprei.jpg",
+    "created_at": "2026-11-05T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-27a",
+        "product_id": "prod-27",
+        "label": "Sprei + Sarung Bantal",
+        "options": { "item": "sprei" },
+        "price": 15000,
+        "stock_quantity": 50,
+        "is_active": true
+      },
+      {
+        "id": "var-27b",
+        "product_id": "prod-27",
+        "label": "Selimut / Bedcover Single",
+        "options": { "item": "selimut" },
+        "price": 25000,
+        "stock_quantity": 40,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-28",
+    "store_id": "store-06",
+    "category_id": "cat-06",
+    "name": "Pangkas Rambut Reguler Mahasiswa/Dosen",
+    "slug": "pangkas-rambut-reguler-u3",
+    "description": "Voucher layanan pangkas rambut rapi sesuai disiplin kerapian kampus UNIDA Gontor. Bayar tunai COD langsung di Gerai Barbershop U3.",
+    "status": "published",
+    "image_url": "/images/products/pangkas-rambut.jpg",
+    "created_at": "2026-11-04T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-28a",
+        "product_id": "prod-28",
+        "label": "Potong Rapi Standar Pesantren",
+        "options": { "paket": "reguler" },
+        "price": 15000,
+        "stock_quantity": 80,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-29",
+    "store_id": "store-06",
+    "category_id": "cat-06",
+    "name": "Paket Potong + Cuci + Pijat Ringan",
+    "slug": "paket-potong-cuci-pijat-ringan",
+    "description": "Paket lengkap perawatan di Barbershop U3 UNIDA: pangkas rambut rapi, keramas sampo segar, pijat kepala ringan, dan styling pomade.",
+    "status": "published",
+    "image_url": "/images/products/paket-grooming.jpg",
+    "created_at": "2026-11-03T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-29a",
+        "product_id": "prod-29",
+        "label": "Full Grooming U3",
+        "options": { "paket": "lengkap" },
+        "price": 25000,
+        "stock_quantity": 60,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-30",
+    "store_id": "store-06",
+    "category_id": "cat-05",
+    "name": "Pomade Halal Waterbased U3",
+    "slug": "pomade-halal-waterbased-u3",
+    "description": "Pomade berbasis air yang mudah dibilas saat berwudhu, aroma segar maskulin, menjaga rambut rapi sepanjang hari kuliah.",
+    "status": "published",
+    "image_url": "/images/products/pomade-halal.jpg",
+    "created_at": "2026-11-02T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-30a",
+        "product_id": "prod-30",
+        "label": "Medium Hold 100g",
+        "options": { "hold": "medium" },
+        "price": 38000,
+        "stock_quantity": 25,
+        "is_active": true
+      },
+      {
+        "id": "var-30b",
+        "product_id": "prod-30",
+        "label": "Strong Hold 100g",
+        "options": { "hold": "strong" },
+        "price": 42000,
+        "stock_quantity": 20,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-31",
+    "store_id": "store-06",
+    "category_id": "cat-05",
+    "name": "Hair Tonic Ginseng & Vitamin Rambut",
+    "slug": "hair-tonic-ginseng-vitamin-rambut",
+    "description": "Hair tonic dingin penyegar kulit kepala dari Barbershop U3 untuk mengurangi ketombe dan menjaga kekuatan akar rambut.",
+    "status": "published",
+    "image_url": "/images/products/hair-tonic.jpg",
+    "created_at": "2026-11-01T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-31a",
+        "product_id": "prod-31",
+        "label": "Botol 150ml",
+        "options": { "ukuran": "150ml" },
+        "price": 32000,
+        "stock_quantity": 22,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-32",
+    "store_id": "store-04",
+    "category_id": "cat-04",
+    "name": "Lanyard & Pin Resmi UNIDA Gontor",
+    "slug": "lanyard-pin-resmi-unida-gontor",
+    "description": "Tali ID card lanyard warna Biru UNIDA dan pin eksklusif civitas kampus dari UEC Merchandise Corner.",
+    "status": "published",
+    "image_url": "/images/products/lanyard-unida.jpg",
+    "created_at": "2026-10-31T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-32a",
+        "product_id": "prod-32",
+        "label": "Biru UNIDA + Pin",
+        "options": { "warna": "biru-unida" },
+        "price": 20000,
+        "stock_quantity": 40,
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "id": "prod-33",
+    "store_id": "store-02",
+    "category_id": "cat-02",
+    "name": "Minuman Energi Kaleng (Moderasi)",
+    "slug": "minuman-energi-kaleng",
+    "description": "Produk contoh berstatus suspended untuk pengujian moderasi panel admin SOUQNA.",
+    "status": "suspended",
+    "image_url": "/images/products/minuman-energi.jpg",
+    "created_at": "2026-10-30T03:00:00.000Z",
+    "variants": [
+      {
+        "id": "var-33a",
+        "product_id": "prod-33",
+        "label": "Kaleng 250ml",
+        "options": { "ukuran": "250ml" },
+        "price": 9000,
+        "stock_quantity": 10,
         "is_active": true
       }
     ]

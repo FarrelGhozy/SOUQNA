@@ -316,7 +316,7 @@ class _LoginScreenState extends State<LoginScreen> {
           role: 'merchant',
           name: 'Siti Kantin',
           email: 'siti@kantin.id',
-          roleLabel: 'Pemilik Toko (Merchant SOUQNA)',
+          roleLabel: 'Kantin Sehat & Halal UNIDA (Merchant)',
           icon: Icons.storefront,
           color: AppTheme.unidaNavy,
         ),
