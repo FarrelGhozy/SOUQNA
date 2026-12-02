@@ -31,8 +31,12 @@ class _SearchScreenState extends State<SearchScreen> {
   void initState() {
     super.initState();
     categoryId = widget.initialCategoryId ?? '';
-    _api.getCategories().then((c) => setState(() => cats = c));
-    _api.getStores().then((sts) => setState(() => storeMap = {for (final s in sts) s.id: s.name}));
+    _api.getCategories().then((c) {
+      if (mounted) setState(() => cats = c);
+    });
+    _api.getStores().then((sts) {
+      if (mounted) setState(() => storeMap = {for (final s in sts) s.id: s.name});
+    });
     _search();
   }
 
@@ -48,9 +52,9 @@ class _SearchScreenState extends State<SearchScreen> {
         page: page,
         limit: limit,
       );
-      setState(() { prods = r.data; total = r.total; });
+      if (mounted) setState(() { prods = r.data; total = r.total; });
     } catch (_) {
-      setState(() => error = 'Gagal memuat hasil. Coba lagi.');
+      if (mounted) setState(() => error = 'Gagal memuat hasil. Coba lagi.');
     } finally {
       if (mounted) setState(() => loading = false);
     }
@@ -74,7 +78,7 @@ class _SearchScreenState extends State<SearchScreen> {
           Row(children: [
             Expanded(
               child: DropdownButton<String>(
-                value: categoryId,
+                value: cats.any((c) => c.id == categoryId) ? categoryId : '',
                 isExpanded: true,
                 items: [
                   const DropdownMenuItem(value: '', child: Text('Semua kategori')),
