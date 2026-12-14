@@ -7,7 +7,7 @@ import {
   MerchantLayout,
   PublicLayout,
 } from '../layouts/index.js';
-import { FloatingChatWidget } from '../components/chat/FloatingChatWidget.js';
+import { FloatingChatWidget } from '../features/chat/components/FloatingChatWidget.js';
 import { useAuthStore } from '../stores/useAuthStore.js';
 import { useCartStore } from '../stores/useCartStore.js';
 import { registerChatAuthRequiredHandler } from '../stores/useChatStore.js';
@@ -19,15 +19,15 @@ import { CategoryListPage } from '../pages/public/CategoryListPage.js';
 import { LoginPage } from '../pages/auth/LoginPage.js';
 import { RegisterPage } from '../pages/auth/RegisterPage.js';
 import { ResetPasswordPage } from '../pages/auth/ResetPasswordPage.js';
-import { ProfilePage } from '../pages/ProfilePage.js';
+import { ProfilePage } from '../pages/buyer/ProfilePage.js';
 import { CartPage } from '../pages/buyer/CartPage.js';
 import { CheckoutPage } from '../pages/buyer/CheckoutPage.js';
 import { CheckoutSuccessPage } from '../pages/buyer/CheckoutSuccessPage.js';
 import { OrdersPage } from '../pages/buyer/OrdersPage.js';
 import { OrderDetailPage } from '../pages/buyer/OrderDetailPage.js';
-import { BecomeMerchantPage } from '../pages/BecomeMerchantPage.js';
-import { WishlistPage } from '../pages/WishlistPage.js';
-import { ChatPage } from '../pages/ChatPage.js';
+import { BecomeMerchantPage } from '../pages/buyer/BecomeMerchantPage.js';
+import { WishlistPage } from '../pages/buyer/WishlistPage.js';
+import { ChatPage } from '../pages/buyer/ChatPage.js';
 import { NotFoundPage } from '../pages/public/NotFoundPage.js';
 import { RequireAdmin, RequireAuth, RequireMerchant } from './guards.js';
 

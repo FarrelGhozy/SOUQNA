@@ -1,18 +1,21 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api } from '../lib/api-client.js';
-import { setSellerMode } from '../lib/mock-auth.js';
-import type { Store } from '../types/index.js';
-import { Button } from '../components/ui/Button.js';
-import { Input, Textarea } from '../components/ui/Input.js';
-import { Alert } from '../components/ui/Alert.js';
-import { Skeleton } from '../components/ui/Skeleton.js';
-import { useToast } from '../components/ui/ToastContext.js';
-import { StoreIcon } from '../components/ui/Icons.js';
+import { Alert } from '../../components/ui/Alert.js';
+import { Breadcrumb } from '../../components/ui/Breadcrumb.js';
+import { Button } from '../../components/ui/Button.js';
+import { StoreIcon } from '../../components/ui/Icons.js';
+import { Input, Textarea } from '../../components/ui/Input.js';
+import { Skeleton } from '../../components/ui/Skeleton.js';
+import { merchantService } from '../../services/merchant.service.js';
+import { useAuthStore } from '../../stores/useAuthStore.js';
+import { useToast } from '../../stores/useUIStore.js';
+import type { Store } from '../../types/index.js';
 
 export function BecomeMerchantPage() {
-  const nav = useNavigate();
+  const navigate = useNavigate();
   const toast = useToast();
+  const setSellerMode = useAuthStore((s) => s.setSellerMode);
+  const setSessionFromExternal = useAuthStore((s) => s.setSessionFromExternal);
 
   const [existing, setExisting] = useState<Store | null>(null);
   const [loading, setLoading] = useState(true);
@@ -26,13 +29,19 @@ export function BecomeMerchantPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    (async () => {
-      try {
-        setExisting(await api.getMyStore());
-      } finally {
-        setLoading(false);
-      }
-    })();
+    let active = true;
+    void merchantService
+      .getMyStore()
+      .then((store) => {
+        if (active) setExisting(store);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   if (loading) {
@@ -55,7 +64,7 @@ export function BecomeMerchantPage() {
             Akun Anda terhubung dengan toko <strong>{existing.name}</strong>. Sistem saat ini membatasi 1 toko per akun.
           </p>
           <Link to="/merchant" onClick={() => setSellerMode(true)}>
-            <Button variant="primary">Buka Dashboard Merchant</Button>
+            <Button type="button" variant="primary">Buka Dashboard Merchant</Button>
           </Link>
         </div>
       </div>
@@ -75,7 +84,8 @@ export function BecomeMerchantPage() {
 
     if (deliv) {
       const trimmedFee = fee.trim();
-      if (!trimmedFee || isNaN(Number(trimmedFee)) || Number(trimmedFee) < 0) {
+      const parsed = Number(trimmedFee);
+      if (!trimmedFee || Number.isNaN(parsed) || parsed < 0) {
         setErr('Biaya pengantaran harus berupa angka valid (>= 0).');
         return;
       }
@@ -84,7 +94,7 @@ export function BecomeMerchantPage() {
     setBusy(true);
     setErr(null);
     try {
-      await api.createMyStore({
+      await merchantService.createMyStore({
         name: name.trim(),
         description: desc.trim(),
         logo_url: logo.trim() || undefined,
@@ -92,9 +102,10 @@ export function BecomeMerchantPage() {
         delivery_available: deliv,
         delivery_fee: deliv ? Math.floor(Number(fee.trim())) : 0,
       });
+      setSessionFromExternal();
       setSellerMode(true);
       toast.success('Selamat! Toko merchant Anda berhasil didaftarkan.');
-      nav('/merchant');
+      navigate('/merchant');
     } catch (ex) {
       const msg = ex instanceof Error ? ex.message : 'Gagal membuat toko.';
       setErr(msg);
@@ -106,13 +117,10 @@ export function BecomeMerchantPage() {
 
   return (
     <div style={{ maxWidth: 680, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
-      {/* Header */}
       <div>
-        <nav aria-label="Breadcrumb" style={{ fontSize: '13px', color: 'var(--muted)', display: 'flex', gap: 8, marginBottom: 'var(--space-2)' }}>
-          <Link to="/">Beranda</Link>
-          <span>/</span>
-          <span style={{ color: 'var(--unida-text)', fontWeight: 600 }}>Pendaftaran Merchant</span>
-        </nav>
+        <div style={{ marginBottom: 'var(--space-2)' }}>
+          <Breadcrumb items={[{ label: 'Beranda', to: '/' }, { label: 'Pendaftaran Merchant' }]} />
+        </div>
         <h1 style={{ fontSize: '24px', margin: 0 }}>Buka Toko di SOUQNA</h1>
         <p style={{ color: 'var(--muted)', fontSize: '14px', marginTop: 4 }}>
           Mulai jual produk makanan, buku kuliah, kebutuhan asrama, alat tulis, atau cinderamata di kampus UNIDA Gontor
@@ -125,7 +133,11 @@ export function BecomeMerchantPage() {
         <div className="card-header">
           <h2 style={{ fontSize: '16px', margin: 0 }}>Formulir Pendaftaran Toko</h2>
         </div>
-        <form onSubmit={handleRegisterStore} className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+        <form
+          onSubmit={(e) => void handleRegisterStore(e)}
+          className="card-body"
+          style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}
+        >
           <Input
             label="Nama Toko *"
             placeholder="Cth: Kantin Berkah Asrama, Percetakan Mahasiswa..."
@@ -158,7 +170,6 @@ export function BecomeMerchantPage() {
             required
           />
 
-          {/* Delivery Configuration */}
           <div style={{ background: 'var(--surface-muted)', padding: 'var(--space-4)', borderRadius: 'var(--radius-md)' }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontWeight: 600, fontSize: '14px' }}>
               <input
@@ -167,7 +178,7 @@ export function BecomeMerchantPage() {
                 onChange={(e) => setDeliv(e.target.checked)}
                 style={{ width: 18, height: 18, accentColor: 'var(--unida-blue)' }}
               />
-              Sedia Layanan Antar ke Titik Kampus (Merchant Delivery)
+              <span>Sedia Layanan Antar ke Titik Kampus (Merchant Delivery)</span>
             </label>
 
             {deliv && (
