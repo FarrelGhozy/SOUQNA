@@ -1,0 +1,31 @@
+info:
+  name: Add Item to Cart
+  type: http
+  seq: 2
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/cart/items"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: "{\n  \"product_variant_id\": \"{{variantId}}\",\n  \"quantity\": 1\n}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+runtime:
+  scripts:
+    - type: after-response
+      code: "const id = res.body?.data?.id;\nif (res.status === 200 && id) {\n  bru.setEnvVar(\"cartItemId\", id);\n}"
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: 200
+    - expression: res.body.success
+      operator: eq
+      value: true
+docs: "## Menambahkan varian produk ke keranjang belanja\n\n- **Endpoint:** `POST /api/v1/cart/items`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"Item berhasil ditambahkan ke keranjang.\",\n  \"data\": {\n    \"id\": \"ci-01\",\n    \"userId\": \"user-buyer-1\",\n    \"productVariantId\": \"var-02a\",\n    \"quantity\": 2\n  }\n}\n```\n\n### Contoh Response Error (`400`, berlaku pula untuk `400`, `401`, `404`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Validasi data masukan tidak sesuai spesifikasi.\",\n  \"code\": \"VALIDATION_ERROR\",\n  \"errors\": [\n    {\n      \"field\": \"email\",\n      \"message\": \"Format email tidak valid\"\n    }\n  ]\n}\n```"

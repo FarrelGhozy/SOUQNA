@@ -1,0 +1,8 @@
+opencollection: 1.0.0
+info:
+  name: SOUQNA API Specification (Bruno)
+  version: 1.0.0
+  description: "Koleksi resmi & panduan pengujian REST API SOUQNA (Bun + Elysia.js + MySQL 8.0), tersinkronisasi dengan api-spec/openapi.yaml."
+extensions:
+  bruno:
+    defaultEnvironment: Local

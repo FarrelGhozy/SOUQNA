@@ -1,0 +1,28 @@
+info:
+  name: Update Product Variant
+  type: http
+  seq: 9
+http:
+  method: PATCH
+  url: "{{apiBaseUrl}}/merchant/variants/{{variantId}}"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: "{\n  \"price\": 12000,\n  \"stock_quantity\": 20,\n  \"is_active\": true\n}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: 200
+    - expression: res.body.success
+      operator: eq
+      value: true
+docs: "## Mengubah harga satuan, label, status aktif, atau stok fisik varian\n\n- **Endpoint:** `PATCH /api/v1/merchant/variants/{id}`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": {\n    \"id\": \"var-01a\",\n    \"sku\": \"AGK-ORIG\",\n    \"label\": \"Level 1 (Sedang)\",\n    \"price\": 13000,\n    \"stock_quantity\": 25,\n    \"options_json\": {\n      \"level\": \"Sedang\"\n    }\n  }\n}\n```\n\n### Contoh Response Error (`401`, berlaku pula untuk `401`, `404`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.\",\n  \"code\": \"UNAUTHORIZED\"\n}\n```"

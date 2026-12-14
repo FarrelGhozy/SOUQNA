@@ -1,0 +1,34 @@
+info:
+  name: Upload Image (Local / S3)
+  type: http
+  seq: 1
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/uploads"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: multipart-form
+    data:
+      - name: folder
+        type: text
+        value: products
+      - name: file
+        type: file
+        value: ""
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: 200
+    - expression: res.body.success
+      operator: eq
+      value: true
+docs: "## Mengunggah berkas gambar (avatars, stores, products)\n\n- **Endpoint:** `POST /api/v1/uploads`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\nMenerima multipart/form-data dengan format JPEG/PNG/WebP. Batas ukuran maks 2MB untuk avatars/stores dan 5MB untuk products.\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"Berkas berhasil diunggah.\",\n  \"data\": {\n    \"url\": \"https://cdn.example.com/souqna/products/abc123.webp\",\n    \"key\": \"products/abc123.webp\",\n    \"size\": 245120,\n    \"mime_type\": \"image/webp\"\n  }\n}\n```\n\n### Contoh Response Error (`400`, berlaku pula untuk `400`, `401`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Validasi data masukan tidak sesuai spesifikasi.\",\n  \"code\": \"VALIDATION_ERROR\",\n  \"errors\": [\n    {\n      \"field\": \"email\",\n      \"message\": \"Format email tidak valid\"\n    }\n  ]\n}\n```"

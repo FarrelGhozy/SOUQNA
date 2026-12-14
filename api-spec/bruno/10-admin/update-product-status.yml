@@ -1,0 +1,28 @@
+info:
+  name: Moderate Product Status
+  type: http
+  seq: 8
+http:
+  method: PATCH
+  url: "{{apiBaseUrl}}/admin/products/{{productId}}/status"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: "{\n  \"status\": \"PUBLISHED\"\n}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: 200
+    - expression: res.body.success
+      operator: eq
+      value: true
+docs: "## Memoderasi status produk (PUBLISHED / SUSPENDED / HIDDEN)\n\n- **Endpoint:** `PATCH /api/v1/admin/products/{id}/status`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": {\n    \"id\": \"\",\n    \"status\": \"PUBLISHED\"\n  }\n}\n```\n\n### Contoh Response Error (`401`, berlaku pula untuk `401`, `403`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.\",\n  \"code\": \"UNAUTHORIZED\"\n}\n```"

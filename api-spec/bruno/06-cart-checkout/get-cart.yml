@@ -1,0 +1,25 @@
+info:
+  name: Get Cart
+  type: http
+  seq: 1
+http:
+  method: GET
+  url: "{{apiBaseUrl}}/cart"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: 200
+    - expression: res.body.success
+      operator: eq
+      value: true
+docs: "## Mengambil keranjang pengguna terkelompok per toko penjual\n\n- **Endpoint:** `GET /api/v1/cart`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"Keranjang belanja berhasil dimuat.\",\n  \"data\": {\n    \"stores\": [\n      {\n        \"store\": {\n          \"id\": \"store-01\",\n          \"name\": \"Kantin Barokah UNIDA\",\n          \"slug\": \"kantin-barokah-unida\",\n          \"pickup_location\": \"Kantin Utama Kampus Siman\",\n          \"delivery_available\": true,\n          \"delivery_fee\": 2000\n        },\n        \"items\": [\n          {\n            \"id\": \"ci-01\",\n            \"variant_id\": \"var-02a\",\n            \"product_id\": \"prod-02\",\n            \"product_name\": \"Es Teh Lemon Madu\",\n            \"variant_label\": \"Gelas Besar\",\n            \"price\": 10000,\n            \"quantity\": 4,\n            \"stock_quantity\": 30,\n            \"is_out_of_stock\": false,\n            \"line_total\": 40000,\n            \"image_url\": \"https://cdn.example.com/products/prod-02.jpg\"\n          }\n        ],\n        \"subtotal\": 40000\n      }\n    ],\n    \"total_items\": 4,\n    \"grand_subtotal\": 40000\n  }\n}\n```\n\n### Contoh Response Error (`401`, berlaku pula untuk `401`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.\",\n  \"code\": \"UNAUTHORIZED\"\n}\n```"

@@ -1,0 +1,176 @@
+/orders:
+  get:
+    tags: [Orders & COD]
+    operationId: listBuyerOrders
+    summary: Mengambil riwayat pesanan milik pembeli yang login
+    description: Terfilter ketat buyer_id = user aktif. Mendukung filter status all, pending, accepted, ready, completed, cancelled.
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum: [all, pending, accepted, ready, completed, cancelled]
+        example: "all"
+    responses:
+      "200":
+        description: Riwayat pesanan berhasil dimuat
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data:
+                  type: array
+                  items: { $ref: "#/components/schemas/OrderDetail" }
+            example:
+              success: true
+              message: "Riwayat pesanan berhasil dimuat."
+              data:
+                - id: "ord-20261114-01"
+                  checkout_id: "chk-20261114-01"
+                  store:
+                    id: "store-01"
+                    name: "Kantin Barokah UNIDA"
+                    slug: "kantin-barokah-unida"
+                    pickup_location: "Kantin Utama Kampus Siman"
+                  status: "PENDING_MERCHANT_CONFIRMATION"
+                  payment_method: "COD"
+                  payment_status: "UNPAID"
+                  delivery_method: "PICKUP"
+                  delivery_fee: 0
+                  subtotal: 40000
+                  discount_amount: 5000
+                  grand_total: 35000
+                  handover_location: "Kantin Utama Kampus Siman"
+                  buyer_note: null
+                  created_at: "2026-11-14T09:00:00.000Z"
+                  items: []
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+
+/orders/{id}:
+  get:
+    tags: [Orders & COD]
+    operationId: getOrderDetail
+    summary: Mengambil detail lengkap pesanan
+    description: Hanya dapat diakses oleh pembeli pemilik pesanan, pemilik toko terkait, atau admin (anti-IDOR).
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+        example: "ord-20261114-01"
+    responses:
+      "200":
+        description: Detail pesanan berhasil dimuat
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/OrderDetail" }
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "403":
+        $ref: "#/components/responses/ForbiddenError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+
+/orders/{id}/cancel:
+  post:
+    tags: [Orders & COD]
+    operationId: cancelOrder
+    summary: Membatalkan pesanan oleh pembeli
+    description: Hanya diizinkan jika status masih PENDING_MERCHANT_CONFIRMATION. Mengembalikan stok varian secara atomik.
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+        example: "ord-20261114-01"
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              note:
+                type: string
+                example: "Ingin ubah varian menu."
+    responses:
+      "200":
+        description: Pesanan berhasil dibatalkan
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/OrderTransitionResult" }
+            example:
+              success: true
+              message: "Pesanan berhasil dibatalkan."
+              data:
+                order_id: "ord-20261114-01"
+                status: "CANCELLED"
+      "400":
+        $ref: "#/components/responses/BadRequestError"
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "403":
+        $ref: "#/components/responses/ForbiddenError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+
+/orders/{id}/confirm-received:
+  post:
+    tags: [Orders & COD]
+    operationId: confirmOrderReceived
+    summary: Konfirmasi penerimaan barang COD oleh pembeli
+    description: Hanya valid dari status READY_FOR_PICKUP atau OUT_FOR_DELIVERY. Jika payment_status sudah PAID -> COMPLETED, jika masih UNPAID -> RECEIVED_BY_BUYER.
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+        example: "ord-20261114-01"
+    responses:
+      "200":
+        description: Penerimaan barang COD dikonfirmasi
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/OrderTransitionResult" }
+            example:
+              success: true
+              message: "Pesanan telah selesai dan lunas tunai."
+              data:
+                order_id: "ord-20261114-01"
+                status: "RECEIVED_BY_BUYER"
+                payment_status: "UNPAID"
+      "400":
+        $ref: "#/components/responses/BadRequestError"
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "403":
+        $ref: "#/components/responses/ForbiddenError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"

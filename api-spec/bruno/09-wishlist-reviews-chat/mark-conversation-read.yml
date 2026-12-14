@@ -1,0 +1,25 @@
+info:
+  name: Mark Conversation Read
+  type: http
+  seq: 7
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/conversations/{{conversationId}}/read"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: 200
+    - expression: res.body.success
+      operator: eq
+      value: true
+docs: "## Menandai seluruh pesan dari lawan bicara telah dibaca\n\n- **Endpoint:** `POST /api/v1/conversations/{id}/read`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": {\n    \"success\": true\n  }\n}\n```\n\n### Contoh Response Error (`401`, berlaku pula untuk `401`, `403`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.\",\n  \"code\": \"UNAUTHORIZED\"\n}\n```"

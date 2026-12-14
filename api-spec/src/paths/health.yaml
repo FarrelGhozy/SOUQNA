@@ -1,0 +1,29 @@
+/health:
+  servers:
+    - url: http://localhost:3000
+      description: Root server health endpoint (tanpa prefix /api/v1)
+  get:
+    tags: [Health]
+    operationId: getHealth
+    summary: Pemeriksaan kesehatan server API
+    description: Memverifikasi server Elysia berjalan normal tanpa membutuhkan autentikasi.
+    responses:
+      "200":
+        description: Server aktif
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status, app, runtime, framework, timestamp]
+              properties:
+                status: { type: string }
+                app: { type: string }
+                runtime: { type: string }
+                framework: { type: string }
+                timestamp: { type: string, format: date-time }
+            example:
+              status: "ok"
+              app: "SOUQNA Backend"
+              runtime: "Bun"
+              framework: "Elysia.js"
+              timestamp: "2026-11-14T09:00:00.000Z"

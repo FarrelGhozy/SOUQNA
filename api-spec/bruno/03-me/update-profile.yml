@@ -1,0 +1,28 @@
+info:
+  name: Update Profile
+  type: http
+  seq: 2
+http:
+  method: PATCH
+  url: "{{apiBaseUrl}}/me"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: "{\n  \"full_name\": \"Budi Pembeli UNIDA\",\n  \"phone\": \"081234567895\",\n  \"default_location\": \"Asrama Al-Farabi Kamar 204\"\n}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: 200
+    - expression: res.body.success
+      operator: eq
+      value: true
+docs: "## Memperbarui profil pribadi pengguna aktif\n\n- **Endpoint:** `PATCH /api/v1/me`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"Profil berhasil diperbarui.\",\n  \"data\": {\n    \"id\": \"prof-buyer-1\",\n    \"full_name\": \"Budi Santoso\",\n    \"phone\": \"081299988877\",\n    \"avatar_url\": \"/images/avatars/avatar-student-m1.svg\",\n    \"default_location\": \"Gedung Terpadu Lt. 2\"\n  }\n}\n```\n\n### Contoh Response Error (`401`, berlaku pula untuk `401`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.\",\n  \"code\": \"UNAUTHORIZED\"\n}\n```"

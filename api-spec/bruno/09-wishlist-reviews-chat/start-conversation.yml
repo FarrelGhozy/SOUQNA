@@ -1,0 +1,31 @@
+info:
+  name: Start Conversation
+  type: http
+  seq: 6
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/conversations"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: "{\n  \"store_id\": \"{{storeId}}\"\n}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+runtime:
+  scripts:
+    - type: after-response
+      code: "const id = res.body?.data?.id;\nif (res.status === 200 && id) {\n  bru.setEnvVar(\"conversationId\", id);\n}"
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: 200
+    - expression: res.body.success
+      operator: eq
+      value: true
+docs: "## Memulai atau mengambil thread obrolan antara pembeli dan gerai toko\n\n- **Endpoint:** `POST /api/v1/conversations`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": {\n    \"id\": \"conv-01\",\n    \"store\": {\n      \"id\": null,\n      \"name\": null,\n      \"slug\": null,\n      \"description\": null,\n      \"logo_url\": null,\n      \"pickup_location\": null,\n      \"delivery_available\": null,\n      \"delivery_fee\": null,\n      \"status\": null\n    }\n  }\n}\n```\n\n### Contoh Response Error (`400`, berlaku pula untuk `400`, `401`, `404`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Validasi data masukan tidak sesuai spesifikasi.\",\n  \"code\": \"VALIDATION_ERROR\",\n  \"errors\": [\n    {\n      \"field\": \"email\",\n      \"message\": \"Format email tidak valid\"\n    }\n  ]\n}\n```"

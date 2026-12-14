@@ -1,0 +1,25 @@
+info:
+  name: Get Admin Dashboard
+  type: http
+  seq: 1
+http:
+  method: GET
+  url: "{{apiBaseUrl}}/admin/dashboard"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: 200
+    - expression: res.body.success
+      operator: eq
+      value: true
+docs: "## Metrik dashboard ringkas sistem (omset COD lunas, transaksi, pengguna, toko)\n\n- **Endpoint:** `GET /api/v1/admin/dashboard`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": {\n    \"total_revenue_cod\": 450000,\n    \"total_orders\": 18,\n    \"active_users\": 12,\n    \"active_stores\": 4,\n    \"total_products\": 33,\n    \"active_vouchers\": 2,\n    \"total_reviews\": 9,\n    \"total_conversations\": 5,\n    \"recent_orders\": [\n      {\n        \"id\": null,\n        \"store_name\": null,\n        \"buyer_name\": null,\n        \"grand_total\": null,\n        \"status\": null,\n        \"created_at\": null\n      }\n    ]\n  }\n}\n```\n\n### Contoh Response Error (`401`, berlaku pula untuk `401`, `403`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.\",\n  \"code\": \"UNAUTHORIZED\"\n}\n```"

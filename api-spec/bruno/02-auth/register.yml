@@ -1,0 +1,27 @@
+info:
+  name: Register Civitas
+  type: http
+  seq: 1
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/auth/register"
+  body:
+    type: json
+    data: "{\n  \"email\": \"mahasiswa.baru@unida.gontor.ac.id\",\n  \"password\": \"password123\",\n  \"full_name\": \"Mahasiswa Baru\",\n  \"phone\": \"081234567899\",\n  \"default_location\": \"Asrama Al-Ghazali Lt. 2\"\n}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+runtime:
+  scripts:
+    - type: after-response
+      code: "const data = res.body?.data;\nif (res.status === 200 && data?.access_token) {\n  bru.setEnvVar(\"accessToken\", data.access_token);\n  if (data.refresh_token) {\n    bru.setEnvVar(\"refreshToken\", data.refresh_token);\n  }\n}"
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: 200
+    - expression: res.body.success
+      operator: eq
+      value: true
+docs: "## Registrasi akun baru civitas kampus\n\n- **Endpoint:** `POST /api/v1/auth/register`\n- **Autentikasi:** Publik (tanpa token)\n\nMendaftarkan pengguna baru dengan email unik (normalisasi lowercase) dan hash Argon2id, lalu menerbitkan pasangan JWT access_token dan refresh_token.\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"Pendaftaran akun berhasil.\",\n  \"data\": {\n    \"access_token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n    \"refresh_token\": \"rt_a1b2c3d4e5f6...\",\n    \"user\": {\n      \"id\": \"user-new-01\",\n      \"email\": \"mahasiswa.baru@unida.gontor.ac.id\",\n      \"roles\": [],\n      \"has_store\": false,\n      \"store_id\": null\n    },\n    \"profile\": {\n      \"id\": \"prof-new-01\",\n      \"full_name\": \"Ahmad Fauzi\",\n      \"phone\": \"081234567899\",\n      \"avatar_url\": null,\n      \"default_location\": \"Asrama Umar bin Khattab\"\n    }\n  }\n}\n```\n\n### Contoh Response Error (`400`, berlaku pula untuk `400`, `409`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Validasi data masukan tidak sesuai spesifikasi.\",\n  \"code\": \"VALIDATION_ERROR\",\n  \"errors\": [\n    {\n      \"field\": \"email\",\n      \"message\": \"Format email tidak valid\"\n    }\n  ]\n}\n```"

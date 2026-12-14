@@ -1,0 +1,260 @@
+/wishlist:
+  get:
+    tags: [Wishlist, Reviews & Chat]
+    operationId: getWishlist
+    summary: Mengambil daftar produk wishlist pengguna aktif
+    security: [{ bearerAuth: [] }]
+    responses:
+      "200":
+        description: Daftar wishlist berhasil dimuat
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data:
+                  type: array
+                  items: { $ref: "#/components/schemas/WishlistItemResponse" }
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+
+/wishlist/{productId}:
+  post:
+    tags: [Wishlist, Reviews & Chat]
+    operationId: addToWishlist
+    summary: Menambahkan produk PUBLISHED dari toko ACTIVE ke wishlist
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: productId
+        in: path
+        required: true
+        schema: { type: string }
+        example: "prod-01"
+    responses:
+      "200":
+        description: Produk berhasil ditambahkan ke wishlist
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/WishlistAddResult" }
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+  delete:
+    tags: [Wishlist, Reviews & Chat]
+    operationId: removeFromWishlist
+    summary: Menghapus produk dari wishlist pengguna
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: productId
+        in: path
+        required: true
+        schema: { type: string }
+        example: "prod-01"
+    responses:
+      "200":
+        description: Produk berhasil dihapus dari wishlist
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/SuccessFlagResult" }
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+
+/order-items/{id}/review:
+  post:
+    tags: [Wishlist, Reviews & Chat]
+    operationId: createOrderItemReview
+    summary: Memberikan rating (1-5) & ulasan untuk item pesanan berstatus COMPLETED
+    description: Maksimal 1 ulasan per order_item milik pembeli yang bersangkutan.
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+        example: "oi-01"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/CreateReviewRequest" }
+    responses:
+      "200":
+        description: Ulasan berhasil disimpan
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/CreateReviewResult" }
+      "400":
+        $ref: "#/components/responses/BadRequestError"
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "403":
+        $ref: "#/components/responses/ForbiddenError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+
+/conversations:
+  get:
+    tags: [Wishlist, Reviews & Chat]
+    operationId: listConversations
+    summary: Mengambil daftar thread obrolan pengguna (sebagai pembeli maupun penjual)
+    description: Pesan berusia >7 hari otomatis difilter dan menampilkan placeholder pembersihan bila seluruh pesan kedaluwarsa.
+    security: [{ bearerAuth: [] }]
+    responses:
+      "200":
+        description: Daftar obrolan berhasil dimuat
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data:
+                  type: array
+                  items: { $ref: "#/components/schemas/ConversationSummary" }
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+  post:
+    tags: [Wishlist, Reviews & Chat]
+    operationId: startConversation
+    summary: Memulai atau mengambil thread obrolan antara pembeli dan gerai toko
+    security: [{ bearerAuth: [] }]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/StartConversationRequest" }
+    responses:
+      "200":
+        description: Obrolan berhasil dimulai atau diambil
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/StartConversationResult" }
+      "400":
+        $ref: "#/components/responses/BadRequestError"
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+
+/conversations/{id}/read:
+  post:
+    tags: [Wishlist, Reviews & Chat]
+    operationId: markConversationRead
+    summary: Menandai seluruh pesan dari lawan bicara telah dibaca
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    responses:
+      "200":
+        description: Pesan ditandai telah dibaca
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/SuccessFlagResult" }
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "403":
+        $ref: "#/components/responses/ForbiddenError"
+
+/conversations/{id}/messages:
+  get:
+    tags: [Wishlist, Reviews & Chat]
+    operationId: listConversationMessages
+    summary: Mengambil pesan dalam thread obrolan (maksimal 7 hari terakhir)
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    responses:
+      "200":
+        description: Pesan obrolan berhasil dimuat
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data:
+                  type: array
+                  items: { $ref: "#/components/schemas/ChatMessage" }
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "403":
+        $ref: "#/components/responses/ForbiddenError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+  post:
+    tags: [Wishlist, Reviews & Chat]
+    operationId: sendConversationMessage
+    summary: Mengirim pesan teks baru (1-2000 karakter) dalam thread obrolan
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/SendMessageRequest" }
+    responses:
+      "200":
+        description: Pesan berhasil dikirim
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/ChatMessage" }
+      "400":
+        $ref: "#/components/responses/BadRequestError"
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "403":
+        $ref: "#/components/responses/ForbiddenError"

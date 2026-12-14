@@ -1,0 +1,28 @@
+info:
+  name: Update Voucher
+  type: http
+  seq: 12
+http:
+  method: PATCH
+  url: "{{apiBaseUrl}}/admin/vouchers/{{voucherId}}"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: "{\n  \"is_active\": true,\n  \"usage_limit\": 200\n}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: 200
+    - expression: res.body.success
+      operator: eq
+      value: true
+docs: "## Mengubah status aktif, kuota pemakaian, atau deskripsi voucher\n\n- **Endpoint:** `PATCH /api/v1/admin/vouchers/{id}`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": {\n    \"id\": \"\",\n    \"is_active\": true\n  }\n}\n```\n\n### Contoh Response Error (`401`, berlaku pula untuk `401`, `403`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.\",\n  \"code\": \"UNAUTHORIZED\"\n}\n```"

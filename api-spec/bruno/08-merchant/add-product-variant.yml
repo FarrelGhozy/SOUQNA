@@ -1,0 +1,28 @@
+info:
+  name: Add Product Variant
+  type: http
+  seq: 8
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/merchant/products/{{productId}}/variants"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: "{\n  \"label\": \"Level 3 + Es Teh\",\n  \"price\": 12500,\n  \"stock_quantity\": 15,\n  \"sku\": \"AGP-L3\"\n}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: 200
+    - expression: res.body.success
+      operator: eq
+      value: true
+docs: "## Menambah varian baru pada produk milik sendiri\n\n- **Endpoint:** `POST /api/v1/merchant/products/{id}/variants`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": {\n    \"id\": \"var-01a\",\n    \"sku\": \"AGK-ORIG\",\n    \"label\": \"Level 1 (Sedang)\",\n    \"price\": 13000,\n    \"stock_quantity\": 25,\n    \"options_json\": {\n      \"level\": \"Sedang\"\n    }\n  }\n}\n```\n\n### Contoh Response Error (`401`, berlaku pula untuk `401`, `404`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.\",\n  \"code\": \"UNAUTHORIZED\"\n}\n```"

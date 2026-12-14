@@ -8,7 +8,7 @@ on:
 
 jobs:
   web-quality:
-    name: Frontend Quality Gate (Typecheck, Test, Build, Parity)
+    name: Frontend Quality Gate (Oxlint, Typecheck, Unit Test, Build, Parity)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -23,9 +23,12 @@ jobs:
         working-directory: frontend
         run: bun install
 
-      - name: Verify Frontend (Typecheck, Unit Tests, Production Build)
+      - name: Verify Frontend (Oxlint, Typecheck, Unit Tests, Production Build)
         working-directory: frontend
         run: bun run verify
+
+      - name: Validate API Specification & Bruno Collection
+        run: bun run api-spec/scripts/validate.ts
 
       - name: Run Demo E2E & Parity Verification Script
         run: ./scripts/demo-e2e.sh

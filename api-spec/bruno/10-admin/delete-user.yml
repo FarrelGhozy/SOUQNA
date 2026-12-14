@@ -1,0 +1,25 @@
+info:
+  name: Delete / Anonymize User
+  type: http
+  seq: 4
+http:
+  method: DELETE
+  url: "{{apiBaseUrl}}/admin/users/{{userId}}"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: 200
+    - expression: res.body.success
+      operator: eq
+      value: true
+docs: "## Menghapus, menonaktifkan & menganonimisasi akun pengguna (menolak jika ada order aktif)\n\n- **Endpoint:** `DELETE /api/v1/admin/users/{id}`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": {\n    \"ok\": true,\n    \"message\": \"Operasi berhasil.\",\n    \"debug_token\": \"\"\n  }\n}\n```\n\n### Contoh Response Error (`400`, berlaku pula untuk `400`, `401`, `403`, `404`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Validasi data masukan tidak sesuai spesifikasi.\",\n  \"code\": \"VALIDATION_ERROR\",\n  \"errors\": [\n    {\n      \"field\": \"email\",\n      \"message\": \"Format email tidak valid\"\n    }\n  ]\n}\n```"

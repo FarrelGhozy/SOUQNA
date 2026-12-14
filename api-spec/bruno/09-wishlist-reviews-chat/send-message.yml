@@ -1,0 +1,28 @@
+info:
+  name: Send Message
+  type: http
+  seq: 9
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/conversations/{{conversationId}}/messages"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: "{\n  \"body\": \"Assalamualaikum, apakah produk ini ready hari ini?\"\n}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: 200
+    - expression: res.body.success
+      operator: eq
+      value: true
+docs: "## Mengirim pesan teks baru (1-2000 karakter) dalam thread obrolan\n\n- **Endpoint:** `POST /api/v1/conversations/{id}/messages`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": {\n    \"id\": \"msg-01\",\n    \"sender_id\": \"user-buyer-1\",\n    \"is_me\": true,\n    \"body\": \"Pesanan atas nama Budi ya kak.\",\n    \"is_read\": true,\n    \"created_at\": \"2026-11-14T09:00:00.000Z\"\n  }\n}\n```\n\n### Contoh Response Error (`400`, berlaku pula untuk `400`, `401`, `403`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Validasi data masukan tidak sesuai spesifikasi.\",\n  \"code\": \"VALIDATION_ERROR\",\n  \"errors\": [\n    {\n      \"field\": \"email\",\n      \"message\": \"Format email tidak valid\"\n    }\n  ]\n}\n```"

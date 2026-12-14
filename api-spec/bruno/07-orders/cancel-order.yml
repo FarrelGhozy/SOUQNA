@@ -1,0 +1,28 @@
+info:
+  name: Cancel Order
+  type: http
+  seq: 3
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/orders/{{orderId}}/cancel"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: "{\n  \"note\": \"Salah pilih varian\"\n}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: 200
+    - expression: res.body.success
+      operator: eq
+      value: true
+docs: "## Membatalkan pesanan oleh pembeli\n\n- **Endpoint:** `POST /api/v1/orders/{id}/cancel`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\nHanya diizinkan jika status masih PENDING_MERCHANT_CONFIRMATION. Mengembalikan stok varian secara atomik.\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"Pesanan berhasil dibatalkan.\",\n  \"data\": {\n    \"order_id\": \"ord-20261114-01\",\n    \"status\": \"CANCELLED\"\n  }\n}\n```\n\n### Contoh Response Error (`400`, berlaku pula untuk `400`, `401`, `403`, `404`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Validasi data masukan tidak sesuai spesifikasi.\",\n  \"code\": \"VALIDATION_ERROR\",\n  \"errors\": [\n    {\n      \"field\": \"email\",\n      \"message\": \"Format email tidak valid\"\n    }\n  ]\n}\n```"

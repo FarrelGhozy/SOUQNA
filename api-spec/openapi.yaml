@@ -1,0 +1,5147 @@
+# AUTO-GENERATED FILE — JANGAN EDIT LANGSUNG.
+# Edit file modular di api-spec/src/, lalu jalankan: bun run api-spec/scripts/bundle-openapi.ts
+# Single self-contained OpenAPI 3.1.0 agar kompatibel langsung dengan Bruno OpenAPI Import & Swagger UI.
+openapi: 3.1.0
+info:
+  title: SOUQNA REST API
+  version: 1.0.0
+  description: "Single Source of Truth kontrak RESTful API SOUQNA (Pasar Digital Civitas Kampus UNIDA Gontor — Bun + Elysia.js + Prisma ORM + MySQL 8.0). Seluruh payload menggunakan penamaan properti snake_case, nominal Rupiah (IDR) numerik, timestamp ISO-8601 UTC, dan transaksi COD Kampus 4 tahap.\n"
+  contact:
+    name: SOUQNA Engineering
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Server API Lokal (Elysia /api/v1)
+tags:
+  - name: Health
+    description: Pemeriksaan kesehatan server API (root /health)
+  - name: Authentication
+    description: "Registrasi, login, Google OAuth, pemulihan kata sandi & rotasi JWT"
+  - name: User & Profile
+    description: "Data akun aktif, pembaruan profil & ganti kata sandi"
+  - name: Uploads & Media
+    description: Unggah gambar multipart ke S3-compatible / object storage
+  - name: Catalog & Products
+    description: "Kategori, pencarian produk, varian, ulasan & profil gerai toko"
+  - name: Cart & Checkout
+    description: Keranjang belanja multi-toko & checkout atomik COD (split 1 checkout -> N orders)
+  - name: Orders & COD
+    description: "Pelacakan, pembatalan & konfirmasi penerimaan pesanan pembeli"
+  - name: Merchant Operations
+    description: "Pengelolaan gerai toko, katalog produk/varian & pemrosesan pesanan penjual"
+  - name: "Wishlist, Reviews & Chat"
+    description: "Wishlist, ulasan pesanan selesai & obrolan kampus (auto-purge 7 hari)"
+  - name: Admin Panel
+    description: "Dashboard analitik, moderasi pengguna/toko/produk, audit order, voucher & log audit"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: "Native JWT access_token dari POST /auth/login, /auth/register, atau /auth/google."
+  schemas:
+    AdminDashboardMetrics:
+      type: object
+      required:
+        - total_revenue_cod
+        - total_orders
+        - active_users
+        - active_stores
+        - total_products
+        - active_vouchers
+        - total_reviews
+        - total_conversations
+        - recent_orders
+      properties:
+        total_revenue_cod:
+          type: number
+          example: 450000
+        total_orders:
+          type: integer
+          example: 18
+        active_users:
+          type: integer
+          example: 12
+        active_stores:
+          type: integer
+          example: 4
+        total_products:
+          type: integer
+          example: 33
+        active_vouchers:
+          type: integer
+          example: 2
+        total_reviews:
+          type: integer
+          example: 9
+        total_conversations:
+          type: integer
+          example: 5
+        recent_orders:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              store_name:
+                type: string
+              buyer_name:
+                type: string
+              grand_total:
+                type: number
+              status:
+                $ref: "#/components/schemas/OrderStatus"
+              created_at:
+                type: string
+                format: date-time
+    AdminUserItem:
+      type: object
+      required:
+        - id
+        - email
+        - full_name
+        - roles
+        - is_active
+        - created_at
+      properties:
+        id:
+          type: string
+          example: user-buyer-1
+        email:
+          type: string
+          example: budi@kampus.ac.id
+        full_name:
+          type: string
+          example: Budi Santoso
+        phone:
+          type: string
+          example: "081234567890"
+        default_location:
+          type: string
+          example: Asrama Abu Bakar
+        roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoleType"
+        is_active:
+          type: boolean
+          example: true
+        created_at:
+          type: string
+          format: date-time
+        store:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+            status:
+              $ref: "#/components/schemas/StoreStatus"
+    UpdateUserStatusRequest:
+      type: object
+      required:
+        - is_active
+      properties:
+        is_active:
+          type: boolean
+          example: false
+    AdminStoreListItem:
+      type: object
+      required:
+        - id
+        - name
+        - slug
+        - status
+        - owner_name
+        - owner_email
+        - pickup_location
+        - delivery_available
+        - delivery_fee
+        - total_products
+        - total_orders
+        - created_at
+      properties:
+        id:
+          type: string
+          example: store-01
+        name:
+          type: string
+          example: Kantin Barokah UNIDA
+        slug:
+          type: string
+          example: kantin-barokah-unida
+        status:
+          $ref: "#/components/schemas/StoreStatus"
+        owner_name:
+          type: string
+          example: Siti Aminah
+        owner_email:
+          type: string
+          example: siti@kantin.id
+        pickup_location:
+          type: string
+          example: Kantin Utama Kampus Siman
+        delivery_available:
+          type: boolean
+          example: true
+        delivery_fee:
+          type: number
+          example: 2000
+        total_products:
+          type: integer
+          example: 9
+        total_orders:
+          type: integer
+          example: 10
+        created_at:
+          type: string
+          format: date-time
+    UpdateStoreStatusRequest:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          $ref: "#/components/schemas/StoreStatus"
+        note:
+          type: string
+          example: Gerai ditangguhkan sementara karena laporan keterlambatan.
+    AdminProductItem:
+      type: object
+      required:
+        - id
+        - name
+        - slug
+        - status
+        - store_name
+        - category_name
+        - min_price
+        - total_stock
+        - created_at
+      properties:
+        id:
+          type: string
+          example: prod-01
+        name:
+          type: string
+          example: Nasi Ayam Geprek Sambal Matah
+        slug:
+          type: string
+        status:
+          $ref: "#/components/schemas/ProductStatus"
+        store_name:
+          type: string
+          example: Kantin Barokah UNIDA
+        category_name:
+          type: string
+          example: Makanan & Minuman
+        min_price:
+          type: number
+          example: 13000
+        total_stock:
+          type: integer
+          example: 40
+        created_at:
+          type: string
+          format: date-time
+    UpdateProductStatusRequest:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - PUBLISHED
+            - SUSPENDED
+            - HIDDEN
+          example: SUSPENDED
+    AdminOrderItem:
+      type: object
+      required:
+        - id
+        - checkout_id
+        - store_name
+        - buyer_name
+        - delivery_method
+        - status
+        - payment_status
+        - grand_total
+        - created_at
+        - item_count
+      properties:
+        id:
+          type: string
+          example: ord-01
+        checkout_id:
+          type: string
+          example: chk-01
+        store_name:
+          type: string
+          example: Kantin Barokah UNIDA
+        buyer_name:
+          type: string
+          example: Budi Santoso
+        buyer_phone:
+          type: string
+          example: "081234567890"
+        handover_location:
+          type: string
+          example: Kantin Utama Kampus Siman
+        delivery_method:
+          $ref: "#/components/schemas/DeliveryMethod"
+        status:
+          $ref: "#/components/schemas/OrderStatus"
+        payment_status:
+          $ref: "#/components/schemas/PaymentStatus"
+        grand_total:
+          type: number
+          example: 35000
+        created_at:
+          type: string
+          format: date-time
+        item_count:
+          type: integer
+          example: 2
+    VoucherItem:
+      type: object
+      required:
+        - id
+        - code
+        - description
+        - discount_type
+        - discount_value
+        - minimum_subtotal
+        - starts_at
+        - ends_at
+        - used_count
+        - is_active
+      properties:
+        id:
+          type: string
+          example: v-1
+        code:
+          type: string
+          example: HEMAT5K
+        description:
+          type: string
+          example: Potongan 5rb min belanja 30rb
+        discount_type:
+          $ref: "#/components/schemas/DiscountType"
+        discount_value:
+          type: number
+          example: 5000
+        minimum_subtotal:
+          type: number
+          example: 30000
+        maximum_discount:
+          type: number
+          nullable: true
+          example: null
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        usage_limit:
+          type: integer
+          nullable: true
+          example: 100
+        used_count:
+          type: integer
+          example: 3
+        is_active:
+          type: boolean
+          example: true
+    CreateVoucherRequest:
+      type: object
+      required:
+        - code
+        - description
+        - discount_type
+        - discount_value
+        - starts_at
+        - ends_at
+      properties:
+        code:
+          type: string
+          minLength: 3
+          example: MILADUNIDA
+        description:
+          type: string
+          example: Diskon 10% spesial Milad UNIDA Gontor
+        discount_type:
+          $ref: "#/components/schemas/DiscountType"
+        discount_value:
+          type: number
+          minimum: 1
+          example: 10
+        minimum_subtotal:
+          type: number
+          minimum: 0
+          example: 25000
+        maximum_discount:
+          type: number
+          minimum: 0
+          example: 10000
+        starts_at:
+          type: string
+          format: date-time
+          example: 2026-01-01T00:00:00.000Z
+        ends_at:
+          type: string
+          format: date-time
+          example: 2026-12-31T23:59:59.000Z
+        usage_limit:
+          type: integer
+          minimum: 1
+          example: 50
+    UpdateVoucherRequest:
+      type: object
+      properties:
+        is_active:
+          type: boolean
+          example: false
+        usage_limit:
+          type: integer
+          minimum: 0
+          example: 100
+        description:
+          type: string
+    AdminAuditLogItem:
+      type: object
+      required:
+        - id
+        - admin_name
+        - action
+        - target_type
+        - target_id
+        - created_at
+      properties:
+        id:
+          type: string
+          example: log-01
+        admin_name:
+          type: string
+          example: Administrator SOUQNA
+        action:
+          type: string
+          example: moderate_store
+        target_type:
+          type: string
+          example: store
+        target_id:
+          type: string
+          example: store-04
+        metadata:
+          type: object
+          nullable: true
+          additionalProperties: true
+          example:
+            status: SUSPENDED
+        created_at:
+          type: string
+          format: date-time
+    AuthUserSummary:
+      type: object
+      required:
+        - id
+        - email
+        - roles
+        - has_store
+      properties:
+        id:
+          type: string
+          example: user-buyer-1
+        email:
+          type: string
+          format: email
+          example: budi@kampus.ac.id
+        roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoleType"
+          example: []
+        has_store:
+          type: boolean
+          example: false
+        store_id:
+          type: string
+          nullable: true
+          example: null
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          nullable: true
+          example: prof-buyer-1
+        full_name:
+          type: string
+          nullable: true
+          example: Budi Santoso
+        phone:
+          type: string
+          nullable: true
+          example: "081234567890"
+        avatar_url:
+          type: string
+          nullable: true
+          example: /images/avatars/avatar-student-m1.svg
+        default_location:
+          type: string
+          nullable: true
+          example: "Asrama Abu Bakar, UNIDA Siman"
+    AuthSessionPayload:
+      type: object
+      required:
+        - access_token
+        - refresh_token
+        - user
+        - profile
+      properties:
+        access_token:
+          type: string
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        refresh_token:
+          type: string
+          example: "rt_9a8f7c6b5e4d3c2b1a..."
+        user:
+          $ref: "#/components/schemas/AuthUserSummary"
+        profile:
+          $ref: "#/components/schemas/UserProfile"
+    RegisterRequest:
+      type: object
+      required:
+        - email
+        - password
+        - full_name
+      properties:
+        email:
+          type: string
+          format: email
+          example: mahasiswa.baru@unida.gontor.ac.id
+        password:
+          type: string
+          minLength: 6
+          example: password123
+        full_name:
+          type: string
+          minLength: 1
+          example: Ahmad Fauzi
+        phone:
+          type: string
+          example: "081234567899"
+        default_location:
+          type: string
+          example: Asrama Umar bin Khattab
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          example: budi@kampus.ac.id
+        password:
+          type: string
+          example: password123
+    GoogleLoginRequest:
+      type: object
+      required:
+        - id_token
+      properties:
+        id_token:
+          type: string
+          minLength: 1
+          example: "eyJhbGciOiJSUzI1NiIsImtpZCI6..."
+    RefreshTokenRequest:
+      type: object
+      required:
+        - refresh_token
+      properties:
+        refresh_token:
+          type: string
+          example: "rt_9a8f7c6b5e4d3c2b1a..."
+    RefreshTokenResponse:
+      type: object
+      required:
+        - access_token
+        - refresh_token
+      properties:
+        access_token:
+          type: string
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        refresh_token:
+          type: string
+          example: "rt_new_1b2c3d4e5f..."
+    LogoutRequest:
+      type: object
+      properties:
+        refresh_token:
+          type: string
+          example: "rt_9a8f7c6b5e4d3c2b1a..."
+    ForgotPasswordRequest:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+          example: budi@kampus.ac.id
+    ResetPasswordRequest:
+      type: object
+      required:
+        - token
+        - new_password
+      properties:
+        token:
+          type: string
+          minLength: 1
+          example: rst_token_123456
+        new_password:
+          type: string
+          minLength: 6
+          example: sandibaru123
+    MessageStatusResult:
+      type: object
+      required:
+        - ok
+        - message
+      properties:
+        ok:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Operasi berhasil.
+        debug_token:
+          type: string
+          description: Hanya dikembalikan pada NODE_ENV=test
+    MeResponse:
+      type: object
+      required:
+        - id
+        - email
+        - roles
+        - has_store
+        - profile
+      properties:
+        id:
+          type: string
+          example: user-merchant-1
+        email:
+          type: string
+          example: siti@kantin.id
+        roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoleType"
+        has_store:
+          type: boolean
+          example: true
+        store_id:
+          type: string
+          nullable: true
+          example: store-01
+        profile:
+          $ref: "#/components/schemas/UserProfile"
+        store:
+          $ref: "#/components/schemas/StoreSummary"
+          nullable: true
+    UpdateMeRequest:
+      type: object
+      properties:
+        full_name:
+          type: string
+          example: Budi Santoso
+        phone:
+          type: string
+          example: "081299988877"
+        default_location:
+          type: string
+          example: "Gedung Terpadu Lt. 2, UNIDA"
+        avatar_url:
+          type: string
+          example: /images/avatars/avatar-student-m1.svg
+    ChangePasswordRequest:
+      type: object
+      required:
+        - current_password
+        - new_password
+      properties:
+        current_password:
+          type: string
+          example: password123
+        new_password:
+          type: string
+          minLength: 6
+          example: passwordBaru456
+    UploadResult:
+      type: object
+      required:
+        - url
+        - key
+        - size
+        - mime_type
+      properties:
+        url:
+          type: string
+          example: https://cdn.example.com/souqna/products/abc123.webp
+        key:
+          type: string
+          example: products/abc123.webp
+        size:
+          type: integer
+          example: 245120
+        mime_type:
+          type: string
+          example: image/webp
+    Category:
+      type: object
+      required:
+        - id
+        - name
+        - slug
+        - is_active
+      properties:
+        id:
+          type: string
+          example: cat-01
+        name:
+          type: string
+          example: Makanan & Minuman
+        slug:
+          type: string
+          example: makanan-minuman
+        description:
+          type: string
+          nullable: true
+          example: "Kuliner hangat, minuman segar, dan kudapan kantin kampus."
+        is_active:
+          type: boolean
+          example: true
+    StoreSummary:
+      type: object
+      required:
+        - id
+        - name
+        - slug
+        - pickup_location
+      properties:
+        id:
+          type: string
+          example: store-01
+        name:
+          type: string
+          example: Kantin Barokah UNIDA
+        slug:
+          type: string
+          example: kantin-barokah-unida
+        description:
+          type: string
+          nullable: true
+          example: Menu harian mahasiswa dan dosen.
+        logo_url:
+          type: string
+          nullable: true
+          example: https://cdn.example.com/stores/store-01.png
+        pickup_location:
+          type: string
+          example: Kantin Utama Kampus Siman
+        delivery_available:
+          type: boolean
+          example: true
+        delivery_fee:
+          type: number
+          example: 2000
+        status:
+          $ref: "#/components/schemas/StoreStatus"
+    StoreDetail:
+      allOf:
+        - $ref: "#/components/schemas/StoreSummary"
+        - type: object
+          properties:
+            product_count:
+              type: integer
+              example: 9
+    ProductImage:
+      type: object
+      required:
+        - id
+        - image_url
+        - sort_order
+      properties:
+        id:
+          type: string
+          example: img-01
+        image_url:
+          type: string
+          example: https://cdn.example.com/products/prod-01.jpg
+        sort_order:
+          type: integer
+          example: 0
+    ProductVariant:
+      type: object
+      required:
+        - id
+        - label
+        - price
+        - stock_quantity
+      properties:
+        id:
+          type: string
+          example: var-01a
+        sku:
+          type: string
+          nullable: true
+          example: AGK-ORIG
+        label:
+          type: string
+          example: Level 1 (Sedang)
+        price:
+          type: number
+          example: 13000
+        stock_quantity:
+          type: integer
+          example: 25
+        options_json:
+          type: object
+          nullable: true
+          additionalProperties:
+            type: string
+          example:
+            level: Sedang
+    ProductListItem:
+      type: object
+      required:
+        - id
+        - name
+        - slug
+        - description
+        - status
+        - min_price
+        - max_price
+        - total_stock
+        - rating
+        - review_count
+        - image_url
+        - store
+        - category
+        - images
+        - variants
+      properties:
+        id:
+          type: string
+          example: prod-01
+        name:
+          type: string
+          example: Nasi Ayam Geprek Sambal Matah
+        slug:
+          type: string
+          example: nasi-ayam-geprek-sambal-matah
+        description:
+          type: string
+          example: Ayam fillet crispy dengan sambal matah segar dan nasi hangat.
+        status:
+          $ref: "#/components/schemas/ProductStatus"
+        min_price:
+          type: number
+          example: 13000
+        max_price:
+          type: number
+          example: 15000
+        total_stock:
+          type: integer
+          example: 40
+        rating:
+          type: number
+          example: 4.8
+        review_count:
+          type: integer
+          example: 12
+        image_url:
+          type: string
+          example: https://cdn.example.com/products/prod-01.jpg
+        store:
+          $ref: "#/components/schemas/StoreSummary"
+        category:
+          type: object
+          required:
+            - id
+            - name
+            - slug
+          properties:
+            id:
+              type: string
+              example: cat-01
+            name:
+              type: string
+              example: Makanan & Minuman
+            slug:
+              type: string
+              example: makanan-minuman
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductImage"
+        variants:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductVariant"
+    ProductReview:
+      type: object
+      required:
+        - id
+        - rating
+        - display_name
+        - created_at
+      properties:
+        id:
+          type: string
+          example: rev-01
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+          example: 5
+        review_text:
+          type: string
+          nullable: true
+          example: Porsi pas dan sambal matahnya segar.
+        display_name:
+          type: string
+          example: Budi Santoso
+        created_at:
+          type: string
+          format: date-time
+          example: 2026-11-14T08:15:00.000Z
+    ValidationErrorItem:
+      type: object
+      required:
+        - field
+        - message
+      properties:
+        field:
+          type: string
+          example: email
+        message:
+          type: string
+          example: Format email tidak valid
+    ApiErrorResponse:
+      type: object
+      required:
+        - success
+        - message
+        - code
+      properties:
+        success:
+          type: boolean
+          enum:
+            - false
+          example: false
+        message:
+          type: string
+          example: Validasi data masukan tidak sesuai spesifikasi.
+        code:
+          type: string
+          enum:
+            - VALIDATION_ERROR
+            - BAD_REQUEST
+            - UNAUTHORIZED
+            - FORBIDDEN
+            - NOT_FOUND
+            - CONFLICT
+            - TOO_MANY_REQUESTS
+            - INSUFFICIENT_STOCK
+            - INVALID_VOUCHER
+            - VOUCHER_LIMIT_EXCEEDED
+            - INTERNAL_ERROR
+          example: VALIDATION_ERROR
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/ValidationErrorItem"
+    ApiPaginationMeta:
+      type: object
+      required:
+        - page
+        - limit
+        - total_items
+        - total_pages
+      properties:
+        page:
+          type: integer
+          minimum: 1
+          example: 1
+        limit:
+          type: integer
+          minimum: 1
+          example: 12
+        total_items:
+          type: integer
+          minimum: 0
+          example: 33
+        total_pages:
+          type: integer
+          minimum: 1
+          example: 3
+    SuccessFlagResult:
+      type: object
+      required:
+        - success
+      properties:
+        success:
+          type: boolean
+          example: true
+    RoleType:
+      type: string
+      enum:
+        - ADMIN
+      example: ADMIN
+    StoreStatus:
+      type: string
+      enum:
+        - ACTIVE
+        - INACTIVE
+        - SUSPENDED
+      example: ACTIVE
+    ProductStatus:
+      type: string
+      enum:
+        - DRAFT
+        - PUBLISHED
+        - HIDDEN
+        - SUSPENDED
+      example: PUBLISHED
+    OrderStatus:
+      type: string
+      enum:
+        - CREATED
+        - PENDING_MERCHANT_CONFIRMATION
+        - ACCEPTED
+        - READY_FOR_PICKUP
+        - OUT_FOR_DELIVERY
+        - RECEIVED_BY_BUYER
+        - COMPLETED
+        - CANCELLED
+        - REJECTED
+      example: PENDING_MERCHANT_CONFIRMATION
+    PaymentMethod:
+      type: string
+      enum:
+        - COD
+      example: COD
+    PaymentStatus:
+      type: string
+      enum:
+        - UNPAID
+        - PAID
+      example: UNPAID
+    DeliveryMethod:
+      type: string
+      enum:
+        - PICKUP
+        - MERCHANT_DELIVERY
+      example: PICKUP
+    DiscountType:
+      type: string
+      enum:
+        - PERCENTAGE
+        - FIXED_AMOUNT
+      example: FIXED_AMOUNT
+    MerchantStoreDetail:
+      allOf:
+        - $ref: "#/components/schemas/StoreSummary"
+        - type: object
+          properties:
+            total_products:
+              type: integer
+              example: 9
+            total_orders:
+              type: integer
+              example: 14
+    CreateMerchantStoreRequest:
+      type: object
+      required:
+        - name
+        - description
+        - pickup_location
+      properties:
+        name:
+          type: string
+          minLength: 2
+          example: Kedai Kopi Darussalam
+        description:
+          type: string
+          example: Kopi susu gula aren dan camilan hangat kampus.
+        pickup_location:
+          type: string
+          minLength: 2
+          example: Selasar Gedung Terpadu Lt. 1
+        delivery_available:
+          type: boolean
+          example: true
+        delivery_fee:
+          type: number
+          minimum: 0
+          example: 2000
+        logo_url:
+          type: string
+          example: https://cdn.example.com/stores/kedai.png
+    UpdateMerchantStoreRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        pickup_location:
+          type: string
+        delivery_available:
+          type: boolean
+        delivery_fee:
+          type: number
+          minimum: 0
+        logo_url:
+          type: string
+    CreateMerchantProductRequest:
+      type: object
+      required:
+        - category_id
+        - name
+        - description
+        - variants
+      properties:
+        category_id:
+          type: string
+          example: cat-01
+        name:
+          type: string
+          minLength: 2
+          example: Roti Bakar Coklat Keju
+        description:
+          type: string
+          example: Roti tawar tebal dipanggang mentega dengan selai coklat dan keju parut.
+        status:
+          type: string
+          enum:
+            - DRAFT
+            - PUBLISHED
+            - HIDDEN
+          example: PUBLISHED
+        variants:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required:
+              - label
+              - price
+              - stock_quantity
+            properties:
+              label:
+                type: string
+                example: Porsi Reguler
+              price:
+                type: number
+                minimum: 0
+                example: 12000
+              stock_quantity:
+                type: integer
+                minimum: 0
+                example: 20
+              sku:
+                type: string
+                example: RBK-01
+        images:
+          type: array
+          items:
+            type: object
+            required:
+              - image_url
+            properties:
+              image_url:
+                type: string
+                example: https://cdn.example.com/products/roti.jpg
+              sort_order:
+                type: integer
+                example: 0
+    UpdateMerchantProductRequest:
+      type: object
+      properties:
+        category_id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum:
+            - DRAFT
+            - PUBLISHED
+            - HIDDEN
+    CreateVariantRequest:
+      type: object
+      required:
+        - label
+        - price
+        - stock_quantity
+      properties:
+        label:
+          type: string
+          example: Porsi Jumbo
+        price:
+          type: number
+          minimum: 0
+          example: 18000
+        stock_quantity:
+          type: integer
+          minimum: 0
+          example: 15
+        sku:
+          type: string
+          example: RBK-02
+    UpdateVariantRequest:
+      type: object
+      properties:
+        label:
+          type: string
+        price:
+          type: number
+          minimum: 0
+        stock_quantity:
+          type: integer
+          minimum: 0
+        sku:
+          type: string
+        is_active:
+          type: boolean
+    RejectOrderRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          example: Stok bahan baku habis hari ini.
+    CartItemView:
+      type: object
+      required:
+        - id
+        - variant_id
+        - product_id
+        - product_name
+        - variant_label
+        - price
+        - quantity
+        - stock_quantity
+        - is_out_of_stock
+        - line_total
+      properties:
+        id:
+          type: string
+          example: ci-01
+        variant_id:
+          type: string
+          example: var-02a
+        product_id:
+          type: string
+          example: prod-02
+        product_name:
+          type: string
+          example: Es Teh Lemon Madu
+        variant_label:
+          type: string
+          example: Gelas Besar
+        price:
+          type: number
+          example: 10000
+        quantity:
+          type: integer
+          example: 4
+        stock_quantity:
+          type: integer
+          example: 30
+        is_out_of_stock:
+          type: boolean
+          example: false
+        line_total:
+          type: number
+          example: 40000
+        image_url:
+          type: string
+          nullable: true
+          example: https://cdn.example.com/products/prod-02.jpg
+    CartStoreGroup:
+      type: object
+      required:
+        - store
+        - items
+        - subtotal
+      properties:
+        store:
+          $ref: "#/components/schemas/StoreSummary"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CartItemView"
+        subtotal:
+          type: number
+          example: 40000
+    CartResponse:
+      type: object
+      required:
+        - stores
+        - total_items
+        - grand_subtotal
+      properties:
+        stores:
+          type: array
+          items:
+            $ref: "#/components/schemas/CartStoreGroup"
+        total_items:
+          type: integer
+          example: 4
+        grand_subtotal:
+          type: number
+          example: 40000
+    AddCartItemRequest:
+      type: object
+      required:
+        - product_variant_id
+        - quantity
+      properties:
+        product_variant_id:
+          type: string
+          example: var-02a
+        quantity:
+          type: integer
+          minimum: 1
+          example: 2
+    UpdateCartItemRequest:
+      type: object
+      required:
+        - quantity
+      properties:
+        quantity:
+          type: integer
+          minimum: 0
+          description: Set 0 untuk menghapus item dari keranjang.
+          example: 3
+    CheckoutItemInput:
+      type: object
+      required:
+        - product_variant_id
+        - quantity
+      properties:
+        product_variant_id:
+          type: string
+          example: var-02a
+        quantity:
+          type: integer
+          minimum: 1
+          example: 4
+    CheckoutPreviewRequest:
+      type: object
+      required:
+        - fulfillment_options
+      properties:
+        items:
+          type: array
+          description: Opsional; bila dikosongkan backend membaca dari keranjang user.
+          items:
+            $ref: "#/components/schemas/CheckoutItemInput"
+        fulfillment_options:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/DeliveryMethod"
+          example:
+            store-01: PICKUP
+        voucher_code:
+          type: string
+          example: HEMAT5K
+    CheckoutPreviewStoreGroup:
+      type: object
+      required:
+        - store_id
+        - store_name
+        - pickup_location
+        - fulfillment_option
+        - delivery_fee
+        - items
+        - store_subtotal
+        - discount_amount
+        - grand_total
+      properties:
+        store_id:
+          type: string
+          example: store-01
+        store_name:
+          type: string
+          example: Kantin Barokah UNIDA
+        pickup_location:
+          type: string
+          example: Kantin Utama Kampus Siman
+        fulfillment_option:
+          $ref: "#/components/schemas/DeliveryMethod"
+        delivery_fee:
+          type: number
+          example: 0
+        items:
+          type: array
+          items:
+            type: object
+            required:
+              - variant_id
+              - product_name
+              - variant_label
+              - unit_price
+              - quantity
+              - line_total
+            properties:
+              variant_id:
+                type: string
+              product_name:
+                type: string
+              variant_label:
+                type: string
+              unit_price:
+                type: number
+              quantity:
+                type: integer
+              line_total:
+                type: number
+        store_subtotal:
+          type: number
+          example: 40000
+        discount_amount:
+          type: number
+          example: 5000
+        grand_total:
+          type: number
+          example: 35000
+    CheckoutPreviewResponse:
+      type: object
+      required:
+        - stores
+        - subtotal
+        - delivery_fee_total
+        - discount_total
+        - grand_total
+      properties:
+        stores:
+          type: array
+          items:
+            $ref: "#/components/schemas/CheckoutPreviewStoreGroup"
+        subtotal:
+          type: number
+          example: 40000
+        delivery_fee_total:
+          type: number
+          example: 0
+        discount_total:
+          type: number
+          example: 5000
+        grand_total:
+          type: number
+          example: 35000
+        voucher:
+          type: object
+          nullable: true
+          properties:
+            code:
+              type: string
+              example: HEMAT5K
+            description:
+              type: string
+              example: Potongan 5rb min belanja 30rb
+            discount_amount:
+              type: number
+              example: 5000
+    CheckoutExecuteRequest:
+      type: object
+      required:
+        - fulfillment_options
+        - handover_location
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CheckoutItemInput"
+        fulfillment_options:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/DeliveryMethod"
+          example:
+            store-01: MERCHANT_DELIVERY
+        handover_location:
+          type: string
+          minLength: 1
+          example: Depan Asrama Abu Bakar
+        handover_locations:
+          type: object
+          description: Lokasi serah terima spesifik per store_id (prioritas utama).
+          additionalProperties:
+            type: string
+          example:
+            store-01: Depan Asrama Abu Bakar
+        buyer_note:
+          type: string
+          example: Sambal dipisah ya
+        voucher_code:
+          type: string
+          example: HEMAT5K
+    CheckoutCreatedOrderSummary:
+      type: object
+      required:
+        - order_id
+        - store_id
+        - grand_total
+        - status
+      properties:
+        order_id:
+          type: string
+          example: ord-20261114-01
+        store_id:
+          type: string
+          example: store-01
+        grand_total:
+          type: number
+          example: 37000
+        status:
+          $ref: "#/components/schemas/OrderStatus"
+    CheckoutExecuteResponse:
+      type: object
+      required:
+        - checkout_id
+        - checkout_code
+        - grand_total
+        - orders
+      properties:
+        checkout_id:
+          type: string
+          example: chk-20261114-01
+        checkout_code:
+          type: string
+          example: CHK-20261114-8A3F
+        grand_total:
+          type: number
+          example: 37000
+        orders:
+          type: array
+          items:
+            $ref: "#/components/schemas/CheckoutCreatedOrderSummary"
+    OrderItemView:
+      type: object
+      required:
+        - id
+        - product_name
+        - variant_label
+        - unit_price
+        - quantity
+        - line_total
+      properties:
+        id:
+          type: string
+          example: oi-01
+        product_id:
+          type: string
+          nullable: true
+          example: prod-02
+        product_variant_id:
+          type: string
+          nullable: true
+          example: var-02a
+        product_name:
+          type: string
+          example: Es Teh Lemon Madu
+        variant_label:
+          type: string
+          example: Gelas Besar
+        unit_price:
+          type: number
+          example: 10000
+        quantity:
+          type: integer
+          example: 4
+        line_total:
+          type: number
+          example: 40000
+        has_reviewed:
+          type: boolean
+          example: false
+        review:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: string
+            rating:
+              type: integer
+            review_text:
+              type: string
+              nullable: true
+    OrderStatusHistoryView:
+      type: object
+      required:
+        - from_status
+        - to_status
+        - created_at
+      properties:
+        from_status:
+          type: string
+          example: CREATED
+        to_status:
+          $ref: "#/components/schemas/OrderStatus"
+        note:
+          type: string
+          nullable: true
+          example: Pesanan dibuat oleh pembeli melalui checkout multi-toko COD
+        created_at:
+          type: string
+          format: date-time
+          example: 2026-11-14T09:00:00.000Z
+    OrderDetail:
+      type: object
+      required:
+        - id
+        - checkout_id
+        - store
+        - status
+        - payment_method
+        - payment_status
+        - delivery_method
+        - delivery_fee
+        - subtotal
+        - discount_amount
+        - grand_total
+        - created_at
+        - items
+      properties:
+        id:
+          type: string
+          example: ord-20261114-01
+        checkout_id:
+          type: string
+          example: chk-20261114-01
+        store:
+          $ref: "#/components/schemas/StoreSummary"
+        status:
+          $ref: "#/components/schemas/OrderStatus"
+        payment_method:
+          $ref: "#/components/schemas/PaymentMethod"
+        payment_status:
+          $ref: "#/components/schemas/PaymentStatus"
+        delivery_method:
+          $ref: "#/components/schemas/DeliveryMethod"
+        delivery_fee:
+          type: number
+          example: 2000
+        subtotal:
+          type: number
+          example: 40000
+        discount_amount:
+          type: number
+          example: 5000
+        grand_total:
+          type: number
+          example: 37000
+        buyer_name:
+          type: string
+          example: Budi Santoso
+        buyer_phone:
+          type: string
+          example: "081234567890"
+        handover_location:
+          type: string
+          nullable: true
+          example: Depan Asrama Abu Bakar
+        buyer_note:
+          type: string
+          nullable: true
+          example: Sambal dipisah ya
+        created_at:
+          type: string
+          format: date-time
+          example: 2026-11-14T09:00:00.000Z
+        updated_at:
+          type: string
+          format: date-time
+          example: 2026-11-14T09:05:00.000Z
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemView"
+        status_history:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderStatusHistoryView"
+    CheckoutDetailResponse:
+      type: object
+      required:
+        - id
+        - checkout_code
+        - subtotal
+        - discount_total
+        - grand_total
+        - created_at
+        - orders
+      properties:
+        id:
+          type: string
+          example: chk-20261114-01
+        checkout_code:
+          type: string
+          example: CHK-20261114-8A3F
+        subtotal:
+          type: number
+          example: 40000
+        discount_total:
+          type: number
+          example: 5000
+        grand_total:
+          type: number
+          example: 37000
+        created_at:
+          type: string
+          format: date-time
+        voucher:
+          type: object
+          nullable: true
+          properties:
+            code:
+              type: string
+            discount_amount:
+              type: number
+        orders:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderDetail"
+    OrderTransitionResult:
+      type: object
+      required:
+        - order_id
+        - status
+      properties:
+        order_id:
+          type: string
+          example: ord-20261114-01
+        status:
+          $ref: "#/components/schemas/OrderStatus"
+        payment_status:
+          $ref: "#/components/schemas/PaymentStatus"
+    WishlistItemResponse:
+      type: object
+      required:
+        - id
+        - product
+        - created_at
+      properties:
+        id:
+          type: string
+          example: wl-01
+        product:
+          type: object
+          required:
+            - id
+            - name
+            - slug
+            - status
+            - min_price
+            - max_price
+            - store
+          properties:
+            id:
+              type: string
+              example: prod-01
+            name:
+              type: string
+              example: Nasi Ayam Geprek Sambal Matah
+            slug:
+              type: string
+              example: nasi-ayam-geprek-sambal-matah
+            description:
+              type: string
+            status:
+              $ref: "#/components/schemas/ProductStatus"
+            min_price:
+              type: number
+              example: 13000
+            max_price:
+              type: number
+              example: 15000
+            store:
+              $ref: "#/components/schemas/StoreSummary"
+            image_url:
+              type: string
+              nullable: true
+        created_at:
+          type: string
+          format: date-time
+    WishlistAddResult:
+      type: object
+      required:
+        - id
+        - product_id
+      properties:
+        id:
+          type: string
+          example: wl-01
+        product_id:
+          type: string
+          example: prod-01
+    CreateReviewRequest:
+      type: object
+      required:
+        - rating
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+          example: 5
+        review_text:
+          type: string
+          example: Pengantaran tepat waktu dan kemasan sangat rapi.
+    CreateReviewResult:
+      type: object
+      required:
+        - id
+        - rating
+        - display_name
+      properties:
+        id:
+          type: string
+          example: rev-01
+        rating:
+          type: integer
+          example: 5
+        review_text:
+          type: string
+          nullable: true
+        display_name:
+          type: string
+          example: Budi Santoso
+    ConversationSummary:
+      type: object
+      required:
+        - id
+        - is_buyer_view
+        - unread_count
+        - store
+        - buyer
+        - latest_message
+        - updated_at
+      properties:
+        id:
+          type: string
+          example: conv-01
+        is_buyer_view:
+          type: boolean
+          example: true
+        unread_count:
+          type: integer
+          example: 1
+        store:
+          $ref: "#/components/schemas/StoreSummary"
+        buyer:
+          type: object
+          required:
+            - id
+            - full_name
+          properties:
+            id:
+              type: string
+              example: user-buyer-1
+            full_name:
+              type: string
+              example: Budi Santoso
+            avatar_url:
+              type: string
+              nullable: true
+        latest_message:
+          type: object
+          required:
+            - body
+            - sender_id
+            - is_read
+            - created_at
+          properties:
+            body:
+              type: string
+              example: "Assalamu'alaikum, apakah ready hari ini?"
+            sender_id:
+              type: string
+              example: user-buyer-1
+            is_read:
+              type: boolean
+              example: false
+            created_at:
+              type: string
+              format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    StartConversationRequest:
+      type: object
+      required:
+        - store_id
+      properties:
+        store_id:
+          type: string
+          example: store-01
+        buyer_id:
+          type: string
+          description: Wajib diisi jika merchant memulai obrolan terhadap pembeli pesanan.
+          example: user-buyer-1
+    StartConversationResult:
+      type: object
+      required:
+        - id
+        - store
+      properties:
+        id:
+          type: string
+          example: conv-01
+        store:
+          $ref: "#/components/schemas/StoreSummary"
+    ChatMessage:
+      type: object
+      required:
+        - id
+        - sender_id
+        - is_me
+        - body
+        - is_read
+        - created_at
+      properties:
+        id:
+          type: string
+          example: msg-01
+        sender_id:
+          type: string
+          example: user-buyer-1
+        is_me:
+          type: boolean
+          example: true
+        body:
+          type: string
+          example: Pesanan atas nama Budi ya kak.
+        is_read:
+          type: boolean
+          example: true
+        created_at:
+          type: string
+          format: date-time
+    SendMessageRequest:
+      type: object
+      required:
+        - body
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          example: Saya sudah di depan gedung terpadu.
+  responses:
+    BadRequestError:
+      description: Permintaan tidak valid atau gagal validasi bisnis
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
+          example:
+            success: false
+            message: Validasi data masukan tidak sesuai spesifikasi.
+            code: VALIDATION_ERROR
+            errors:
+              - field: email
+                message: Format email tidak valid
+    UnauthorizedError:
+      description: "Token tidak ada, tidak valid, atau sesi kedaluwarsa"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
+          example:
+            success: false
+            message: Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.
+            code: UNAUTHORIZED
+    ForbiddenError:
+      description: Hak akses tidak mencukupi atau melanggar kepemilikan data (anti-IDOR)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
+          example:
+            success: false
+            message: "Akses ditolak: Anda tidak memiliki izin untuk operasi ini."
+            code: FORBIDDEN
+    NotFoundError:
+      description: Resource tidak ditemukan atau tidak aktif
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
+          example:
+            success: false
+            message: Data yang diminta tidak ditemukan.
+            code: NOT_FOUND
+    ConflictError:
+      description: Konflik data (mis. email sudah terdaftar)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
+          example:
+            success: false
+            message: Email sudah terdaftar dalam sistem.
+            code: CONFLICT
+paths:
+  /health:
+    servers:
+      - url: http://localhost:3000
+        description: Root server health endpoint (tanpa prefix /api/v1)
+    get:
+      tags:
+        - Health
+      operationId: getHealth
+      summary: Pemeriksaan kesehatan server API
+      description: Memverifikasi server Elysia berjalan normal tanpa membutuhkan autentikasi.
+      responses:
+        "200":
+          description: Server aktif
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                  - app
+                  - runtime
+                  - framework
+                  - timestamp
+                properties:
+                  status:
+                    type: string
+                  app:
+                    type: string
+                  runtime:
+                    type: string
+                  framework:
+                    type: string
+                  timestamp:
+                    type: string
+                    format: date-time
+              example:
+                status: ok
+                app: SOUQNA Backend
+                runtime: Bun
+                framework: Elysia.js
+                timestamp: 2026-11-14T09:00:00.000Z
+  /auth/register:
+    post:
+      tags:
+        - Authentication
+      operationId: registerUser
+      summary: Registrasi akun baru civitas kampus
+      description: "Mendaftarkan pengguna baru dengan email unik (normalisasi lowercase) dan hash Argon2id, lalu menerbitkan pasangan JWT access_token dan refresh_token."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+            example:
+              email: mahasiswa.baru@unida.gontor.ac.id
+              password: password123
+              full_name: Ahmad Fauzi
+              phone: "081234567899"
+              default_location: Asrama Umar bin Khattab
+      responses:
+        "200":
+          description: Pendaftaran akun berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/AuthSessionPayload"
+              example:
+                success: true
+                message: Pendaftaran akun berhasil.
+                data:
+                  access_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  refresh_token: "rt_a1b2c3d4e5f6..."
+                  user:
+                    id: user-new-01
+                    email: mahasiswa.baru@unida.gontor.ac.id
+                    roles: []
+                    has_store: false
+                    store_id: null
+                  profile:
+                    id: prof-new-01
+                    full_name: Ahmad Fauzi
+                    phone: "081234567899"
+                    avatar_url: null
+                    default_location: Asrama Umar bin Khattab
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+  /auth/login:
+    post:
+      tags:
+        - Authentication
+      operationId: loginUser
+      summary: Masuk akun civitas dengan email & kata sandi
+      description: Memverifikasi kredensial email + password. Mengembalikan access_token JWT dan refresh_token (berlaku 30 hari).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+            example:
+              email: budi@kampus.ac.id
+              password: password123
+      responses:
+        "200":
+          description: Login berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/AuthSessionPayload"
+              example:
+                success: true
+                message: Berhasil masuk.
+                data:
+                  access_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  refresh_token: "rt_9a8f7c6b5e4d..."
+                  user:
+                    id: user-buyer-1
+                    email: budi@kampus.ac.id
+                    roles: []
+                    has_store: false
+                    store_id: null
+                  profile:
+                    id: prof-buyer-1
+                    full_name: Budi Santoso
+                    phone: "081234567890"
+                    avatar_url: /images/avatars/avatar-student-m1.svg
+                    default_location: "Asrama Abu Bakar, UNIDA Siman"
+        "401":
+          description: Email atau kata sandi salah
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Email atau kata sandi tidak cocok.
+                code: UNAUTHORIZED
+        "403":
+          description: Akun dinonaktifkan oleh admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Akun Anda dinonaktifkan oleh Administrator kampus.
+                code: FORBIDDEN
+  /auth/refresh:
+    post:
+      tags:
+        - Authentication
+      operationId: refreshToken
+      summary: Rotasi access token dengan refresh token
+      description: "Mencabut refresh_token lama dan menerbitkan pasangan access_token + refresh_token baru. Jika refresh_token yang sudah dicabut dipakai ulang (reuse detection), seluruh token aktif user dicabut."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshTokenRequest"
+            example:
+              refresh_token: "rt_9a8f7c6b5e4d..."
+      responses:
+        "200":
+          description: Token berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/RefreshTokenResponse"
+              example:
+                success: true
+                message: Token berhasil diperbarui.
+                data:
+                  access_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  refresh_token: "rt_rotated_1a2b3c..."
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+  /auth/logout:
+    post:
+      tags:
+        - Authentication
+      operationId: logoutUser
+      summary: Keluar dan mencabut sesi refresh token
+      description: Mencabut refresh_token yang dikirim di body agar tidak bisa dirotasi kembali.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LogoutRequest"
+            example:
+              refresh_token: "rt_9a8f7c6b5e4d..."
+      responses:
+        "200":
+          description: Logout berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/SuccessFlagResult"
+              example:
+                success: true
+                message: Berhasil keluar.
+                data:
+                  success: true
+  /auth/google:
+    post:
+      tags:
+        - Authentication
+      operationId: loginWithGoogle
+      summary: Masuk atau daftar via Google OAuth ID-Token
+      description: "Memverifikasi Google ID-Token, menautkan atau membuat akun civitas baru, dan mengembalikan pasangan token SOUQNA."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoogleLoginRequest"
+            example:
+              id_token: "eyJhbGciOiJSUzI1NiIsImtpZCI6..."
+      responses:
+        "200":
+          description: Login Google berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/AuthSessionPayload"
+              example:
+                success: true
+                message: Berhasil masuk dengan akun Google.
+                data:
+                  access_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  refresh_token: "rt_google_12345..."
+                  user:
+                    id: user-google-01
+                    email: google.civitas@kampus.ac.id
+                    roles: []
+                    has_store: false
+                    store_id: null
+                  profile:
+                    id: prof-google-01
+                    full_name: Civitas Kampus
+                    phone: null
+                    avatar_url: /images/avatars/avatar-student-m1.svg
+                    default_location: null
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+  /auth/forgot-password:
+    post:
+      tags:
+        - Authentication
+      operationId: forgotPassword
+      summary: Permintaan token pemulihan kata sandi
+      description: Membuat token reset 1 jam (dibatasi rate limit 5 permintaan/jam per IP + email). Selalu mengembalikan pesan netral agar tidak membocorkan eksistensi email.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ForgotPasswordRequest"
+            example:
+              email: budi@kampus.ac.id
+      responses:
+        "200":
+          description: Permintaan pemulihan diproses
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/MessageStatusResult"
+              example:
+                success: true
+                message: "Jika alamat email terdaftar dalam sistem, petunjuk pemulihan kata sandi telah dikirimkan."
+                data:
+                  ok: true
+                  message: "Jika alamat email terdaftar dalam sistem, petunjuk pemulihan kata sandi telah dikirimkan."
+        "429":
+          description: Melebihi batas permintaan pemulihan per jam
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Terlalu banyak permintaan pemulihan kata sandi. Silakan coba 1 jam lagi.
+                code: TOO_MANY_REQUESTS
+  /auth/reset-password:
+    post:
+      tags:
+        - Authentication
+      operationId: resetPassword
+      summary: Mengatur ulang kata sandi menggunakan token pemulihan
+      description: "Memvalidasi token pemulihan yang belum dipakai/kedaluwarsa, memperbarui hash kata sandi, dan mencabut seluruh refresh_token aktif."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResetPasswordRequest"
+            example:
+              token: rst_token_123456
+              new_password: sandibaru123
+      responses:
+        "200":
+          description: Kata sandi berhasil diatur ulang
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/MessageStatusResult"
+              example:
+                success: true
+                message: Kata sandi berhasil diatur ulang. Silakan masuk dengan kata sandi baru Anda.
+                data:
+                  ok: true
+                  message: Kata sandi berhasil diatur ulang. Silakan masuk dengan kata sandi baru Anda.
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+  /me:
+    get:
+      tags:
+        - User & Profile
+      operationId: getMe
+      summary: Mengambil profil akun yang sedang login
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Profil pengguna aktif berhasil dimuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/MeResponse"
+              example:
+                success: true
+                message: Profil pengguna berhasil dimuat.
+                data:
+                  id: user-merchant-1
+                  email: siti@kantin.id
+                  roles: []
+                  has_store: true
+                  store_id: store-01
+                  profile:
+                    id: prof-merchant-1
+                    full_name: Siti Aminah
+                    phone: "081234560001"
+                    avatar_url: /images/avatars/avatar-student-f1.svg
+                    default_location: Kantin Utama Kampus Siman
+                  store:
+                    id: store-01
+                    name: Kantin Barokah UNIDA
+                    slug: kantin-barokah-unida
+                    description: Menu harian mahasiswa dan dosen.
+                    logo_url: null
+                    pickup_location: Kantin Utama Kampus Siman
+                    delivery_available: true
+                    delivery_fee: 2000
+                    status: ACTIVE
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+    patch:
+      tags:
+        - User & Profile
+      operationId: updateMe
+      summary: Memperbarui profil pribadi pengguna aktif
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMeRequest"
+            example:
+              full_name: Budi Santoso
+              phone: "081299988877"
+              default_location: Gedung Terpadu Lt. 2
+              avatar_url: /images/avatars/avatar-student-m1.svg
+      responses:
+        "200":
+          description: Profil berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/UserProfile"
+              example:
+                success: true
+                message: Profil berhasil diperbarui.
+                data:
+                  id: prof-buyer-1
+                  full_name: Budi Santoso
+                  phone: "081299988877"
+                  avatar_url: /images/avatars/avatar-student-m1.svg
+                  default_location: Gedung Terpadu Lt. 2
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+  /me/password:
+    put:
+      tags:
+        - User & Profile
+      operationId: changePassword
+      summary: Mengubah kata sandi akun aktif
+      description: "Memvalidasi kata sandi saat ini, menyimpan kata sandi baru, dan mencabut seluruh refresh_token aktif."
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordRequest"
+            example:
+              current_password: password123
+              new_password: passwordBaru456
+      responses:
+        "200":
+          description: Kata sandi berhasil diubah
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    nullable: true
+              example:
+                success: true
+                message: Kata sandi berhasil diubah.
+                data: null
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+  /uploads:
+    post:
+      tags:
+        - Uploads & Media
+      operationId: uploadMedia
+      summary: "Mengunggah berkas gambar (avatars, stores, products)"
+      description: Menerima multipart/form-data dengan format JPEG/PNG/WebP. Batas ukuran maks 2MB untuk avatars/stores dan 5MB untuk products.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - folder
+                - file
+              properties:
+                folder:
+                  type: string
+                  enum:
+                    - avatars
+                    - stores
+                    - products
+                  example: products
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Berkas berhasil diunggah ke storage aktif
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/UploadResult"
+              example:
+                success: true
+                message: Berkas berhasil diunggah.
+                data:
+                  url: https://cdn.example.com/souqna/products/abc123.webp
+                  key: products/abc123.webp
+                  size: 245120
+                  mime_type: image/webp
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+  /categories:
+    get:
+      tags:
+        - Catalog & Products
+      operationId: listCategories
+      summary: Daftar seluruh kategori aktif civitas
+      responses:
+        "200":
+          description: Daftar kategori berhasil dimuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Category"
+              example:
+                success: true
+                message: Daftar kategori berhasil dimuat.
+                data:
+                  - id: cat-01
+                    name: Makanan & Minuman
+                    slug: makanan-minuman
+                    description: Kuliner hangat dan minuman segar civitas kampus
+                    is_active: true
+  /products:
+    get:
+      tags:
+        - Catalog & Products
+      operationId: listProducts
+      summary: "Mencari, memfilter, menyortir & paginasi produk publik"
+      description: Hanya mengembalikan produk berstatus PUBLISHED dari toko berstatus ACTIVE.
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+          example: ayam
+        - name: category_id
+          in: query
+          schema:
+            type: string
+          example: cat-01
+        - name: store_id
+          in: query
+          schema:
+            type: string
+          example: store-01
+        - name: min_price
+          in: query
+          schema:
+            type: number
+            minimum: 0
+          example: 5000
+        - name: max_price
+          in: query
+          schema:
+            type: number
+            minimum: 0
+          example: 50000
+        - name: sort
+          in: query
+          description: "Urutan aktif di backend adalah latest, price_asc, price_desc, rating."
+          schema:
+            type: string
+            enum:
+              - latest
+              - price_asc
+              - price_desc
+              - rating
+          example: latest
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          example: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 12
+          example: 12
+      responses:
+        "200":
+          description: Daftar produk paginated berhasil dimuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ProductListItem"
+                  meta:
+                    $ref: "#/components/schemas/ApiPaginationMeta"
+              example:
+                success: true
+                message: Daftar produk berhasil dimuat.
+                data:
+                  - id: prod-01
+                    name: Nasi Ayam Geprek Sambal Matah
+                    slug: nasi-ayam-geprek-sambal-matah
+                    description: Ayam fillet crispy dengan sambal matah segar.
+                    status: PUBLISHED
+                    min_price: 13000
+                    max_price: 15000
+                    total_stock: 40
+                    rating: 4.8
+                    review_count: 12
+                    image_url: https://cdn.example.com/products/prod-01.jpg
+                    store:
+                      id: store-01
+                      name: Kantin Barokah UNIDA
+                      slug: kantin-barokah-unida
+                      logo_url: null
+                      pickup_location: Kantin Utama Kampus Siman
+                    category:
+                      id: cat-01
+                      name: Makanan & Minuman
+                      slug: makanan-minuman
+                    images:
+                      - id: img-01
+                        image_url: https://cdn.example.com/products/prod-01.jpg
+                        sort_order: 0
+                    variants:
+                      - id: var-01a
+                        sku: AGK-01
+                        label: Level 1
+                        price: 13000
+                        stock_quantity: 20
+                        options_json:
+                          level: "1"
+                meta:
+                  page: 1
+                  limit: 12
+                  total_items: 33
+                  total_pages: 3
+  "/products/{id}":
+    get:
+      tags:
+        - Catalog & Products
+      operationId: getProductDetail
+      summary: Detail lengkap produk berdasarkan ID atau slug
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: prod-01
+      responses:
+        "200":
+          description: Detail produk berhasil dimuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/ProductListItem"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  "/products/{id}/reviews":
+    get:
+      tags:
+        - Catalog & Products
+      operationId: listProductReviews
+      summary: Daftar ulasan terverifikasi suatu produk
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: prod-01
+      responses:
+        "200":
+          description: Ulasan produk berhasil dimuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ProductReview"
+              example:
+                success: true
+                message: Ulasan produk berhasil dimuat.
+                data:
+                  - id: rev-01
+                    rating: 5
+                    review_text: Enak dan porsinya pas untuk mahasiswa.
+                    display_name: Budi Santoso
+                    created_at: 2026-11-14T08:15:00.000Z
+  /stores:
+    get:
+      tags:
+        - Catalog & Products
+      operationId: listStores
+      summary: Daftar seluruh gerai toko aktif di kampus
+      responses:
+        "200":
+          description: Daftar gerai toko berhasil dimuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/StoreDetail"
+              example:
+                success: true
+                message: Daftar gerai toko berhasil dimuat.
+                data:
+                  - id: store-01
+                    name: Kantin Barokah UNIDA
+                    slug: kantin-barokah-unida
+                    description: Menu harian mahasiswa dan dosen.
+                    logo_url: null
+                    pickup_location: Kantin Utama Kampus Siman
+                    delivery_available: true
+                    delivery_fee: 2000
+                    status: ACTIVE
+                    product_count: 9
+  "/stores/{id}":
+    get:
+      tags:
+        - Catalog & Products
+      operationId: getStoreDetail
+      summary: Detail profil gerai toko berdasarkan ID atau slug
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: store-01
+      responses:
+        "200":
+          description: Profil gerai toko berhasil dimuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/StoreDetail"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  "/stores/{id}/products":
+    get:
+      tags:
+        - Catalog & Products
+      operationId: listStoreProducts
+      summary: Daftar produk yang dijual oleh gerai toko tertentu
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: store-01
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: category_id
+          in: query
+          schema:
+            type: string
+        - name: min_price
+          in: query
+          schema:
+            type: number
+        - name: max_price
+          in: query
+          schema:
+            type: number
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum:
+              - latest
+              - price_asc
+              - price_desc
+              - rating
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 12
+      responses:
+        "200":
+          description: Produk toko berhasil dimuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                  - meta
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ProductListItem"
+                  meta:
+                    $ref: "#/components/schemas/ApiPaginationMeta"
+  /cart:
+    get:
+      tags:
+        - Cart & Checkout
+      operationId: getCart
+      summary: Mengambil keranjang pengguna terkelompok per toko penjual
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Keranjang belanja berhasil dimuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/CartResponse"
+              example:
+                success: true
+                message: Keranjang belanja berhasil dimuat.
+                data:
+                  stores:
+                    - store:
+                        id: store-01
+                        name: Kantin Barokah UNIDA
+                        slug: kantin-barokah-unida
+                        pickup_location: Kantin Utama Kampus Siman
+                        delivery_available: true
+                        delivery_fee: 2000
+                      items:
+                        - id: ci-01
+                          variant_id: var-02a
+                          product_id: prod-02
+                          product_name: Es Teh Lemon Madu
+                          variant_label: Gelas Besar
+                          price: 10000
+                          quantity: 4
+                          stock_quantity: 30
+                          is_out_of_stock: false
+                          line_total: 40000
+                          image_url: https://cdn.example.com/products/prod-02.jpg
+                      subtotal: 40000
+                  total_items: 4
+                  grand_subtotal: 40000
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+  /cart/items:
+    post:
+      tags:
+        - Cart & Checkout
+      operationId: addCartItem
+      summary: Menambahkan varian produk ke keranjang belanja
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddCartItemRequest"
+            example:
+              product_variant_id: var-02a
+              quantity: 2
+      responses:
+        "200":
+          description: Item berhasil ditambahkan ke keranjang
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+              example:
+                success: true
+                message: Item berhasil ditambahkan ke keranjang.
+                data:
+                  id: ci-01
+                  userId: user-buyer-1
+                  productVariantId: var-02a
+                  quantity: 2
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  "/cart/items/{id}":
+    patch:
+      tags:
+        - Cart & Checkout
+      operationId: updateCartItem
+      summary: Mengubah kuantitas item keranjang (0 = hapus)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: ci-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCartItemRequest"
+            example:
+              quantity: 3
+      responses:
+        "200":
+          description: Kuantitas item keranjang berhasil diubah
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+    delete:
+      tags:
+        - Cart & Checkout
+      operationId: removeCartItem
+      summary: Menghapus item dari keranjang belanja
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: ci-01
+      responses:
+        "200":
+          description: Item berhasil dihapus dari keranjang
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/SuccessFlagResult"
+              example:
+                success: true
+                message: Item berhasil dihapus dari keranjang.
+                data:
+                  success: true
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  /checkout/preview:
+    post:
+      tags:
+        - Cart & Checkout
+      operationId: previewCheckout
+      summary: Simulasi perhitungan checkout multi-toko dan diskon voucher COD
+      description: "Menghitung subtotal, ongkir per toko, diskon voucher dengan pembulatan kelipatan Rp 100 (round100) yang dialokasikan proporsional per toko tanpa memutasi stok."
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckoutPreviewRequest"
+            example:
+              items:
+                - product_variant_id: var-02a
+                  quantity: 4
+              fulfillment_options:
+                store-01: PICKUP
+              voucher_code: HEMAT5K
+      responses:
+        "200":
+          description: Simulasi checkout berhasil dihitung
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/CheckoutPreviewResponse"
+              example:
+                success: true
+                message: Simulasi checkout berhasil dihitung.
+                data:
+                  stores:
+                    - store_id: store-01
+                      store_name: Kantin Barokah UNIDA
+                      pickup_location: Kantin Utama Kampus Siman
+                      fulfillment_option: PICKUP
+                      delivery_fee: 0
+                      items:
+                        - variant_id: var-02a
+                          product_name: Es Teh Lemon Madu
+                          variant_label: Gelas Besar
+                          unit_price: 10000
+                          quantity: 4
+                          line_total: 40000
+                      store_subtotal: 40000
+                      discount_amount: 5000
+                      grand_total: 35000
+                  subtotal: 40000
+                  delivery_fee_total: 0
+                  discount_total: 5000
+                  grand_total: 35000
+                  voucher:
+                    code: HEMAT5K
+                    description: Potongan 5rb min belanja 30rb
+                    discount_amount: 5000
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+  /checkout:
+    post:
+      tags:
+        - Cart & Checkout
+      operationId: executeCheckout
+      summary: Mengeksekusi checkout atomik multi-toko COD (1 checkout -> N orders)
+      description: "Memvalidasi stok/status produk/toko, memotong stok varian secara atomik, mencatat pemakaian voucher, membuat 1 record Checkout dan N Order per toko, serta mengosongkan keranjang."
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckoutExecuteRequest"
+            example:
+              items:
+                - product_variant_id: var-02a
+                  quantity: 4
+              fulfillment_options:
+                store-01: MERCHANT_DELIVERY
+              handover_location: Depan Asrama Abu Bakar
+              handover_locations:
+                store-01: Depan Asrama Abu Bakar
+              buyer_note: Mohon dibungkus rapi.
+              voucher_code: HEMAT5K
+      responses:
+        "200":
+          description: Pesanan checkout multi-toko COD berhasil dibuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/CheckoutExecuteResponse"
+              example:
+                success: true
+                message: Pesanan checkout multi-toko COD berhasil dibuat.
+                data:
+                  checkout_id: chk-20261114-01
+                  checkout_code: CHK-20261114-8A3F
+                  grand_total: 37000
+                  orders:
+                    - order_id: ord-20261114-01
+                      store_id: store-01
+                      grand_total: 37000
+                      status: PENDING_MERCHANT_CONFIRMATION
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+  "/checkouts/{id}":
+    get:
+      tags:
+        - Cart & Checkout
+      operationId: getCheckoutDetail
+      summary: Mengambil detail transaksi checkout induk beserta pesanan toko pecahannya
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: chk-20261114-01
+      responses:
+        "200":
+          description: Detail checkout berhasil dimuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/CheckoutDetailResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  /orders:
+    get:
+      tags:
+        - Orders & COD
+      operationId: listBuyerOrders
+      summary: Mengambil riwayat pesanan milik pembeli yang login
+      description: "Terfilter ketat buyer_id = user aktif. Mendukung filter status all, pending, accepted, ready, completed, cancelled."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - all
+              - pending
+              - accepted
+              - ready
+              - completed
+              - cancelled
+          example: all
+      responses:
+        "200":
+          description: Riwayat pesanan berhasil dimuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/OrderDetail"
+              example:
+                success: true
+                message: Riwayat pesanan berhasil dimuat.
+                data:
+                  - id: ord-20261114-01
+                    checkout_id: chk-20261114-01
+                    store:
+                      id: store-01
+                      name: Kantin Barokah UNIDA
+                      slug: kantin-barokah-unida
+                      pickup_location: Kantin Utama Kampus Siman
+                    status: PENDING_MERCHANT_CONFIRMATION
+                    payment_method: COD
+                    payment_status: UNPAID
+                    delivery_method: PICKUP
+                    delivery_fee: 0
+                    subtotal: 40000
+                    discount_amount: 5000
+                    grand_total: 35000
+                    handover_location: Kantin Utama Kampus Siman
+                    buyer_note: null
+                    created_at: 2026-11-14T09:00:00.000Z
+                    items: []
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+  "/orders/{id}":
+    get:
+      tags:
+        - Orders & COD
+      operationId: getOrderDetail
+      summary: Mengambil detail lengkap pesanan
+      description: "Hanya dapat diakses oleh pembeli pemilik pesanan, pemilik toko terkait, atau admin (anti-IDOR)."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: ord-20261114-01
+      responses:
+        "200":
+          description: Detail pesanan berhasil dimuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/OrderDetail"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  "/orders/{id}/cancel":
+    post:
+      tags:
+        - Orders & COD
+      operationId: cancelOrder
+      summary: Membatalkan pesanan oleh pembeli
+      description: Hanya diizinkan jika status masih PENDING_MERCHANT_CONFIRMATION. Mengembalikan stok varian secara atomik.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: ord-20261114-01
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note:
+                  type: string
+                  example: Ingin ubah varian menu.
+      responses:
+        "200":
+          description: Pesanan berhasil dibatalkan
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/OrderTransitionResult"
+              example:
+                success: true
+                message: Pesanan berhasil dibatalkan.
+                data:
+                  order_id: ord-20261114-01
+                  status: CANCELLED
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  "/orders/{id}/confirm-received":
+    post:
+      tags:
+        - Orders & COD
+      operationId: confirmOrderReceived
+      summary: Konfirmasi penerimaan barang COD oleh pembeli
+      description: "Hanya valid dari status READY_FOR_PICKUP atau OUT_FOR_DELIVERY. Jika payment_status sudah PAID -> COMPLETED, jika masih UNPAID -> RECEIVED_BY_BUYER."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: ord-20261114-01
+      responses:
+        "200":
+          description: Penerimaan barang COD dikonfirmasi
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/OrderTransitionResult"
+              example:
+                success: true
+                message: Pesanan telah selesai dan lunas tunai.
+                data:
+                  order_id: ord-20261114-01
+                  status: RECEIVED_BY_BUYER
+                  payment_status: UNPAID
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  /merchant/store:
+    get:
+      tags:
+        - Merchant Operations
+      operationId: getMerchantStore
+      summary: Mengambil detail gerai toko milik pengguna yang login
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Detail gerai toko berhasil dimuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/MerchantStoreDetail"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+    post:
+      tags:
+        - Merchant Operations
+      operationId: createMerchantStore
+      summary: Mendaftarkan gerai toko baru (maksimal 1 toko per pengguna)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMerchantStoreRequest"
+      responses:
+        "200":
+          description: Gerai toko baru berhasil didaftarkan
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/StoreSummary"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+    patch:
+      tags:
+        - Merchant Operations
+      operationId: updateMerchantStore
+      summary: Memperbarui profil dan opsi pengantaran gerai toko
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMerchantStoreRequest"
+      responses:
+        "200":
+          description: Profil gerai toko berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/StoreSummary"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  /merchant/products:
+    get:
+      tags:
+        - Merchant Operations
+      operationId: listMerchantProducts
+      summary: Mengambil seluruh produk milik gerai toko sendiri (termasuk DRAFT/HIDDEN)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Katalog produk toko berhasil dimuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ProductListItem"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+    post:
+      tags:
+        - Merchant Operations
+      operationId: createMerchantProduct
+      summary: Membuat produk baru beserta varian awal dan gambar
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMerchantProductRequest"
+      responses:
+        "200":
+          description: Produk baru berhasil ditambahkan
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      slug:
+                        type: string
+                      status:
+                        $ref: "#/components/schemas/ProductStatus"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+  "/merchant/products/{id}":
+    patch:
+      tags:
+        - Merchant Operations
+      operationId: updateMerchantProduct
+      summary: Memperbarui informasi atau status tayang produk milik sendiri
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMerchantProductRequest"
+      responses:
+        "200":
+          description: Produk berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+    delete:
+      tags:
+        - Merchant Operations
+      operationId: deleteMerchantProduct
+      summary: Menghapus atau mengarsipkan produk (HIDDEN jika sudah ada order)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Produk berhasil dihapus atau diarsipkan
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  "/merchant/products/{id}/variants":
+    post:
+      tags:
+        - Merchant Operations
+      operationId: addProductVariant
+      summary: Menambah varian baru pada produk milik sendiri
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateVariantRequest"
+      responses:
+        "200":
+          description: Varian produk berhasil ditambahkan
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/ProductVariant"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  "/merchant/variants/{id}":
+    patch:
+      tags:
+        - Merchant Operations
+      operationId: updateProductVariant
+      summary: "Mengubah harga satuan, label, status aktif, atau stok fisik varian"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateVariantRequest"
+      responses:
+        "200":
+          description: Varian berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/ProductVariant"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  /merchant/orders:
+    get:
+      tags:
+        - Merchant Operations
+      operationId: listMerchantOrders
+      summary: Mengambil daftar pesanan yang masuk ke toko sendiri
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - all
+              - pending
+              - accepted
+              - ready
+              - completed
+              - cancelled
+          example: pending
+      responses:
+        "200":
+          description: Pesanan toko berhasil dimuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/OrderDetail"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  "/merchant/orders/{id}/accept":
+    post:
+      tags:
+        - Merchant Operations
+      operationId: acceptMerchantOrder
+      summary: Menerima pesanan masuk (PENDING_MERCHANT_CONFIRMATION -> ACCEPTED)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Pesanan diterima
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/OrderTransitionResult"
+              example:
+                success: true
+                message: Pesanan telah diterima.
+                data:
+                  order_id: ord-20261114-01
+                  status: ACCEPTED
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  "/merchant/orders/{id}/reject":
+    post:
+      tags:
+        - Merchant Operations
+      operationId: rejectMerchantOrder
+      summary: Menolak pesanan dan mengembalikan stok varian secara atomik
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RejectOrderRequest"
+      responses:
+        "200":
+          description: Pesanan ditolak dan stok dikembalikan
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/OrderTransitionResult"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  "/merchant/orders/{id}/ready-for-pickup":
+    post:
+      tags:
+        - Merchant Operations
+      operationId: readyForPickupOrder
+      summary: Menandai pesanan siap diambil di gerai (ACCEPTED + PICKUP)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Status pesanan menjadi READY_FOR_PICKUP
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/OrderTransitionResult"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  "/merchant/orders/{id}/out-for-delivery":
+    post:
+      tags:
+        - Merchant Operations
+      operationId: outForDeliveryOrder
+      summary: Menandai pesanan sedang diantar ke lokasi pemesan (ACCEPTED + MERCHANT_DELIVERY)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Status pesanan menjadi OUT_FOR_DELIVERY
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/OrderTransitionResult"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  "/merchant/orders/{id}/mark-paid":
+    post:
+      tags:
+        - Merchant Operations
+      operationId: markOrderPaid
+      summary: Menandai pelunasan pembayaran tunai COD oleh merchant
+      description: "Mengubah payment_status menjadi PAID. Jika status order sudah RECEIVED_BY_BUYER, otomatis berubah menjadi COMPLETED."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Pembayaran COD ditandai lunas
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/OrderTransitionResult"
+              example:
+                success: true
+                message: Status pesanan diperbarui menjadi lunas.
+                data:
+                  order_id: ord-20261114-01
+                  status: COMPLETED
+                  payment_status: PAID
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  /wishlist:
+    get:
+      tags:
+        - Wishlist
+        - Reviews & Chat
+      operationId: getWishlist
+      summary: Mengambil daftar produk wishlist pengguna aktif
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Daftar wishlist berhasil dimuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/WishlistItemResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+  "/wishlist/{productId}":
+    post:
+      tags:
+        - Wishlist
+        - Reviews & Chat
+      operationId: addToWishlist
+      summary: Menambahkan produk PUBLISHED dari toko ACTIVE ke wishlist
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+          example: prod-01
+      responses:
+        "200":
+          description: Produk berhasil ditambahkan ke wishlist
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/WishlistAddResult"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+    delete:
+      tags:
+        - Wishlist
+        - Reviews & Chat
+      operationId: removeFromWishlist
+      summary: Menghapus produk dari wishlist pengguna
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+          example: prod-01
+      responses:
+        "200":
+          description: Produk berhasil dihapus dari wishlist
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/SuccessFlagResult"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+  "/order-items/{id}/review":
+    post:
+      tags:
+        - Wishlist
+        - Reviews & Chat
+      operationId: createOrderItemReview
+      summary: Memberikan rating (1-5) & ulasan untuk item pesanan berstatus COMPLETED
+      description: Maksimal 1 ulasan per order_item milik pembeli yang bersangkutan.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: oi-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReviewRequest"
+      responses:
+        "200":
+          description: Ulasan berhasil disimpan
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/CreateReviewResult"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  /conversations:
+    get:
+      tags:
+        - Wishlist
+        - Reviews & Chat
+      operationId: listConversations
+      summary: Mengambil daftar thread obrolan pengguna (sebagai pembeli maupun penjual)
+      description: Pesan berusia >7 hari otomatis difilter dan menampilkan placeholder pembersihan bila seluruh pesan kedaluwarsa.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Daftar obrolan berhasil dimuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ConversationSummary"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+    post:
+      tags:
+        - Wishlist
+        - Reviews & Chat
+      operationId: startConversation
+      summary: Memulai atau mengambil thread obrolan antara pembeli dan gerai toko
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StartConversationRequest"
+      responses:
+        "200":
+          description: Obrolan berhasil dimulai atau diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/StartConversationResult"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  "/conversations/{id}/read":
+    post:
+      tags:
+        - Wishlist
+        - Reviews & Chat
+      operationId: markConversationRead
+      summary: Menandai seluruh pesan dari lawan bicara telah dibaca
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Pesan ditandai telah dibaca
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/SuccessFlagResult"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+  "/conversations/{id}/messages":
+    get:
+      tags:
+        - Wishlist
+        - Reviews & Chat
+      operationId: listConversationMessages
+      summary: Mengambil pesan dalam thread obrolan (maksimal 7 hari terakhir)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Pesan obrolan berhasil dimuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ChatMessage"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+    post:
+      tags:
+        - Wishlist
+        - Reviews & Chat
+      operationId: sendConversationMessage
+      summary: Mengirim pesan teks baru (1-2000 karakter) dalam thread obrolan
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendMessageRequest"
+      responses:
+        "200":
+          description: Pesan berhasil dikirim
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/ChatMessage"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+  /admin/dashboard:
+    get:
+      tags:
+        - Admin Panel
+      operationId: getAdminDashboard
+      summary: "Metrik dashboard ringkas sistem (omset COD lunas, transaksi, pengguna, toko)"
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Metrik dashboard admin berhasil dimuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/AdminDashboardMetrics"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+  /admin/users:
+    get:
+      tags:
+        - Admin Panel
+      operationId: listAdminUsers
+      summary: Daftar seluruh pengguna civitas kampus
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Daftar pengguna berhasil dimuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AdminUserItem"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+  "/admin/users/{id}/status":
+    patch:
+      tags:
+        - Admin Panel
+      operationId: setAdminUserStatus
+      summary: Mengaktifkan atau menonaktifkan akun pengguna (revoke token bila nonaktif)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserStatusRequest"
+      responses:
+        "200":
+          description: Status pengguna berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      is_active:
+                        type: boolean
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+  "/admin/users/{id}":
+    delete:
+      tags:
+        - Admin Panel
+      operationId: deleteAdminUser
+      summary: "Menghapus, menonaktifkan & menganonimisasi akun pengguna (menolak jika ada order aktif)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Pengguna berhasil dinonaktifkan dan dianonimisasi
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/MessageStatusResult"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  /admin/stores:
+    get:
+      tags:
+        - Admin Panel
+      operationId: listAdminStores
+      summary: Daftar seluruh gerai toko civitas dengan filter status
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/StoreStatus"
+      responses:
+        "200":
+          description: Daftar toko berhasil dimuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AdminStoreListItem"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+  "/admin/stores/{id}/status":
+    patch:
+      tags:
+        - Admin Panel
+      operationId: setAdminStoreStatus
+      summary: Memoderasi status gerai toko (ACTIVE / INACTIVE / SUSPENDED) disertai audit log
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStoreStatusRequest"
+      responses:
+        "200":
+          description: Status gerai toko berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      status:
+                        $ref: "#/components/schemas/StoreStatus"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+  /admin/products:
+    get:
+      tags:
+        - Admin Panel
+      operationId: listAdminProducts
+      summary: Daftar seluruh produk pasar kampus dengan filter status dan kata kunci
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/ProductStatus"
+        - name: q
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Daftar produk admin berhasil dimuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AdminProductItem"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+  "/admin/products/{id}/status":
+    patch:
+      tags:
+        - Admin Panel
+      operationId: setAdminProductStatus
+      summary: Memoderasi status produk (PUBLISHED / SUSPENDED / HIDDEN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProductStatusRequest"
+      responses:
+        "200":
+          description: Status produk berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      status:
+                        $ref: "#/components/schemas/ProductStatus"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+  /admin/orders:
+    get:
+      tags:
+        - Admin Panel
+      operationId: listAdminOrders
+      summary: Audit transaksi pesanan COD kampus secara menyeluruh (read-only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/OrderStatus"
+      responses:
+        "200":
+          description: Daftar transaksi pesanan berhasil dimuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AdminOrderItem"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+  /admin/vouchers:
+    get:
+      tags:
+        - Admin Panel
+      operationId: listAdminVouchers
+      summary: Daftar kupon voucher promo kampus
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Daftar voucher berhasil dimuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/VoucherItem"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+    post:
+      tags:
+        - Admin Panel
+      operationId: createAdminVoucher
+      summary: Membuat kupon voucher diskon baru
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateVoucherRequest"
+      responses:
+        "200":
+          description: Kupon voucher baru berhasil dibuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      code:
+                        type: string
+                      discount_value:
+                        type: number
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+  "/admin/vouchers/{id}":
+    patch:
+      tags:
+        - Admin Panel
+      operationId: updateAdminVoucher
+      summary: "Mengubah status aktif, kuota pemakaian, atau deskripsi voucher"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateVoucherRequest"
+      responses:
+        "200":
+          description: Kupon voucher berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      is_active:
+                        type: boolean
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+  /admin/audit-logs:
+    get:
+      tags:
+        - Admin Panel
+      operationId: listAdminAuditLogs
+      summary: Melihat riwayat rekaman audit aktivitas admin (100 entri terbaru)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Riwayat audit log berhasil dimuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AdminAuditLogItem"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"

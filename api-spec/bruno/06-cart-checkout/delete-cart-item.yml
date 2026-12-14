@@ -1,0 +1,25 @@
+info:
+  name: Delete Cart Item
+  type: http
+  seq: 4
+http:
+  method: DELETE
+  url: "{{apiBaseUrl}}/cart/items/{{cartItemId}}"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: 200
+    - expression: res.body.success
+      operator: eq
+      value: true
+docs: "## Menghapus item dari keranjang belanja\n\n- **Endpoint:** `DELETE /api/v1/cart/items/{id}`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"Item berhasil dihapus dari keranjang.\",\n  \"data\": {\n    \"success\": true\n  }\n}\n```\n\n### Contoh Response Error (`401`, berlaku pula untuk `401`, `404`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.\",\n  \"code\": \"UNAUTHORIZED\"\n}\n```"

@@ -1,0 +1,21 @@
+info:
+  name: List Categories
+  type: http
+  seq: 1
+http:
+  method: GET
+  url: "{{apiBaseUrl}}/categories"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: 200
+    - expression: res.body.success
+      operator: eq
+      value: true
+docs: "## Daftar seluruh kategori aktif civitas\n\n- **Endpoint:** `GET /api/v1/categories`\n- **Autentikasi:** Publik (tanpa token)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"Daftar kategori berhasil dimuat.\",\n  \"data\": [\n    {\n      \"id\": \"cat-01\",\n      \"name\": \"Makanan & Minuman\",\n      \"slug\": \"makanan-minuman\",\n      \"description\": \"Kuliner hangat dan minuman segar civitas kampus\",\n      \"is_active\": true\n    }\n  ]\n}\n```"

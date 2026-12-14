@@ -1,0 +1,184 @@
+AdminDashboardMetrics:
+  type: object
+  required: [total_revenue_cod, total_orders, active_users, active_stores, total_products, active_vouchers, total_reviews, total_conversations, recent_orders]
+  properties:
+    total_revenue_cod: { type: number, example: 450000 }
+    total_orders: { type: integer, example: 18 }
+    active_users: { type: integer, example: 12 }
+    active_stores: { type: integer, example: 4 }
+    total_products: { type: integer, example: 33 }
+    active_vouchers: { type: integer, example: 2 }
+    total_reviews: { type: integer, example: 9 }
+    total_conversations: { type: integer, example: 5 }
+    recent_orders:
+      type: array
+      items:
+        type: object
+        properties:
+          id: { type: string }
+          store_name: { type: string }
+          buyer_name: { type: string }
+          grand_total: { type: number }
+          status:
+            $ref: "#/components/schemas/OrderStatus"
+          created_at: { type: string, format: date-time }
+
+AdminUserItem:
+  type: object
+  required: [id, email, full_name, roles, is_active, created_at]
+  properties:
+    id: { type: string, example: "user-buyer-1" }
+    email: { type: string, example: "budi@kampus.ac.id" }
+    full_name: { type: string, example: "Budi Santoso" }
+    phone: { type: string, example: "081234567890" }
+    default_location: { type: string, example: "Asrama Abu Bakar" }
+    roles:
+      type: array
+      items:
+        $ref: "#/components/schemas/RoleType"
+    is_active: { type: boolean, example: true }
+    created_at: { type: string, format: date-time }
+    store:
+      type: object
+      nullable: true
+      properties:
+        id: { type: string }
+        name: { type: string }
+        status:
+          $ref: "#/components/schemas/StoreStatus"
+
+UpdateUserStatusRequest:
+  type: object
+  required: [is_active]
+  properties:
+    is_active:
+      type: boolean
+      example: false
+
+AdminStoreListItem:
+  type: object
+  required: [id, name, slug, status, owner_name, owner_email, pickup_location, delivery_available, delivery_fee, total_products, total_orders, created_at]
+  properties:
+    id: { type: string, example: "store-01" }
+    name: { type: string, example: "Kantin Barokah UNIDA" }
+    slug: { type: string, example: "kantin-barokah-unida" }
+    status:
+      $ref: "#/components/schemas/StoreStatus"
+    owner_name: { type: string, example: "Siti Aminah" }
+    owner_email: { type: string, example: "siti@kantin.id" }
+    pickup_location: { type: string, example: "Kantin Utama Kampus Siman" }
+    delivery_available: { type: boolean, example: true }
+    delivery_fee: { type: number, example: 2000 }
+    total_products: { type: integer, example: 9 }
+    total_orders: { type: integer, example: 10 }
+    created_at: { type: string, format: date-time }
+
+UpdateStoreStatusRequest:
+  type: object
+  required: [status]
+  properties:
+    status:
+      $ref: "#/components/schemas/StoreStatus"
+    note:
+      type: string
+      example: "Gerai ditangguhkan sementara karena laporan keterlambatan."
+
+AdminProductItem:
+  type: object
+  required: [id, name, slug, status, store_name, category_name, min_price, total_stock, created_at]
+  properties:
+    id: { type: string, example: "prod-01" }
+    name: { type: string, example: "Nasi Ayam Geprek Sambal Matah" }
+    slug: { type: string }
+    status:
+      $ref: "#/components/schemas/ProductStatus"
+    store_name: { type: string, example: "Kantin Barokah UNIDA" }
+    category_name: { type: string, example: "Makanan & Minuman" }
+    min_price: { type: number, example: 13000 }
+    total_stock: { type: integer, example: 40 }
+    created_at: { type: string, format: date-time }
+
+UpdateProductStatusRequest:
+  type: object
+  required: [status]
+  properties:
+    status:
+      type: string
+      enum: [PUBLISHED, SUSPENDED, HIDDEN]
+      example: "SUSPENDED"
+
+AdminOrderItem:
+  type: object
+  required: [id, checkout_id, store_name, buyer_name, delivery_method, status, payment_status, grand_total, created_at, item_count]
+  properties:
+    id: { type: string, example: "ord-01" }
+    checkout_id: { type: string, example: "chk-01" }
+    store_name: { type: string, example: "Kantin Barokah UNIDA" }
+    buyer_name: { type: string, example: "Budi Santoso" }
+    buyer_phone: { type: string, example: "081234567890" }
+    handover_location: { type: string, example: "Kantin Utama Kampus Siman" }
+    delivery_method:
+      $ref: "#/components/schemas/DeliveryMethod"
+    status:
+      $ref: "#/components/schemas/OrderStatus"
+    payment_status:
+      $ref: "#/components/schemas/PaymentStatus"
+    grand_total: { type: number, example: 35000 }
+    created_at: { type: string, format: date-time }
+    item_count: { type: integer, example: 2 }
+
+VoucherItem:
+  type: object
+  required: [id, code, description, discount_type, discount_value, minimum_subtotal, starts_at, ends_at, used_count, is_active]
+  properties:
+    id: { type: string, example: "v-1" }
+    code: { type: string, example: "HEMAT5K" }
+    description: { type: string, example: "Potongan 5rb min belanja 30rb" }
+    discount_type:
+      $ref: "#/components/schemas/DiscountType"
+    discount_value: { type: number, example: 5000 }
+    minimum_subtotal: { type: number, example: 30000 }
+    maximum_discount: { type: number, nullable: true, example: null }
+    starts_at: { type: string, format: date-time }
+    ends_at: { type: string, format: date-time }
+    usage_limit: { type: integer, nullable: true, example: 100 }
+    used_count: { type: integer, example: 3 }
+    is_active: { type: boolean, example: true }
+
+CreateVoucherRequest:
+  type: object
+  required: [code, description, discount_type, discount_value, starts_at, ends_at]
+  properties:
+    code: { type: string, minLength: 3, example: "MILADUNIDA" }
+    description: { type: string, example: "Diskon 10% spesial Milad UNIDA Gontor" }
+    discount_type:
+      $ref: "#/components/schemas/DiscountType"
+    discount_value: { type: number, minimum: 1, example: 10 }
+    minimum_subtotal: { type: number, minimum: 0, example: 25000 }
+    maximum_discount: { type: number, minimum: 0, example: 10000 }
+    starts_at: { type: string, format: date-time, example: "2026-01-01T00:00:00.000Z" }
+    ends_at: { type: string, format: date-time, example: "2026-12-31T23:59:59.000Z" }
+    usage_limit: { type: integer, minimum: 1, example: 50 }
+
+UpdateVoucherRequest:
+  type: object
+  properties:
+    is_active: { type: boolean, example: false }
+    usage_limit: { type: integer, minimum: 0, example: 100 }
+    description: { type: string }
+
+AdminAuditLogItem:
+  type: object
+  required: [id, admin_name, action, target_type, target_id, created_at]
+  properties:
+    id: { type: string, example: "log-01" }
+    admin_name: { type: string, example: "Administrator SOUQNA" }
+    action: { type: string, example: "moderate_store" }
+    target_type: { type: string, example: "store" }
+    target_id: { type: string, example: "store-04" }
+    metadata:
+      type: object
+      nullable: true
+      additionalProperties: true
+      example: { status: "SUSPENDED" }
+    created_at: { type: string, format: date-time }

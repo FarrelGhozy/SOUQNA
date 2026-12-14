@@ -1,0 +1,28 @@
+info:
+  name: Create Product
+  type: http
+  seq: 5
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/merchant/products"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: "{\n  \"category_id\": \"{{categoryId}}\",\n  \"name\": \"Es Teh Tarik Kampus\",\n  \"description\": \"Teh tarik segar ukuran cup besar\",\n  \"status\": \"PUBLISHED\",\n  \"variants\": [\n    {\n      \"label\": \"Cup Besar\",\n      \"price\": 7000,\n      \"stock_quantity\": 25,\n      \"sku\": \"ETT-L\"\n    }\n  ]\n}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: 200
+    - expression: res.body.success
+      operator: eq
+      value: true
+docs: "## Membuat produk baru beserta varian awal dan gambar\n\n- **Endpoint:** `POST /api/v1/merchant/products`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": {\n    \"id\": \"\",\n    \"name\": \"\",\n    \"slug\": \"\",\n    \"status\": \"PUBLISHED\"\n  }\n}\n```\n\n### Contoh Response Error (`400`, berlaku pula untuk `400`, `401`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Validasi data masukan tidak sesuai spesifikasi.\",\n  \"code\": \"VALIDATION_ERROR\",\n  \"errors\": [\n    {\n      \"field\": \"email\",\n      \"message\": \"Format email tidak valid\"\n    }\n  ]\n}\n```"

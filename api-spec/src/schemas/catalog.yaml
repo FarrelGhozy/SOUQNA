@@ -1,0 +1,188 @@
+Category:
+  type: object
+  required: [id, name, slug, is_active]
+  properties:
+    id:
+      type: string
+      example: "cat-01"
+    name:
+      type: string
+      example: "Makanan & Minuman"
+    slug:
+      type: string
+      example: "makanan-minuman"
+    description:
+      type: string
+      nullable: true
+      example: "Kuliner hangat, minuman segar, dan kudapan kantin kampus."
+    is_active:
+      type: boolean
+      example: true
+
+StoreSummary:
+  type: object
+  required: [id, name, slug, pickup_location]
+  properties:
+    id:
+      type: string
+      example: "store-01"
+    name:
+      type: string
+      example: "Kantin Barokah UNIDA"
+    slug:
+      type: string
+      example: "kantin-barokah-unida"
+    description:
+      type: string
+      nullable: true
+      example: "Menu harian mahasiswa dan dosen."
+    logo_url:
+      type: string
+      nullable: true
+      example: "https://cdn.example.com/stores/store-01.png"
+    pickup_location:
+      type: string
+      example: "Kantin Utama Kampus Siman"
+    delivery_available:
+      type: boolean
+      example: true
+    delivery_fee:
+      type: number
+      example: 2000
+    status:
+      $ref: "#/components/schemas/StoreStatus"
+
+StoreDetail:
+  allOf:
+    - $ref: "#/components/schemas/StoreSummary"
+    - type: object
+      properties:
+        product_count:
+          type: integer
+          example: 9
+
+ProductImage:
+  type: object
+  required: [id, image_url, sort_order]
+  properties:
+    id:
+      type: string
+      example: "img-01"
+    image_url:
+      type: string
+      example: "https://cdn.example.com/products/prod-01.jpg"
+    sort_order:
+      type: integer
+      example: 0
+
+ProductVariant:
+  type: object
+  required: [id, label, price, stock_quantity]
+  properties:
+    id:
+      type: string
+      example: "var-01a"
+    sku:
+      type: string
+      nullable: true
+      example: "AGK-ORIG"
+    label:
+      type: string
+      example: "Level 1 (Sedang)"
+    price:
+      type: number
+      example: 13000
+    stock_quantity:
+      type: integer
+      example: 25
+    options_json:
+      type: object
+      nullable: true
+      additionalProperties:
+        type: string
+      example:
+        level: "Sedang"
+
+ProductListItem:
+  type: object
+  required: [id, name, slug, description, status, min_price, max_price, total_stock, rating, review_count, image_url, store, category, images, variants]
+  properties:
+    id:
+      type: string
+      example: "prod-01"
+    name:
+      type: string
+      example: "Nasi Ayam Geprek Sambal Matah"
+    slug:
+      type: string
+      example: "nasi-ayam-geprek-sambal-matah"
+    description:
+      type: string
+      example: "Ayam fillet crispy dengan sambal matah segar dan nasi hangat."
+    status:
+      $ref: "#/components/schemas/ProductStatus"
+    min_price:
+      type: number
+      example: 13000
+    max_price:
+      type: number
+      example: 15000
+    total_stock:
+      type: integer
+      example: 40
+    rating:
+      type: number
+      example: 4.8
+    review_count:
+      type: integer
+      example: 12
+    image_url:
+      type: string
+      example: "https://cdn.example.com/products/prod-01.jpg"
+    store:
+      $ref: "#/components/schemas/StoreSummary"
+    category:
+      type: object
+      required: [id, name, slug]
+      properties:
+        id:
+          type: string
+          example: "cat-01"
+        name:
+          type: string
+          example: "Makanan & Minuman"
+        slug:
+          type: string
+          example: "makanan-minuman"
+    images:
+      type: array
+      items:
+        $ref: "#/components/schemas/ProductImage"
+    variants:
+      type: array
+      items:
+        $ref: "#/components/schemas/ProductVariant"
+
+ProductReview:
+  type: object
+  required: [id, rating, display_name, created_at]
+  properties:
+    id:
+      type: string
+      example: "rev-01"
+    rating:
+      type: integer
+      minimum: 1
+      maximum: 5
+      example: 5
+    review_text:
+      type: string
+      nullable: true
+      example: "Porsi pas dan sambal matahnya segar."
+    display_name:
+      type: string
+      example: "Budi Santoso"
+    created_at:
+      type: string
+      format: date-time
+      example: "2026-11-14T08:15:00.000Z"

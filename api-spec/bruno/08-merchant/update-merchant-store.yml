@@ -1,0 +1,28 @@
+info:
+  name: Update Store
+  type: http
+  seq: 3
+http:
+  method: PATCH
+  url: "{{apiBaseUrl}}/merchant/store"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: "{\n  \"description\": \"Kantin favorit civitas kampus UNIDA Gontor\",\n  \"delivery_available\": true,\n  \"delivery_fee\": 3000\n}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: 200
+    - expression: res.body.success
+      operator: eq
+      value: true
+docs: "## Memperbarui profil dan opsi pengantaran gerai toko\n\n- **Endpoint:** `PATCH /api/v1/merchant/store`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": {\n    \"id\": \"store-01\",\n    \"name\": \"Kantin Barokah UNIDA\",\n    \"slug\": \"kantin-barokah-unida\",\n    \"description\": \"Menu harian mahasiswa dan dosen.\",\n    \"logo_url\": \"https://cdn.example.com/stores/store-01.png\",\n    \"pickup_location\": \"Kantin Utama Kampus Siman\",\n    \"delivery_available\": true,\n    \"delivery_fee\": 2000,\n    \"status\": \"ACTIVE\"\n  }\n}\n```\n\n### Contoh Response Error (`401`, berlaku pula untuk `401`, `404`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.\",\n  \"code\": \"UNAUTHORIZED\"\n}\n```"

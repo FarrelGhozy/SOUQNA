@@ -1,0 +1,46 @@
+/uploads:
+  post:
+    tags: [Uploads & Media]
+    operationId: uploadMedia
+    summary: Mengunggah berkas gambar (avatars, stores, products)
+    description: Menerima multipart/form-data dengan format JPEG/PNG/WebP. Batas ukuran maks 2MB untuk avatars/stores dan 5MB untuk products.
+    security: [{ bearerAuth: [] }]
+    requestBody:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required: [folder, file]
+            properties:
+              folder:
+                type: string
+                enum: [avatars, stores, products]
+                example: "products"
+              file:
+                type: string
+                format: binary
+    responses:
+      "200":
+        description: Berkas berhasil diunggah ke storage aktif
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/UploadResult" }
+            example:
+              success: true
+              message: "Berkas berhasil diunggah."
+              data:
+                url: "https://cdn.example.com/souqna/products/abc123.webp"
+                key: "products/abc123.webp"
+                size: 245120
+                mime_type: "image/webp"
+      "400":
+        $ref: "#/components/responses/BadRequestError"
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"

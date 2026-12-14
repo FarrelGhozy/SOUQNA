@@ -1,0 +1,309 @@
+/cart:
+  get:
+    tags: [Cart & Checkout]
+    operationId: getCart
+    summary: Mengambil keranjang pengguna terkelompok per toko penjual
+    security: [{ bearerAuth: [] }]
+    responses:
+      "200":
+        description: Keranjang belanja berhasil dimuat
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/CartResponse" }
+            example:
+              success: true
+              message: "Keranjang belanja berhasil dimuat."
+              data:
+                stores:
+                  - store:
+                      id: "store-01"
+                      name: "Kantin Barokah UNIDA"
+                      slug: "kantin-barokah-unida"
+                      pickup_location: "Kantin Utama Kampus Siman"
+                      delivery_available: true
+                      delivery_fee: 2000
+                    items:
+                      - id: "ci-01"
+                        variant_id: "var-02a"
+                        product_id: "prod-02"
+                        product_name: "Es Teh Lemon Madu"
+                        variant_label: "Gelas Besar"
+                        price: 10000
+                        quantity: 4
+                        stock_quantity: 30
+                        is_out_of_stock: false
+                        line_total: 40000
+                        image_url: "https://cdn.example.com/products/prod-02.jpg"
+                    subtotal: 40000
+                total_items: 4
+                grand_subtotal: 40000
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+
+/cart/items:
+  post:
+    tags: [Cart & Checkout]
+    operationId: addCartItem
+    summary: Menambahkan varian produk ke keranjang belanja
+    security: [{ bearerAuth: [] }]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AddCartItemRequest"
+          example:
+            product_variant_id: "var-02a"
+            quantity: 2
+    responses:
+      "200":
+        description: Item berhasil ditambahkan ke keranjang
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { type: object }
+            example:
+              success: true
+              message: "Item berhasil ditambahkan ke keranjang."
+              data:
+                id: "ci-01"
+                userId: "user-buyer-1"
+                productVariantId: "var-02a"
+                quantity: 2
+      "400":
+        $ref: "#/components/responses/BadRequestError"
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+
+/cart/items/{id}:
+  patch:
+    tags: [Cart & Checkout]
+    operationId: updateCartItem
+    summary: Mengubah kuantitas item keranjang (0 = hapus)
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+        example: "ci-01"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/UpdateCartItemRequest"
+          example:
+            quantity: 3
+    responses:
+      "200":
+        description: Kuantitas item keranjang berhasil diubah
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { type: object }
+      "400":
+        $ref: "#/components/responses/BadRequestError"
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+  delete:
+    tags: [Cart & Checkout]
+    operationId: removeCartItem
+    summary: Menghapus item dari keranjang belanja
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+        example: "ci-01"
+    responses:
+      "200":
+        description: Item berhasil dihapus dari keranjang
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/SuccessFlagResult" }
+            example:
+              success: true
+              message: "Item berhasil dihapus dari keranjang."
+              data:
+                success: true
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+
+/checkout/preview:
+  post:
+    tags: [Cart & Checkout]
+    operationId: previewCheckout
+    summary: Simulasi perhitungan checkout multi-toko dan diskon voucher COD
+    description: Menghitung subtotal, ongkir per toko, diskon voucher dengan pembulatan kelipatan Rp 100 (round100) yang dialokasikan proporsional per toko tanpa memutasi stok.
+    security: [{ bearerAuth: [] }]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/CheckoutPreviewRequest"
+          example:
+            items:
+              - product_variant_id: "var-02a"
+                quantity: 4
+            fulfillment_options:
+              store-01: "PICKUP"
+            voucher_code: "HEMAT5K"
+    responses:
+      "200":
+        description: Simulasi checkout berhasil dihitung
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/CheckoutPreviewResponse" }
+            example:
+              success: true
+              message: "Simulasi checkout berhasil dihitung."
+              data:
+                stores:
+                  - store_id: "store-01"
+                    store_name: "Kantin Barokah UNIDA"
+                    pickup_location: "Kantin Utama Kampus Siman"
+                    fulfillment_option: "PICKUP"
+                    delivery_fee: 0
+                    items:
+                      - variant_id: "var-02a"
+                        product_name: "Es Teh Lemon Madu"
+                        variant_label: "Gelas Besar"
+                        unit_price: 10000
+                        quantity: 4
+                        line_total: 40000
+                    store_subtotal: 40000
+                    discount_amount: 5000
+                    grand_total: 35000
+                subtotal: 40000
+                delivery_fee_total: 0
+                discount_total: 5000
+                grand_total: 35000
+                voucher:
+                  code: "HEMAT5K"
+                  description: "Potongan 5rb min belanja 30rb"
+                  discount_amount: 5000
+      "400":
+        $ref: "#/components/responses/BadRequestError"
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+
+/checkout:
+  post:
+    tags: [Cart & Checkout]
+    operationId: executeCheckout
+    summary: Mengeksekusi checkout atomik multi-toko COD (1 checkout -> N orders)
+    description: Memvalidasi stok/status produk/toko, memotong stok varian secara atomik, mencatat pemakaian voucher, membuat 1 record Checkout dan N Order per toko, serta mengosongkan keranjang.
+    security: [{ bearerAuth: [] }]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/CheckoutExecuteRequest"
+          example:
+            items:
+              - product_variant_id: "var-02a"
+                quantity: 4
+            fulfillment_options:
+              store-01: "MERCHANT_DELIVERY"
+            handover_location: "Depan Asrama Abu Bakar"
+            handover_locations:
+              store-01: "Depan Asrama Abu Bakar"
+            buyer_note: "Mohon dibungkus rapi."
+            voucher_code: "HEMAT5K"
+    responses:
+      "200":
+        description: Pesanan checkout multi-toko COD berhasil dibuat
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/CheckoutExecuteResponse" }
+            example:
+              success: true
+              message: "Pesanan checkout multi-toko COD berhasil dibuat."
+              data:
+                checkout_id: "chk-20261114-01"
+                checkout_code: "CHK-20261114-8A3F"
+                grand_total: 37000
+                orders:
+                  - order_id: "ord-20261114-01"
+                    store_id: "store-01"
+                    grand_total: 37000
+                    status: "PENDING_MERCHANT_CONFIRMATION"
+      "400":
+        $ref: "#/components/responses/BadRequestError"
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+
+/checkouts/{id}:
+  get:
+    tags: [Cart & Checkout]
+    operationId: getCheckoutDetail
+    summary: Mengambil detail transaksi checkout induk beserta pesanan toko pecahannya
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+        example: "chk-20261114-01"
+    responses:
+      "200":
+        description: Detail checkout berhasil dimuat
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/CheckoutDetailResponse" }
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "403":
+        $ref: "#/components/responses/ForbiddenError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"

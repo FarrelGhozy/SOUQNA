@@ -1,0 +1,21 @@
+info:
+  name: Get Product Detail
+  type: http
+  seq: 3
+http:
+  method: GET
+  url: "{{apiBaseUrl}}/products/{{productId}}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: 200
+    - expression: res.body.success
+      operator: eq
+      value: true
+docs: "## Detail lengkap produk berdasarkan ID atau slug\n\n- **Endpoint:** `GET /api/v1/products/{id}`\n- **Autentikasi:** Publik (tanpa token)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": {\n    \"id\": \"prod-01\",\n    \"name\": \"Nasi Ayam Geprek Sambal Matah\",\n    \"slug\": \"nasi-ayam-geprek-sambal-matah\",\n    \"description\": \"Ayam fillet crispy dengan sambal matah segar dan nasi hangat.\",\n    \"status\": \"PUBLISHED\",\n    \"min_price\": 13000,\n    \"max_price\": 15000,\n    \"total_stock\": 40,\n    \"rating\": 4.8,\n    \"review_count\": 12,\n    \"image_url\": \"https://cdn.example.com/products/prod-01.jpg\",\n    \"store\": {\n      \"id\": null,\n      \"name\": null,\n      \"slug\": null,\n      \"description\": null,\n      \"logo_url\": null,\n      \"pickup_location\": null,\n      \"delivery_available\": null,\n      \"delivery_fee\": null,\n      \"status\": null\n    },\n    \"category\": {\n      \"id\": \"cat-01\",\n      \"name\": \"Makanan & Minuman\",\n      \"slug\": \"makanan-minuman\"\n    },\n    \"images\": [],\n    \"variants\": []\n  }\n}\n```\n\n### Contoh Response Error (`404`, berlaku pula untuk `404`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Data yang diminta tidak ditemukan.\",\n  \"code\": \"NOT_FOUND\"\n}\n```"

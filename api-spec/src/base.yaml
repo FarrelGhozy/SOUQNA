@@ -1,0 +1,98 @@
+openapi: 3.1.0
+info:
+  title: SOUQNA REST API
+  version: 1.0.0
+  description: >
+    Single Source of Truth kontrak RESTful API SOUQNA (Pasar Digital Civitas
+    Kampus UNIDA Gontor — Bun + Elysia.js + Prisma ORM + MySQL 8.0).
+    Seluruh payload menggunakan penamaan properti snake_case, nominal Rupiah
+    (IDR) numerik, timestamp ISO-8601 UTC, dan transaksi COD Kampus 4 tahap.
+  contact:
+    name: SOUQNA Engineering
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Server API Lokal (Elysia /api/v1)
+tags:
+  - name: Health
+    description: Pemeriksaan kesehatan server API (root /health)
+  - name: Authentication
+    description: Registrasi, login, Google OAuth, pemulihan kata sandi & rotasi JWT
+  - name: User & Profile
+    description: Data akun aktif, pembaruan profil & ganti kata sandi
+  - name: Uploads & Media
+    description: Unggah gambar multipart ke S3-compatible / object storage
+  - name: Catalog & Products
+    description: Kategori, pencarian produk, varian, ulasan & profil gerai toko
+  - name: Cart & Checkout
+    description: Keranjang belanja multi-toko & checkout atomik COD (split 1 checkout -> N orders)
+  - name: Orders & COD
+    description: Pelacakan, pembatalan & konfirmasi penerimaan pesanan pembeli
+  - name: Merchant Operations
+    description: Pengelolaan gerai toko, katalog produk/varian & pemrosesan pesanan penjual
+  - name: Wishlist, Reviews & Chat
+    description: Wishlist, ulasan pesanan selesai & obrolan kampus (auto-purge 7 hari)
+  - name: Admin Panel
+    description: Dashboard analitik, moderasi pengguna/toko/produk, audit order, voucher & log audit
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Native JWT access_token dari POST /auth/login, /auth/register, atau /auth/google.
+  schemas: {}
+  responses:
+    BadRequestError:
+      description: Permintaan tidak valid atau gagal validasi bisnis
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
+          example:
+            success: false
+            message: "Validasi data masukan tidak sesuai spesifikasi."
+            code: "VALIDATION_ERROR"
+            errors:
+              - field: "email"
+                message: "Format email tidak valid"
+    UnauthorizedError:
+      description: Token tidak ada, tidak valid, atau sesi kedaluwarsa
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
+          example:
+            success: false
+            message: "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali."
+            code: "UNAUTHORIZED"
+    ForbiddenError:
+      description: Hak akses tidak mencukupi atau melanggar kepemilikan data (anti-IDOR)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
+          example:
+            success: false
+            message: "Akses ditolak: Anda tidak memiliki izin untuk operasi ini."
+            code: "FORBIDDEN"
+    NotFoundError:
+      description: Resource tidak ditemukan atau tidak aktif
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
+          example:
+            success: false
+            message: "Data yang diminta tidak ditemukan."
+            code: "NOT_FOUND"
+    ConflictError:
+      description: Konflik data (mis. email sudah terdaftar)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
+          example:
+            success: false
+            message: "Email sudah terdaftar dalam sistem."
+            code: "CONFLICT"
+paths: {}

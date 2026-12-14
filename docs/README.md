@@ -26,11 +26,12 @@ satunya harus diperbaiki lewat issue — lihat `implementation-audit.md`.
 | `data-model.md` | Konvensi data + tabel inti + relasi ringkas | Diperbarui M14 |
 | `ERD.md` | ERD visual & atribut kunci MySQL 8.0 | Diperbarui M14 |
 | `business-rules.md` | Harga, stok, voucher, metrik, otorisasi, snapshot historis | Baseline §9 |
-| `api-contract.md` | Spesifikasi lengkap endpoint REST `/api/v1` & envelope | Diperbarui M14 |
+| `api-contract.md` | Ringkasan endpoint REST `/api/v1` (merujuk ke `../api-spec/`) | Disinkronkan ke `api-spec/` |
 | `auth-security-spec.md` | Native JWT, Argon2id hashing, rotasi token, RBAC & anti-IDOR | Baru M14 |
 | `auth-issues-and-google-login-design.md` | Audit logika auth mock vs real + rancangan Google OAuth native / recovery / hapus akun (L1–L9, D13–D18) | Baru 2026-11-14 |
 | `logic-bugs-audit-2026-11-14.md` | Audit bug logic & flow data vs real usage (P0/P1/P2, auth→checkout→chat→admin, parity web↔Flutter) | Baru 2026-11-14 |
-| `openapi.yaml` | Spesifikasi OpenAPI 3.1 untuk antarmuka Swagger | Diperbarui M14 |
+| `openapi.yaml` | Mirror spesifikasi OpenAPI 3.1 (SSOT aktif di `../api-spec/openapi.yaml`) | Disinkronkan ke `api-spec/` |
+| `../api-spec/README.md` | Single Source of Truth kontrak API (OpenAPI 3.1 bundled + Bruno OpenCollection + Audit) | Aktif |
 | `backend-testing-strategy.md` | Strategi uji Bun Test, integrasi DB, atomic testing & quality gate | Baru M14 |
 | `fe-be-integration-plan.md` | Rencana migrasi bertahap frontend & Flutter dari mock ke backend nyata | Baru M14 |
 | `pages-ux.md` | Route map, halaman web/Android, state, nonfungsional | Baseline §11–§12 |

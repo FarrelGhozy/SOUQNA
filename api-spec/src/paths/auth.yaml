@@ -1,0 +1,435 @@
+/auth/register:
+  post:
+    tags: [Authentication]
+    operationId: registerUser
+    summary: Registrasi akun baru civitas kampus
+    description: Mendaftarkan pengguna baru dengan email unik (normalisasi lowercase) dan hash Argon2id, lalu menerbitkan pasangan JWT access_token dan refresh_token.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/RegisterRequest"
+          example:
+            email: "mahasiswa.baru@unida.gontor.ac.id"
+            password: "password123"
+            full_name: "Ahmad Fauzi"
+            phone: "081234567899"
+            default_location: "Asrama Umar bin Khattab"
+    responses:
+      "200":
+        description: Pendaftaran akun berhasil
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/AuthSessionPayload" }
+            example:
+              success: true
+              message: "Pendaftaran akun berhasil."
+              data:
+                access_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                refresh_token: "rt_a1b2c3d4e5f6..."
+                user:
+                  id: "user-new-01"
+                  email: "mahasiswa.baru@unida.gontor.ac.id"
+                  roles: []
+                  has_store: false
+                  store_id: null
+                profile:
+                  id: "prof-new-01"
+                  full_name: "Ahmad Fauzi"
+                  phone: "081234567899"
+                  avatar_url: null
+                  default_location: "Asrama Umar bin Khattab"
+      "400":
+        $ref: "#/components/responses/BadRequestError"
+      "409":
+        $ref: "#/components/responses/ConflictError"
+
+/auth/login:
+  post:
+    tags: [Authentication]
+    operationId: loginUser
+    summary: Masuk akun civitas dengan email & kata sandi
+    description: Memverifikasi kredensial email + password. Mengembalikan access_token JWT dan refresh_token (berlaku 30 hari).
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/LoginRequest"
+          example:
+            email: "budi@kampus.ac.id"
+            password: "password123"
+    responses:
+      "200":
+        description: Login berhasil
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/AuthSessionPayload" }
+            example:
+              success: true
+              message: "Berhasil masuk."
+              data:
+                access_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                refresh_token: "rt_9a8f7c6b5e4d..."
+                user:
+                  id: "user-buyer-1"
+                  email: "budi@kampus.ac.id"
+                  roles: []
+                  has_store: false
+                  store_id: null
+                profile:
+                  id: "prof-buyer-1"
+                  full_name: "Budi Santoso"
+                  phone: "081234567890"
+                  avatar_url: "/images/avatars/avatar-student-m1.svg"
+                  default_location: "Asrama Abu Bakar, UNIDA Siman"
+      "401":
+        description: Email atau kata sandi salah
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Email atau kata sandi tidak cocok."
+              code: "UNAUTHORIZED"
+      "403":
+        description: Akun dinonaktifkan oleh admin
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Akun Anda dinonaktifkan oleh Administrator kampus."
+              code: "FORBIDDEN"
+
+/auth/refresh:
+  post:
+    tags: [Authentication]
+    operationId: refreshToken
+    summary: Rotasi access token dengan refresh token
+    description: Mencabut refresh_token lama dan menerbitkan pasangan access_token + refresh_token baru. Jika refresh_token yang sudah dicabut dipakai ulang (reuse detection), seluruh token aktif user dicabut.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/RefreshTokenRequest"
+          example:
+            refresh_token: "rt_9a8f7c6b5e4d..."
+    responses:
+      "200":
+        description: Token berhasil diperbarui
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/RefreshTokenResponse" }
+            example:
+              success: true
+              message: "Token berhasil diperbarui."
+              data:
+                access_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                refresh_token: "rt_rotated_1a2b3c..."
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+
+/auth/logout:
+  post:
+    tags: [Authentication]
+    operationId: logoutUser
+    summary: Keluar dan mencabut sesi refresh token
+    description: Mencabut refresh_token yang dikirim di body agar tidak bisa dirotasi kembali.
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/LogoutRequest"
+          example:
+            refresh_token: "rt_9a8f7c6b5e4d..."
+    responses:
+      "200":
+        description: Logout berhasil
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/SuccessFlagResult" }
+            example:
+              success: true
+              message: "Berhasil keluar."
+              data:
+                success: true
+
+/auth/google:
+  post:
+    tags: [Authentication]
+    operationId: loginWithGoogle
+    summary: Masuk atau daftar via Google OAuth ID-Token
+    description: Memverifikasi Google ID-Token, menautkan atau membuat akun civitas baru, dan mengembalikan pasangan token SOUQNA.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/GoogleLoginRequest"
+          example:
+            id_token: "eyJhbGciOiJSUzI1NiIsImtpZCI6..."
+    responses:
+      "200":
+        description: Login Google berhasil
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/AuthSessionPayload" }
+            example:
+              success: true
+              message: "Berhasil masuk dengan akun Google."
+              data:
+                access_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                refresh_token: "rt_google_12345..."
+                user:
+                  id: "user-google-01"
+                  email: "google.civitas@kampus.ac.id"
+                  roles: []
+                  has_store: false
+                  store_id: null
+                profile:
+                  id: "prof-google-01"
+                  full_name: "Civitas Kampus"
+                  phone: null
+                  avatar_url: "/images/avatars/avatar-student-m1.svg"
+                  default_location: null
+      "400":
+        $ref: "#/components/responses/BadRequestError"
+      "403":
+        $ref: "#/components/responses/ForbiddenError"
+
+/auth/forgot-password:
+  post:
+    tags: [Authentication]
+    operationId: forgotPassword
+    summary: Permintaan token pemulihan kata sandi
+    description: Membuat token reset 1 jam (dibatasi rate limit 5 permintaan/jam per IP + email). Selalu mengembalikan pesan netral agar tidak membocorkan eksistensi email.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ForgotPasswordRequest"
+          example:
+            email: "budi@kampus.ac.id"
+    responses:
+      "200":
+        description: Permintaan pemulihan diproses
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/MessageStatusResult" }
+            example:
+              success: true
+              message: "Jika alamat email terdaftar dalam sistem, petunjuk pemulihan kata sandi telah dikirimkan."
+              data:
+                ok: true
+                message: "Jika alamat email terdaftar dalam sistem, petunjuk pemulihan kata sandi telah dikirimkan."
+      "429":
+        description: Melebihi batas permintaan pemulihan per jam
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Terlalu banyak permintaan pemulihan kata sandi. Silakan coba 1 jam lagi."
+              code: "TOO_MANY_REQUESTS"
+
+/auth/reset-password:
+  post:
+    tags: [Authentication]
+    operationId: resetPassword
+    summary: Mengatur ulang kata sandi menggunakan token pemulihan
+    description: Memvalidasi token pemulihan yang belum dipakai/kedaluwarsa, memperbarui hash kata sandi, dan mencabut seluruh refresh_token aktif.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ResetPasswordRequest"
+          example:
+            token: "rst_token_123456"
+            new_password: "sandibaru123"
+    responses:
+      "200":
+        description: Kata sandi berhasil diatur ulang
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/MessageStatusResult" }
+            example:
+              success: true
+              message: "Kata sandi berhasil diatur ulang. Silakan masuk dengan kata sandi baru Anda."
+              data:
+                ok: true
+                message: "Kata sandi berhasil diatur ulang. Silakan masuk dengan kata sandi baru Anda."
+      "400":
+        $ref: "#/components/responses/BadRequestError"
+
+/me:
+  get:
+    tags: [User & Profile]
+    operationId: getMe
+    summary: Mengambil profil akun yang sedang login
+    security: [{ bearerAuth: [] }]
+    responses:
+      "200":
+        description: Profil pengguna aktif berhasil dimuat
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/MeResponse" }
+            example:
+              success: true
+              message: "Profil pengguna berhasil dimuat."
+              data:
+                id: "user-merchant-1"
+                email: "siti@kantin.id"
+                roles: []
+                has_store: true
+                store_id: "store-01"
+                profile:
+                  id: "prof-merchant-1"
+                  full_name: "Siti Aminah"
+                  phone: "081234560001"
+                  avatar_url: "/images/avatars/avatar-student-f1.svg"
+                  default_location: "Kantin Utama Kampus Siman"
+                store:
+                  id: "store-01"
+                  name: "Kantin Barokah UNIDA"
+                  slug: "kantin-barokah-unida"
+                  description: "Menu harian mahasiswa dan dosen."
+                  logo_url: null
+                  pickup_location: "Kantin Utama Kampus Siman"
+                  delivery_available: true
+                  delivery_fee: 2000
+                  status: "ACTIVE"
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+  patch:
+    tags: [User & Profile]
+    operationId: updateMe
+    summary: Memperbarui profil pribadi pengguna aktif
+    security: [{ bearerAuth: [] }]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/UpdateMeRequest"
+          example:
+            full_name: "Budi Santoso"
+            phone: "081299988877"
+            default_location: "Gedung Terpadu Lt. 2"
+            avatar_url: "/images/avatars/avatar-student-m1.svg"
+    responses:
+      "200":
+        description: Profil berhasil diperbarui
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/UserProfile" }
+            example:
+              success: true
+              message: "Profil berhasil diperbarui."
+              data:
+                id: "prof-buyer-1"
+                full_name: "Budi Santoso"
+                phone: "081299988877"
+                avatar_url: "/images/avatars/avatar-student-m1.svg"
+                default_location: "Gedung Terpadu Lt. 2"
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+
+/me/password:
+  put:
+    tags: [User & Profile]
+    operationId: changePassword
+    summary: Mengubah kata sandi akun aktif
+    description: Memvalidasi kata sandi saat ini, menyimpan kata sandi baru, dan mencabut seluruh refresh_token aktif.
+    security: [{ bearerAuth: [] }]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ChangePasswordRequest"
+          example:
+            current_password: "password123"
+            new_password: "passwordBaru456"
+    responses:
+      "200":
+        description: Kata sandi berhasil diubah
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { nullable: true }
+            example:
+              success: true
+              message: "Kata sandi berhasil diubah."
+              data: null
+      "400":
+        $ref: "#/components/responses/BadRequestError"
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"

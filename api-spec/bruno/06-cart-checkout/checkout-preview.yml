@@ -1,0 +1,28 @@
+info:
+  name: Checkout Preview
+  type: http
+  seq: 5
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/checkout/preview"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: "{\n  \"items\": [\n    {\n      \"product_variant_id\": \"{{variantId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillment_options\": {\n    \"store-01\": \"PICKUP\"\n  },\n  \"voucher_code\": \"HEMAT5K\"\n}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: 200
+    - expression: res.body.success
+      operator: eq
+      value: true
+docs: "## Simulasi perhitungan checkout multi-toko dan diskon voucher COD\n\n- **Endpoint:** `POST /api/v1/checkout/preview`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\nMenghitung subtotal, ongkir per toko, diskon voucher dengan pembulatan kelipatan Rp 100 (round100) yang dialokasikan proporsional per toko tanpa memutasi stok.\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"Simulasi checkout berhasil dihitung.\",\n  \"data\": {\n    \"stores\": [\n      {\n        \"store_id\": \"store-01\",\n        \"store_name\": \"Kantin Barokah UNIDA\",\n        \"pickup_location\": \"Kantin Utama Kampus Siman\",\n        \"fulfillment_option\": \"PICKUP\",\n        \"delivery_fee\": 0,\n        \"items\": [\n          {\n            \"variant_id\": \"var-02a\",\n            \"product_name\": \"Es Teh Lemon Madu\",\n            \"variant_label\": \"Gelas Besar\",\n            \"unit_price\": 10000,\n            \"quantity\": 4,\n            \"line_total\": 40000\n          }\n        ],\n        \"store_subtotal\": 40000,\n        \"discount_amount\": 5000,\n        \"grand_total\": 35000\n      }\n    ],\n    \"subtotal\": 40000,\n    \"delivery_fee_total\": 0,\n    \"discount_total\": 5000,\n    \"grand_total\": 35000,\n    \"voucher\": {\n      \"code\": \"HEMAT5K\",\n      \"description\": \"Potongan 5rb min belanja 30rb\",\n      \"discount_amount\": 5000\n    }\n  }\n}\n```\n\n### Contoh Response Error (`400`, berlaku pula untuk `400`, `401`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Validasi data masukan tidak sesuai spesifikasi.\",\n  \"code\": \"VALIDATION_ERROR\",\n  \"errors\": [\n    {\n      \"field\": \"email\",\n      \"message\": \"Format email tidak valid\"\n    }\n  ]\n}\n```"

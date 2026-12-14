@@ -1,0 +1,298 @@
+/categories:
+  get:
+    tags: [Catalog & Products]
+    operationId: listCategories
+    summary: Daftar seluruh kategori aktif civitas
+    responses:
+      "200":
+        description: Daftar kategori berhasil dimuat
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data:
+                  type: array
+                  items: { $ref: "#/components/schemas/Category" }
+            example:
+              success: true
+              message: "Daftar kategori berhasil dimuat."
+              data:
+                - id: "cat-01"
+                  name: "Makanan & Minuman"
+                  slug: "makanan-minuman"
+                  description: "Kuliner hangat dan minuman segar civitas kampus"
+                  is_active: true
+
+/products:
+  get:
+    tags: [Catalog & Products]
+    operationId: listProducts
+    summary: Mencari, memfilter, menyortir & paginasi produk publik
+    description: Hanya mengembalikan produk berstatus PUBLISHED dari toko berstatus ACTIVE.
+    parameters:
+      - name: q
+        in: query
+        schema: { type: string }
+        example: "ayam"
+      - name: category_id
+        in: query
+        schema: { type: string }
+        example: "cat-01"
+      - name: store_id
+        in: query
+        schema: { type: string }
+        example: "store-01"
+      - name: min_price
+        in: query
+        schema: { type: number, minimum: 0 }
+        example: 5000
+      - name: max_price
+        in: query
+        schema: { type: number, minimum: 0 }
+        example: 50000
+      - name: sort
+        in: query
+        description: Urutan aktif di backend adalah latest, price_asc, price_desc, rating.
+        schema:
+          type: string
+          enum: [latest, price_asc, price_desc, rating]
+        example: "latest"
+      - name: page
+        in: query
+        schema: { type: integer, minimum: 1, default: 1 }
+        example: 1
+      - name: limit
+        in: query
+        schema: { type: integer, minimum: 1, maximum: 50, default: 12 }
+        example: 12
+    responses:
+      "200":
+        description: Daftar produk paginated berhasil dimuat
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data, meta]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data:
+                  type: array
+                  items: { $ref: "#/components/schemas/ProductListItem" }
+                meta:
+                  $ref: "#/components/schemas/ApiPaginationMeta"
+            example:
+              success: true
+              message: "Daftar produk berhasil dimuat."
+              data:
+                - id: "prod-01"
+                  name: "Nasi Ayam Geprek Sambal Matah"
+                  slug: "nasi-ayam-geprek-sambal-matah"
+                  description: "Ayam fillet crispy dengan sambal matah segar."
+                  status: "PUBLISHED"
+                  min_price: 13000
+                  max_price: 15000
+                  total_stock: 40
+                  rating: 4.8
+                  review_count: 12
+                  image_url: "https://cdn.example.com/products/prod-01.jpg"
+                  store:
+                    id: "store-01"
+                    name: "Kantin Barokah UNIDA"
+                    slug: "kantin-barokah-unida"
+                    logo_url: null
+                    pickup_location: "Kantin Utama Kampus Siman"
+                  category:
+                    id: "cat-01"
+                    name: "Makanan & Minuman"
+                    slug: "makanan-minuman"
+                  images:
+                    - id: "img-01"
+                      image_url: "https://cdn.example.com/products/prod-01.jpg"
+                      sort_order: 0
+                  variants:
+                    - id: "var-01a"
+                      sku: "AGK-01"
+                      label: "Level 1"
+                      price: 13000
+                      stock_quantity: 20
+                      options_json: { level: "1" }
+              meta:
+                page: 1
+                limit: 12
+                total_items: 33
+                total_pages: 3
+
+/products/{id}:
+  get:
+    tags: [Catalog & Products]
+    operationId: getProductDetail
+    summary: Detail lengkap produk berdasarkan ID atau slug
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+        example: "prod-01"
+    responses:
+      "200":
+        description: Detail produk berhasil dimuat
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/ProductListItem" }
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+
+/products/{id}/reviews:
+  get:
+    tags: [Catalog & Products]
+    operationId: listProductReviews
+    summary: Daftar ulasan terverifikasi suatu produk
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+        example: "prod-01"
+    responses:
+      "200":
+        description: Ulasan produk berhasil dimuat
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data:
+                  type: array
+                  items: { $ref: "#/components/schemas/ProductReview" }
+            example:
+              success: true
+              message: "Ulasan produk berhasil dimuat."
+              data:
+                - id: "rev-01"
+                  rating: 5
+                  review_text: "Enak dan porsinya pas untuk mahasiswa."
+                  display_name: "Budi Santoso"
+                  created_at: "2026-11-14T08:15:00.000Z"
+
+/stores:
+  get:
+    tags: [Catalog & Products]
+    operationId: listStores
+    summary: Daftar seluruh gerai toko aktif di kampus
+    responses:
+      "200":
+        description: Daftar gerai toko berhasil dimuat
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data:
+                  type: array
+                  items: { $ref: "#/components/schemas/StoreDetail" }
+            example:
+              success: true
+              message: "Daftar gerai toko berhasil dimuat."
+              data:
+                - id: "store-01"
+                  name: "Kantin Barokah UNIDA"
+                  slug: "kantin-barokah-unida"
+                  description: "Menu harian mahasiswa dan dosen."
+                  logo_url: null
+                  pickup_location: "Kantin Utama Kampus Siman"
+                  delivery_available: true
+                  delivery_fee: 2000
+                  status: "ACTIVE"
+                  product_count: 9
+
+/stores/{id}:
+  get:
+    tags: [Catalog & Products]
+    operationId: getStoreDetail
+    summary: Detail profil gerai toko berdasarkan ID atau slug
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+        example: "store-01"
+    responses:
+      "200":
+        description: Profil gerai toko berhasil dimuat
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/StoreDetail" }
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+
+/stores/{id}/products:
+  get:
+    tags: [Catalog & Products]
+    operationId: listStoreProducts
+    summary: Daftar produk yang dijual oleh gerai toko tertentu
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+        example: "store-01"
+      - name: q
+        in: query
+        schema: { type: string }
+      - name: category_id
+        in: query
+        schema: { type: string }
+      - name: min_price
+        in: query
+        schema: { type: number }
+      - name: max_price
+        in: query
+        schema: { type: number }
+      - name: sort
+        in: query
+        schema: { type: string, enum: [latest, price_asc, price_desc, rating] }
+      - name: page
+        in: query
+        schema: { type: integer, default: 1 }
+      - name: limit
+        in: query
+        schema: { type: integer, default: 12 }
+    responses:
+      "200":
+        description: Produk toko berhasil dimuat
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data, meta]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data:
+                  type: array
+                  items: { $ref: "#/components/schemas/ProductListItem" }
+                meta:
+                  $ref: "#/components/schemas/ApiPaginationMeta"

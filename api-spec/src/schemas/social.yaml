@@ -1,0 +1,127 @@
+WishlistItemResponse:
+  type: object
+  required: [id, product, created_at]
+  properties:
+    id:
+      type: string
+      example: "wl-01"
+    product:
+      type: object
+      required: [id, name, slug, status, min_price, max_price, store]
+      properties:
+        id: { type: string, example: "prod-01" }
+        name: { type: string, example: "Nasi Ayam Geprek Sambal Matah" }
+        slug: { type: string, example: "nasi-ayam-geprek-sambal-matah" }
+        description: { type: string }
+        status:
+          $ref: "#/components/schemas/ProductStatus"
+        min_price: { type: number, example: 13000 }
+        max_price: { type: number, example: 15000 }
+        store:
+          $ref: "#/components/schemas/StoreSummary"
+        image_url: { type: string, nullable: true }
+    created_at:
+      type: string
+      format: date-time
+
+WishlistAddResult:
+  type: object
+  required: [id, product_id]
+  properties:
+    id:
+      type: string
+      example: "wl-01"
+    product_id:
+      type: string
+      example: "prod-01"
+
+CreateReviewRequest:
+  type: object
+  required: [rating]
+  properties:
+    rating:
+      type: integer
+      minimum: 1
+      maximum: 5
+      example: 5
+    review_text:
+      type: string
+      example: "Pengantaran tepat waktu dan kemasan sangat rapi."
+
+CreateReviewResult:
+  type: object
+  required: [id, rating, display_name]
+  properties:
+    id: { type: string, example: "rev-01" }
+    rating: { type: integer, example: 5 }
+    review_text: { type: string, nullable: true }
+    display_name: { type: string, example: "Budi Santoso" }
+
+ConversationSummary:
+  type: object
+  required: [id, is_buyer_view, unread_count, store, buyer, latest_message, updated_at]
+  properties:
+    id: { type: string, example: "conv-01" }
+    is_buyer_view: { type: boolean, example: true }
+    unread_count: { type: integer, example: 1 }
+    store:
+      $ref: "#/components/schemas/StoreSummary"
+    buyer:
+      type: object
+      required: [id, full_name]
+      properties:
+        id: { type: string, example: "user-buyer-1" }
+        full_name: { type: string, example: "Budi Santoso" }
+        avatar_url: { type: string, nullable: true }
+    latest_message:
+      type: object
+      required: [body, sender_id, is_read, created_at]
+      properties:
+        body: { type: string, example: "Assalamu'alaikum, apakah ready hari ini?" }
+        sender_id: { type: string, example: "user-buyer-1" }
+        is_read: { type: boolean, example: false }
+        created_at: { type: string, format: date-time }
+    updated_at:
+      type: string
+      format: date-time
+
+StartConversationRequest:
+  type: object
+  required: [store_id]
+  properties:
+    store_id:
+      type: string
+      example: "store-01"
+    buyer_id:
+      type: string
+      description: Wajib diisi jika merchant memulai obrolan terhadap pembeli pesanan.
+      example: "user-buyer-1"
+
+StartConversationResult:
+  type: object
+  required: [id, store]
+  properties:
+    id: { type: string, example: "conv-01" }
+    store:
+      $ref: "#/components/schemas/StoreSummary"
+
+ChatMessage:
+  type: object
+  required: [id, sender_id, is_me, body, is_read, created_at]
+  properties:
+    id: { type: string, example: "msg-01" }
+    sender_id: { type: string, example: "user-buyer-1" }
+    is_me: { type: boolean, example: true }
+    body: { type: string, example: "Pesanan atas nama Budi ya kak." }
+    is_read: { type: boolean, example: true }
+    created_at: { type: string, format: date-time }
+
+SendMessageRequest:
+  type: object
+  required: [body]
+  properties:
+    body:
+      type: string
+      minLength: 1
+      maxLength: 2000
+      example: "Saya sudah di depan gedung terpadu."

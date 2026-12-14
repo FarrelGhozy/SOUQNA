@@ -1,0 +1,421 @@
+CartItemView:
+  type: object
+  required: [id, variant_id, product_id, product_name, variant_label, price, quantity, stock_quantity, is_out_of_stock, line_total]
+  properties:
+    id:
+      type: string
+      example: "ci-01"
+    variant_id:
+      type: string
+      example: "var-02a"
+    product_id:
+      type: string
+      example: "prod-02"
+    product_name:
+      type: string
+      example: "Es Teh Lemon Madu"
+    variant_label:
+      type: string
+      example: "Gelas Besar"
+    price:
+      type: number
+      example: 10000
+    quantity:
+      type: integer
+      example: 4
+    stock_quantity:
+      type: integer
+      example: 30
+    is_out_of_stock:
+      type: boolean
+      example: false
+    line_total:
+      type: number
+      example: 40000
+    image_url:
+      type: string
+      nullable: true
+      example: "https://cdn.example.com/products/prod-02.jpg"
+
+CartStoreGroup:
+  type: object
+  required: [store, items, subtotal]
+  properties:
+    store:
+      $ref: "#/components/schemas/StoreSummary"
+    items:
+      type: array
+      items:
+        $ref: "#/components/schemas/CartItemView"
+    subtotal:
+      type: number
+      example: 40000
+
+CartResponse:
+  type: object
+  required: [stores, total_items, grand_subtotal]
+  properties:
+    stores:
+      type: array
+      items:
+        $ref: "#/components/schemas/CartStoreGroup"
+    total_items:
+      type: integer
+      example: 4
+    grand_subtotal:
+      type: number
+      example: 40000
+
+AddCartItemRequest:
+  type: object
+  required: [product_variant_id, quantity]
+  properties:
+    product_variant_id:
+      type: string
+      example: "var-02a"
+    quantity:
+      type: integer
+      minimum: 1
+      example: 2
+
+UpdateCartItemRequest:
+  type: object
+  required: [quantity]
+  properties:
+    quantity:
+      type: integer
+      minimum: 0
+      description: Set 0 untuk menghapus item dari keranjang.
+      example: 3
+
+CheckoutItemInput:
+  type: object
+  required: [product_variant_id, quantity]
+  properties:
+    product_variant_id:
+      type: string
+      example: "var-02a"
+    quantity:
+      type: integer
+      minimum: 1
+      example: 4
+
+CheckoutPreviewRequest:
+  type: object
+  required: [fulfillment_options]
+  properties:
+    items:
+      type: array
+      description: Opsional; bila dikosongkan backend membaca dari keranjang user.
+      items:
+        $ref: "#/components/schemas/CheckoutItemInput"
+    fulfillment_options:
+      type: object
+      additionalProperties:
+        $ref: "#/components/schemas/DeliveryMethod"
+      example:
+        store-01: "PICKUP"
+    voucher_code:
+      type: string
+      example: "HEMAT5K"
+
+CheckoutPreviewStoreGroup:
+  type: object
+  required: [store_id, store_name, pickup_location, fulfillment_option, delivery_fee, items, store_subtotal, discount_amount, grand_total]
+  properties:
+    store_id:
+      type: string
+      example: "store-01"
+    store_name:
+      type: string
+      example: "Kantin Barokah UNIDA"
+    pickup_location:
+      type: string
+      example: "Kantin Utama Kampus Siman"
+    fulfillment_option:
+      $ref: "#/components/schemas/DeliveryMethod"
+    delivery_fee:
+      type: number
+      example: 0
+    items:
+      type: array
+      items:
+        type: object
+        required: [variant_id, product_name, variant_label, unit_price, quantity, line_total]
+        properties:
+          variant_id: { type: string }
+          product_name: { type: string }
+          variant_label: { type: string }
+          unit_price: { type: number }
+          quantity: { type: integer }
+          line_total: { type: number }
+    store_subtotal:
+      type: number
+      example: 40000
+    discount_amount:
+      type: number
+      example: 5000
+    grand_total:
+      type: number
+      example: 35000
+
+CheckoutPreviewResponse:
+  type: object
+  required: [stores, subtotal, delivery_fee_total, discount_total, grand_total]
+  properties:
+    stores:
+      type: array
+      items:
+        $ref: "#/components/schemas/CheckoutPreviewStoreGroup"
+    subtotal:
+      type: number
+      example: 40000
+    delivery_fee_total:
+      type: number
+      example: 0
+    discount_total:
+      type: number
+      example: 5000
+    grand_total:
+      type: number
+      example: 35000
+    voucher:
+      type: object
+      nullable: true
+      properties:
+        code: { type: string, example: "HEMAT5K" }
+        description: { type: string, example: "Potongan 5rb min belanja 30rb" }
+        discount_amount: { type: number, example: 5000 }
+
+CheckoutExecuteRequest:
+  type: object
+  required: [fulfillment_options, handover_location]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: "#/components/schemas/CheckoutItemInput"
+    fulfillment_options:
+      type: object
+      additionalProperties:
+        $ref: "#/components/schemas/DeliveryMethod"
+      example:
+        store-01: "MERCHANT_DELIVERY"
+    handover_location:
+      type: string
+      minLength: 1
+      example: "Depan Asrama Abu Bakar"
+    handover_locations:
+      type: object
+      description: Lokasi serah terima spesifik per store_id (prioritas utama).
+      additionalProperties:
+        type: string
+      example:
+        store-01: "Depan Asrama Abu Bakar"
+    buyer_note:
+      type: string
+      example: "Sambal dipisah ya"
+    voucher_code:
+      type: string
+      example: "HEMAT5K"
+
+CheckoutCreatedOrderSummary:
+  type: object
+  required: [order_id, store_id, grand_total, status]
+  properties:
+    order_id:
+      type: string
+      example: "ord-20261114-01"
+    store_id:
+      type: string
+      example: "store-01"
+    grand_total:
+      type: number
+      example: 37000
+    status:
+      $ref: "#/components/schemas/OrderStatus"
+
+CheckoutExecuteResponse:
+  type: object
+  required: [checkout_id, checkout_code, grand_total, orders]
+  properties:
+    checkout_id:
+      type: string
+      example: "chk-20261114-01"
+    checkout_code:
+      type: string
+      example: "CHK-20261114-8A3F"
+    grand_total:
+      type: number
+      example: 37000
+    orders:
+      type: array
+      items:
+        $ref: "#/components/schemas/CheckoutCreatedOrderSummary"
+
+OrderItemView:
+  type: object
+  required: [id, product_name, variant_label, unit_price, quantity, line_total]
+  properties:
+    id:
+      type: string
+      example: "oi-01"
+    product_id:
+      type: string
+      nullable: true
+      example: "prod-02"
+    product_variant_id:
+      type: string
+      nullable: true
+      example: "var-02a"
+    product_name:
+      type: string
+      example: "Es Teh Lemon Madu"
+    variant_label:
+      type: string
+      example: "Gelas Besar"
+    unit_price:
+      type: number
+      example: 10000
+    quantity:
+      type: integer
+      example: 4
+    line_total:
+      type: number
+      example: 40000
+    has_reviewed:
+      type: boolean
+      example: false
+    review:
+      type: object
+      nullable: true
+      properties:
+        id: { type: string }
+        rating: { type: integer }
+        review_text: { type: string, nullable: true }
+
+OrderStatusHistoryView:
+  type: object
+  required: [from_status, to_status, created_at]
+  properties:
+    from_status:
+      type: string
+      example: "CREATED"
+    to_status:
+      $ref: "#/components/schemas/OrderStatus"
+    note:
+      type: string
+      nullable: true
+      example: "Pesanan dibuat oleh pembeli melalui checkout multi-toko COD"
+    created_at:
+      type: string
+      format: date-time
+      example: "2026-11-14T09:00:00.000Z"
+
+OrderDetail:
+  type: object
+  required: [id, checkout_id, store, status, payment_method, payment_status, delivery_method, delivery_fee, subtotal, discount_amount, grand_total, created_at, items]
+  properties:
+    id:
+      type: string
+      example: "ord-20261114-01"
+    checkout_id:
+      type: string
+      example: "chk-20261114-01"
+    store:
+      $ref: "#/components/schemas/StoreSummary"
+    status:
+      $ref: "#/components/schemas/OrderStatus"
+    payment_method:
+      $ref: "#/components/schemas/PaymentMethod"
+    payment_status:
+      $ref: "#/components/schemas/PaymentStatus"
+    delivery_method:
+      $ref: "#/components/schemas/DeliveryMethod"
+    delivery_fee:
+      type: number
+      example: 2000
+    subtotal:
+      type: number
+      example: 40000
+    discount_amount:
+      type: number
+      example: 5000
+    grand_total:
+      type: number
+      example: 37000
+    buyer_name:
+      type: string
+      example: "Budi Santoso"
+    buyer_phone:
+      type: string
+      example: "081234567890"
+    handover_location:
+      type: string
+      nullable: true
+      example: "Depan Asrama Abu Bakar"
+    buyer_note:
+      type: string
+      nullable: true
+      example: "Sambal dipisah ya"
+    created_at:
+      type: string
+      format: date-time
+      example: "2026-11-14T09:00:00.000Z"
+    updated_at:
+      type: string
+      format: date-time
+      example: "2026-11-14T09:05:00.000Z"
+    items:
+      type: array
+      items:
+        $ref: "#/components/schemas/OrderItemView"
+    status_history:
+      type: array
+      items:
+        $ref: "#/components/schemas/OrderStatusHistoryView"
+
+CheckoutDetailResponse:
+  type: object
+  required: [id, checkout_code, subtotal, discount_total, grand_total, created_at, orders]
+  properties:
+    id:
+      type: string
+      example: "chk-20261114-01"
+    checkout_code:
+      type: string
+      example: "CHK-20261114-8A3F"
+    subtotal:
+      type: number
+      example: 40000
+    discount_total:
+      type: number
+      example: 5000
+    grand_total:
+      type: number
+      example: 37000
+    created_at:
+      type: string
+      format: date-time
+    voucher:
+      type: object
+      nullable: true
+      properties:
+        code: { type: string }
+        discount_amount: { type: number }
+    orders:
+      type: array
+      items:
+        $ref: "#/components/schemas/OrderDetail"
+
+OrderTransitionResult:
+  type: object
+  required: [order_id, status]
+  properties:
+    order_id:
+      type: string
+      example: "ord-20261114-01"
+    status:
+      $ref: "#/components/schemas/OrderStatus"
+    payment_status:
+      $ref: "#/components/schemas/PaymentStatus"

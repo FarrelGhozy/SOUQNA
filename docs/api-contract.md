@@ -1,6 +1,7 @@
 # 7. Kontrak API `/api/v1` — SOUQNA REST API
 
-> Dokumen spesifikasi kontrak resmi RESTful API `/api/v1` yang diimplementasikan menggunakan Bun + Elysia.js + Prisma ORM.
+> **Single Source of Truth:** Kontrak resmi yang berlaku saat ini berada di folder [`../api-spec/`](../api-spec/README.md) (`api-spec/openapi.yaml`, `api-spec/bruno/`, dan `api-spec/standards/`).
+> Dokumen ini dipertahankan sebagai ringkasan kompatibilitas; lihat `../api-spec/audit/contract-sync-audit.md` untuk matriks sinkronisasi endpoint aktual vs rencana.
 
 ---
 

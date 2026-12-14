@@ -1,0 +1,402 @@
+/admin/dashboard:
+  get:
+    tags: [Admin Panel]
+    operationId: getAdminDashboard
+    summary: Metrik dashboard ringkas sistem (omset COD lunas, transaksi, pengguna, toko)
+    security: [{ bearerAuth: [] }]
+    responses:
+      "200":
+        description: Metrik dashboard admin berhasil dimuat
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/AdminDashboardMetrics" }
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "403":
+        $ref: "#/components/responses/ForbiddenError"
+
+/admin/users:
+  get:
+    tags: [Admin Panel]
+    operationId: listAdminUsers
+    summary: Daftar seluruh pengguna civitas kampus
+    security: [{ bearerAuth: [] }]
+    responses:
+      "200":
+        description: Daftar pengguna berhasil dimuat
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data:
+                  type: array
+                  items: { $ref: "#/components/schemas/AdminUserItem" }
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "403":
+        $ref: "#/components/responses/ForbiddenError"
+
+/admin/users/{id}/status:
+  patch:
+    tags: [Admin Panel]
+    operationId: setAdminUserStatus
+    summary: Mengaktifkan atau menonaktifkan akun pengguna (revoke token bila nonaktif)
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/UpdateUserStatusRequest" }
+    responses:
+      "200":
+        description: Status pengguna berhasil diperbarui
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data:
+                  type: object
+                  properties:
+                    id: { type: string }
+                    is_active: { type: boolean }
+      "400":
+        $ref: "#/components/responses/BadRequestError"
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "403":
+        $ref: "#/components/responses/ForbiddenError"
+
+/admin/users/{id}:
+  delete:
+    tags: [Admin Panel]
+    operationId: deleteAdminUser
+    summary: Menghapus, menonaktifkan & menganonimisasi akun pengguna (menolak jika ada order aktif)
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    responses:
+      "200":
+        description: Pengguna berhasil dinonaktifkan dan dianonimisasi
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/MessageStatusResult" }
+      "400":
+        $ref: "#/components/responses/BadRequestError"
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "403":
+        $ref: "#/components/responses/ForbiddenError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+
+/admin/stores:
+  get:
+    tags: [Admin Panel]
+    operationId: listAdminStores
+    summary: Daftar seluruh gerai toko civitas dengan filter status
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: status
+        in: query
+        schema: { $ref: "#/components/schemas/StoreStatus" }
+    responses:
+      "200":
+        description: Daftar toko berhasil dimuat
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data:
+                  type: array
+                  items: { $ref: "#/components/schemas/AdminStoreListItem" }
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "403":
+        $ref: "#/components/responses/ForbiddenError"
+
+/admin/stores/{id}/status:
+  patch:
+    tags: [Admin Panel]
+    operationId: setAdminStoreStatus
+    summary: Memoderasi status gerai toko (ACTIVE / INACTIVE / SUSPENDED) disertai audit log
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/UpdateStoreStatusRequest" }
+    responses:
+      "200":
+        description: Status gerai toko berhasil diperbarui
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data:
+                  type: object
+                  properties:
+                    id: { type: string }
+                    status: { $ref: "#/components/schemas/StoreStatus" }
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "403":
+        $ref: "#/components/responses/ForbiddenError"
+
+/admin/products:
+  get:
+    tags: [Admin Panel]
+    operationId: listAdminProducts
+    summary: Daftar seluruh produk pasar kampus dengan filter status dan kata kunci
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: status
+        in: query
+        schema: { $ref: "#/components/schemas/ProductStatus" }
+      - name: q
+        in: query
+        schema: { type: string }
+    responses:
+      "200":
+        description: Daftar produk admin berhasil dimuat
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data:
+                  type: array
+                  items: { $ref: "#/components/schemas/AdminProductItem" }
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "403":
+        $ref: "#/components/responses/ForbiddenError"
+
+/admin/products/{id}/status:
+  patch:
+    tags: [Admin Panel]
+    operationId: setAdminProductStatus
+    summary: Memoderasi status produk (PUBLISHED / SUSPENDED / HIDDEN)
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/UpdateProductStatusRequest" }
+    responses:
+      "200":
+        description: Status produk berhasil diperbarui
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data:
+                  type: object
+                  properties:
+                    id: { type: string }
+                    status: { $ref: "#/components/schemas/ProductStatus" }
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "403":
+        $ref: "#/components/responses/ForbiddenError"
+
+/admin/orders:
+  get:
+    tags: [Admin Panel]
+    operationId: listAdminOrders
+    summary: Audit transaksi pesanan COD kampus secara menyeluruh (read-only)
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: status
+        in: query
+        schema: { $ref: "#/components/schemas/OrderStatus" }
+    responses:
+      "200":
+        description: Daftar transaksi pesanan berhasil dimuat
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data:
+                  type: array
+                  items: { $ref: "#/components/schemas/AdminOrderItem" }
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "403":
+        $ref: "#/components/responses/ForbiddenError"
+
+/admin/vouchers:
+  get:
+    tags: [Admin Panel]
+    operationId: listAdminVouchers
+    summary: Daftar kupon voucher promo kampus
+    security: [{ bearerAuth: [] }]
+    responses:
+      "200":
+        description: Daftar voucher berhasil dimuat
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data:
+                  type: array
+                  items: { $ref: "#/components/schemas/VoucherItem" }
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "403":
+        $ref: "#/components/responses/ForbiddenError"
+  post:
+    tags: [Admin Panel]
+    operationId: createAdminVoucher
+    summary: Membuat kupon voucher diskon baru
+    security: [{ bearerAuth: [] }]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/CreateVoucherRequest" }
+    responses:
+      "200":
+        description: Kupon voucher baru berhasil dibuat
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data:
+                  type: object
+                  properties:
+                    id: { type: string }
+                    code: { type: string }
+                    discount_value: { type: number }
+      "400":
+        $ref: "#/components/responses/BadRequestError"
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "403":
+        $ref: "#/components/responses/ForbiddenError"
+
+/admin/vouchers/{id}:
+  patch:
+    tags: [Admin Panel]
+    operationId: updateAdminVoucher
+    summary: Mengubah status aktif, kuota pemakaian, atau deskripsi voucher
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/UpdateVoucherRequest" }
+    responses:
+      "200":
+        description: Kupon voucher berhasil diperbarui
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data:
+                  type: object
+                  properties:
+                    id: { type: string }
+                    is_active: { type: boolean }
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "403":
+        $ref: "#/components/responses/ForbiddenError"
+
+/admin/audit-logs:
+  get:
+    tags: [Admin Panel]
+    operationId: listAdminAuditLogs
+    summary: Melihat riwayat rekaman audit aktivitas admin (100 entri terbaru)
+    security: [{ bearerAuth: [] }]
+    responses:
+      "200":
+        description: Riwayat audit log berhasil dimuat
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data:
+                  type: array
+                  items: { $ref: "#/components/schemas/AdminAuditLogItem" }
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "403":
+        $ref: "#/components/responses/ForbiddenError"

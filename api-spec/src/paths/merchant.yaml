@@ -1,0 +1,457 @@
+/merchant/store:
+  get:
+    tags: [Merchant Operations]
+    operationId: getMerchantStore
+    summary: Mengambil detail gerai toko milik pengguna yang login
+    security: [{ bearerAuth: [] }]
+    responses:
+      "200":
+        description: Detail gerai toko berhasil dimuat
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/MerchantStoreDetail" }
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+  post:
+    tags: [Merchant Operations]
+    operationId: createMerchantStore
+    summary: Mendaftarkan gerai toko baru (maksimal 1 toko per pengguna)
+    security: [{ bearerAuth: [] }]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/CreateMerchantStoreRequest" }
+    responses:
+      "200":
+        description: Gerai toko baru berhasil didaftarkan
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/StoreSummary" }
+      "400":
+        $ref: "#/components/responses/BadRequestError"
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+  patch:
+    tags: [Merchant Operations]
+    operationId: updateMerchantStore
+    summary: Memperbarui profil dan opsi pengantaran gerai toko
+    security: [{ bearerAuth: [] }]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/UpdateMerchantStoreRequest" }
+    responses:
+      "200":
+        description: Profil gerai toko berhasil diperbarui
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/StoreSummary" }
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+
+/merchant/products:
+  get:
+    tags: [Merchant Operations]
+    operationId: listMerchantProducts
+    summary: Mengambil seluruh produk milik gerai toko sendiri (termasuk DRAFT/HIDDEN)
+    security: [{ bearerAuth: [] }]
+    responses:
+      "200":
+        description: Katalog produk toko berhasil dimuat
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data:
+                  type: array
+                  items: { $ref: "#/components/schemas/ProductListItem" }
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+  post:
+    tags: [Merchant Operations]
+    operationId: createMerchantProduct
+    summary: Membuat produk baru beserta varian awal dan gambar
+    security: [{ bearerAuth: [] }]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/CreateMerchantProductRequest" }
+    responses:
+      "200":
+        description: Produk baru berhasil ditambahkan
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data:
+                  type: object
+                  properties:
+                    id: { type: string }
+                    name: { type: string }
+                    slug: { type: string }
+                    status: { $ref: "#/components/schemas/ProductStatus" }
+      "400":
+        $ref: "#/components/responses/BadRequestError"
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+
+/merchant/products/{id}:
+  patch:
+    tags: [Merchant Operations]
+    operationId: updateMerchantProduct
+    summary: Memperbarui informasi atau status tayang produk milik sendiri
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/UpdateMerchantProductRequest" }
+    responses:
+      "200":
+        description: Produk berhasil diperbarui
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { type: object }
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+  delete:
+    tags: [Merchant Operations]
+    operationId: deleteMerchantProduct
+    summary: Menghapus atau mengarsipkan produk (HIDDEN jika sudah ada order)
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    responses:
+      "200":
+        description: Produk berhasil dihapus atau diarsipkan
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { type: object }
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+
+/merchant/products/{id}/variants:
+  post:
+    tags: [Merchant Operations]
+    operationId: addProductVariant
+    summary: Menambah varian baru pada produk milik sendiri
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/CreateVariantRequest" }
+    responses:
+      "200":
+        description: Varian produk berhasil ditambahkan
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/ProductVariant" }
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+
+/merchant/variants/{id}:
+  patch:
+    tags: [Merchant Operations]
+    operationId: updateProductVariant
+    summary: Mengubah harga satuan, label, status aktif, atau stok fisik varian
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/UpdateVariantRequest" }
+    responses:
+      "200":
+        description: Varian berhasil diperbarui
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/ProductVariant" }
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+
+/merchant/orders:
+  get:
+    tags: [Merchant Operations]
+    operationId: listMerchantOrders
+    summary: Mengambil daftar pesanan yang masuk ke toko sendiri
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum: [all, pending, accepted, ready, completed, cancelled]
+        example: "pending"
+    responses:
+      "200":
+        description: Pesanan toko berhasil dimuat
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data:
+                  type: array
+                  items: { $ref: "#/components/schemas/OrderDetail" }
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+
+/merchant/orders/{id}/accept:
+  post:
+    tags: [Merchant Operations]
+    operationId: acceptMerchantOrder
+    summary: Menerima pesanan masuk (PENDING_MERCHANT_CONFIRMATION -> ACCEPTED)
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    responses:
+      "200":
+        description: Pesanan diterima
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/OrderTransitionResult" }
+            example:
+              success: true
+              message: "Pesanan telah diterima."
+              data:
+                order_id: "ord-20261114-01"
+                status: "ACCEPTED"
+      "400":
+        $ref: "#/components/responses/BadRequestError"
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+
+/merchant/orders/{id}/reject:
+  post:
+    tags: [Merchant Operations]
+    operationId: rejectMerchantOrder
+    summary: Menolak pesanan dan mengembalikan stok varian secara atomik
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/RejectOrderRequest" }
+    responses:
+      "200":
+        description: Pesanan ditolak dan stok dikembalikan
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/OrderTransitionResult" }
+      "400":
+        $ref: "#/components/responses/BadRequestError"
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+
+/merchant/orders/{id}/ready-for-pickup:
+  post:
+    tags: [Merchant Operations]
+    operationId: readyForPickupOrder
+    summary: Menandai pesanan siap diambil di gerai (ACCEPTED + PICKUP)
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    responses:
+      "200":
+        description: Status pesanan menjadi READY_FOR_PICKUP
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/OrderTransitionResult" }
+      "400":
+        $ref: "#/components/responses/BadRequestError"
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+
+/merchant/orders/{id}/out-for-delivery:
+  post:
+    tags: [Merchant Operations]
+    operationId: outForDeliveryOrder
+    summary: Menandai pesanan sedang diantar ke lokasi pemesan (ACCEPTED + MERCHANT_DELIVERY)
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    responses:
+      "200":
+        description: Status pesanan menjadi OUT_FOR_DELIVERY
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/OrderTransitionResult" }
+      "400":
+        $ref: "#/components/responses/BadRequestError"
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+
+/merchant/orders/{id}/mark-paid:
+  post:
+    tags: [Merchant Operations]
+    operationId: markOrderPaid
+    summary: Menandai pelunasan pembayaran tunai COD oleh merchant
+    description: Mengubah payment_status menjadi PAID. Jika status order sudah RECEIVED_BY_BUYER, otomatis berubah menjadi COMPLETED.
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    responses:
+      "200":
+        description: Pembayaran COD ditandai lunas
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/OrderTransitionResult" }
+            example:
+              success: true
+              message: "Status pesanan diperbarui menjadi lunas."
+              data:
+                order_id: "ord-20261114-01"
+                status: "COMPLETED"
+                payment_status: "PAID"
+      "400":
+        $ref: "#/components/responses/BadRequestError"
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"

@@ -1,0 +1,25 @@
+info:
+  name: Get My Store
+  type: http
+  seq: 1
+http:
+  method: GET
+  url: "{{apiBaseUrl}}/merchant/store"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: 200
+    - expression: res.body.success
+      operator: eq
+      value: true
+docs: "## Mengambil detail gerai toko milik pengguna yang login\n\n- **Endpoint:** `GET /api/v1/merchant/store`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": {\n    \"id\": null,\n    \"name\": null,\n    \"slug\": null,\n    \"description\": null,\n    \"logo_url\": null,\n    \"pickup_location\": null,\n    \"delivery_available\": null,\n    \"delivery_fee\": null,\n    \"status\": null,\n    \"total_products\": 9,\n    \"total_orders\": 14\n  }\n}\n```\n\n### Contoh Response Error (`401`, berlaku pula untuk `401`, `404`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.\",\n  \"code\": \"UNAUTHORIZED\"\n}\n```"

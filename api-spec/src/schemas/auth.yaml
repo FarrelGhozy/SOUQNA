@@ -1,0 +1,239 @@
+AuthUserSummary:
+  type: object
+  required: [id, email, roles, has_store]
+  properties:
+    id:
+      type: string
+      example: "user-buyer-1"
+    email:
+      type: string
+      format: email
+      example: "budi@kampus.ac.id"
+    roles:
+      type: array
+      items:
+        $ref: "#/components/schemas/RoleType"
+      example: []
+    has_store:
+      type: boolean
+      example: false
+    store_id:
+      type: string
+      nullable: true
+      example: null
+
+UserProfile:
+  type: object
+  properties:
+    id:
+      type: string
+      nullable: true
+      example: "prof-buyer-1"
+    full_name:
+      type: string
+      nullable: true
+      example: "Budi Santoso"
+    phone:
+      type: string
+      nullable: true
+      example: "081234567890"
+    avatar_url:
+      type: string
+      nullable: true
+      example: "/images/avatars/avatar-student-m1.svg"
+    default_location:
+      type: string
+      nullable: true
+      example: "Asrama Abu Bakar, UNIDA Siman"
+
+AuthSessionPayload:
+  type: object
+  required: [access_token, refresh_token, user, profile]
+  properties:
+    access_token:
+      type: string
+      example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+    refresh_token:
+      type: string
+      example: "rt_9a8f7c6b5e4d3c2b1a..."
+    user:
+      $ref: "#/components/schemas/AuthUserSummary"
+    profile:
+      $ref: "#/components/schemas/UserProfile"
+
+RegisterRequest:
+  type: object
+  required: [email, password, full_name]
+  properties:
+    email:
+      type: string
+      format: email
+      example: "mahasiswa.baru@unida.gontor.ac.id"
+    password:
+      type: string
+      minLength: 6
+      example: "password123"
+    full_name:
+      type: string
+      minLength: 1
+      example: "Ahmad Fauzi"
+    phone:
+      type: string
+      example: "081234567899"
+    default_location:
+      type: string
+      example: "Asrama Umar bin Khattab"
+
+LoginRequest:
+  type: object
+  required: [email, password]
+  properties:
+    email:
+      type: string
+      example: "budi@kampus.ac.id"
+    password:
+      type: string
+      example: "password123"
+
+GoogleLoginRequest:
+  type: object
+  required: [id_token]
+  properties:
+    id_token:
+      type: string
+      minLength: 1
+      example: "eyJhbGciOiJSUzI1NiIsImtpZCI6..."
+
+RefreshTokenRequest:
+  type: object
+  required: [refresh_token]
+  properties:
+    refresh_token:
+      type: string
+      example: "rt_9a8f7c6b5e4d3c2b1a..."
+
+RefreshTokenResponse:
+  type: object
+  required: [access_token, refresh_token]
+  properties:
+    access_token:
+      type: string
+      example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+    refresh_token:
+      type: string
+      example: "rt_new_1b2c3d4e5f..."
+
+LogoutRequest:
+  type: object
+  properties:
+    refresh_token:
+      type: string
+      example: "rt_9a8f7c6b5e4d3c2b1a..."
+
+ForgotPasswordRequest:
+  type: object
+  required: [email]
+  properties:
+    email:
+      type: string
+      format: email
+      example: "budi@kampus.ac.id"
+
+ResetPasswordRequest:
+  type: object
+  required: [token, new_password]
+  properties:
+    token:
+      type: string
+      minLength: 1
+      example: "rst_token_123456"
+    new_password:
+      type: string
+      minLength: 6
+      example: "sandibaru123"
+
+MessageStatusResult:
+  type: object
+  required: [ok, message]
+  properties:
+    ok:
+      type: boolean
+      example: true
+    message:
+      type: string
+      example: "Operasi berhasil."
+    debug_token:
+      type: string
+      description: Hanya dikembalikan pada NODE_ENV=test
+
+MeResponse:
+  type: object
+  required: [id, email, roles, has_store, profile]
+  properties:
+    id:
+      type: string
+      example: "user-merchant-1"
+    email:
+      type: string
+      example: "siti@kantin.id"
+    roles:
+      type: array
+      items:
+        $ref: "#/components/schemas/RoleType"
+    has_store:
+      type: boolean
+      example: true
+    store_id:
+      type: string
+      nullable: true
+      example: "store-01"
+    profile:
+      $ref: "#/components/schemas/UserProfile"
+    store:
+      $ref: "#/components/schemas/StoreSummary"
+      nullable: true
+
+UpdateMeRequest:
+  type: object
+  properties:
+    full_name:
+      type: string
+      example: "Budi Santoso"
+    phone:
+      type: string
+      example: "081299988877"
+    default_location:
+      type: string
+      example: "Gedung Terpadu Lt. 2, UNIDA"
+    avatar_url:
+      type: string
+      example: "/images/avatars/avatar-student-m1.svg"
+
+ChangePasswordRequest:
+  type: object
+  required: [current_password, new_password]
+  properties:
+    current_password:
+      type: string
+      example: "password123"
+    new_password:
+      type: string
+      minLength: 6
+      example: "passwordBaru456"
+
+UploadResult:
+  type: object
+  required: [url, key, size, mime_type]
+  properties:
+    url:
+      type: string
+      example: "https://cdn.example.com/souqna/products/abc123.webp"
+    key:
+      type: string
+      example: "products/abc123.webp"
+    size:
+      type: integer
+      example: 245120
+    mime_type:
+      type: string
+      example: "image/webp"

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'bun:test';
-import { api, setUseMock, isMockActive, API_BASE_URL } from '../lib/api-client.js';
-import { clearTokens, currentSession, getAccessToken, getRefreshToken, saveTokens } from '../lib/mock-auth.js';
+import { api, setUseMock, isMockActive, API_BASE_URL } from '../../lib/api-client.js';
+import { clearTokens, getAccessToken, getRefreshToken, saveTokens } from '../../lib/mock-auth.js';
 
 describe('M18 Real API End-to-End Integration Tests (Web to Elysia.js + MySQL)', () => {
   beforeAll(async () => {
@@ -36,13 +36,14 @@ describe('M18 Real API End-to-End Integration Tests (Web to Elysia.js + MySQL)',
     expect(API_BASE_URL).toContain('http://localhost:3000/api/v1');
   });
 
-  it('2. Katalog Publik: GET /categories memuat 6 kategori aktif dari MySQL', async () => {
+  it('2. Katalog Publik: GET /categories memuat minimal 5 kategori aktif dari MySQL', async () => {
     const cats = await api.getCategories();
     expect(Array.isArray(cats)).toBe(true);
-    expect(cats.length).toBeGreaterThanOrEqual(6);
+    expect(cats.length).toBeGreaterThanOrEqual(5);
     const slugs = cats.map((c) => c.slug);
     expect(slugs).toContain('makanan-minuman');
-    expect(slugs).toContain('atk-buku');
+    expect(slugs).toContain('alat-tulis');
+    expect(slugs).toContain('buku-akademik');
   });
 
   it('3. Toko Merchant: GET /stores memuat daftar gerai toko aktif dari MySQL', async () => {

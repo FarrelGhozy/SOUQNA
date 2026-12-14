@@ -1,0 +1,28 @@
+info:
+  name: Reject Order
+  type: http
+  seq: 12
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/merchant/orders/{{orderId}}/reject"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: "{\n  \"reason\": \"Stok bahan habis hari ini\"\n}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: 200
+    - expression: res.body.success
+      operator: eq
+      value: true
+docs: "## Menolak pesanan dan mengembalikan stok varian secara atomik\n\n- **Endpoint:** `POST /api/v1/merchant/orders/{id}/reject`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": {\n    \"order_id\": \"ord-20261114-01\",\n    \"status\": \"PENDING_MERCHANT_CONFIRMATION\",\n    \"payment_status\": \"UNPAID\"\n  }\n}\n```\n\n### Contoh Response Error (`400`, berlaku pula untuk `400`, `401`, `404`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Validasi data masukan tidak sesuai spesifikasi.\",\n  \"code\": \"VALIDATION_ERROR\",\n  \"errors\": [\n    {\n      \"field\": \"email\",\n      \"message\": \"Format email tidak valid\"\n    }\n  ]\n}\n```"

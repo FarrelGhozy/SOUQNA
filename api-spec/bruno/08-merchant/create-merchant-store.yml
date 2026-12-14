@@ -1,0 +1,28 @@
+info:
+  name: Create Store
+  type: http
+  seq: 2
+http:
+  method: POST
+  url: "{{apiBaseUrl}}/merchant/store"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+  body:
+    type: json
+    data: "{\n  \"name\": \"Kedai Mahasiswa UNIDA\",\n  \"description\": \"Jajanan dan kebutuhan kuliah\",\n  \"pickup_location\": \"Kantin Timur Kampus Siman\",\n  \"delivery_available\": true,\n  \"delivery_fee\": 3000\n}"
+  settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: 200
+    - expression: res.body.success
+      operator: eq
+      value: true
+docs: "## Mendaftarkan gerai toko baru (maksimal 1 toko per pengguna)\n\n- **Endpoint:** `POST /api/v1/merchant/store`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": {\n    \"id\": \"store-01\",\n    \"name\": \"Kantin Barokah UNIDA\",\n    \"slug\": \"kantin-barokah-unida\",\n    \"description\": \"Menu harian mahasiswa dan dosen.\",\n    \"logo_url\": \"https://cdn.example.com/stores/store-01.png\",\n    \"pickup_location\": \"Kantin Utama Kampus Siman\",\n    \"delivery_available\": true,\n    \"delivery_fee\": 2000,\n    \"status\": \"ACTIVE\"\n  }\n}\n```\n\n### Contoh Response Error (`400`, berlaku pula untuk `400`, `401`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Validasi data masukan tidak sesuai spesifikasi.\",\n  \"code\": \"VALIDATION_ERROR\",\n  \"errors\": [\n    {\n      \"field\": \"email\",\n      \"message\": \"Format email tidak valid\"\n    }\n  ]\n}\n```"
