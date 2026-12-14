@@ -1073,3 +1073,120 @@
   cursor: not-allowed;
   opacity: 0.45;
 }
+
+/* Cart & Checkout Grids */
+.cart-grid-desktop {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-6);
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .cart-grid-desktop {
+    grid-template-columns: 2fr 1fr;
+  }
+}
+
+.sticky-summary {
+  position: sticky;
+  top: 80px;
+}
+
+.cart-item-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.cart-item-row:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.cart-item-thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+  background: var(--surface-muted);
+}
+
+.cart-qty-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.cart-qty-btn {
+  border: none;
+  background: none;
+  padding: 4px 10px;
+  font-size: 14px;
+  cursor: pointer;
+  color: var(--unida-navy);
+}
+
+.cart-qty-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.fulfillment-option-btn {
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--unida-text);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.fulfillment-option-btn.is-active {
+  border: 2px solid var(--unida-blue);
+  background: var(--info-soft);
+  color: var(--unida-blue);
+  font-weight: 700;
+}
+
+.fulfillment-disabled-note {
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border);
+  background: var(--surface-muted);
+  color: var(--muted);
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+}
+
+.inline-chat-btn {
+  background: var(--info-soft);
+  border: 1px solid var(--unida-blue);
+  color: var(--unida-blue);
+  border-radius: var(--radius-sm);
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.timeline-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--unida-blue);
+  margin-top: 6px;
+  flex-shrink: 0;
+}

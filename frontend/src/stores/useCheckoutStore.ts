@@ -11,11 +11,12 @@ import type {
 
 export interface StoreFulfillmentChoice {
   method: FulfillmentMethod;
-  location?: string;
+  location: string;
 }
 
 interface CheckoutState {
   items: CartDetailed[];
+  blockedCount: number;
   fulfillment: Record<string, StoreFulfillmentChoice>;
   voucherCode: string;
   appliedVoucherCode: string;
@@ -40,6 +41,7 @@ interface CheckoutState {
 
 const initialCheckoutState = {
   items: [] as CartDetailed[],
+  blockedCount: 0,
   fulfillment: {} as Record<string, StoreFulfillmentChoice>,
   voucherCode: '',
   appliedVoucherCode: '',
@@ -57,12 +59,14 @@ export const useCheckoutStore = create<CheckoutState>((set, get) => ({
   initCheckout: async (defaultLocation = '') => {
     set({ loadingCart: true, error: '' });
     try {
-      const items = await cartService.getCartDetailed();
+      const all = await cartService.getCartDetailed();
+      const validItems = all.filter((item) => item.purchasable);
+      const blockedCount = all.length - validItems.length;
       const prevFulfillment = get().fulfillment;
       const nextFulfillment: Record<string, StoreFulfillmentChoice> = {};
 
-      for (const item of items) {
-        if (!nextFulfillment[item.store_id]) {
+      for (const item of validItems) {
+        if (item.store_id && !nextFulfillment[item.store_id]) {
           nextFulfillment[item.store_id] = prevFulfillment[item.store_id] ?? {
             method: 'pickup',
             location: defaultLocation,
@@ -70,8 +74,14 @@ export const useCheckoutStore = create<CheckoutState>((set, get) => ({
         }
       }
 
-      set({ items, fulfillment: nextFulfillment, loadingCart: false });
-      if (items.length > 0) {
+      set({
+        items: validItems,
+        blockedCount,
+        fulfillment: nextFulfillment,
+        loadingCart: false,
+      });
+
+      if (validItems.length > 0) {
         await get().recalculate();
       } else {
         set({ preview: null });
@@ -89,7 +99,7 @@ export const useCheckoutStore = create<CheckoutState>((set, get) => ({
       fulfillment: {
         ...s.fulfillment,
         [storeId]: {
-          ...s.fulfillment[storeId],
+          location: s.fulfillment[storeId]?.location ?? '',
           method,
         },
       },
@@ -110,7 +120,7 @@ export const useCheckoutStore = create<CheckoutState>((set, get) => ({
   },
 
   setVoucherCode: (code) => {
-    set({ voucherCode: code });
+    set({ voucherCode: code.toUpperCase() });
   },
 
   applyVoucher: async (codeOverride) => {
@@ -139,13 +149,17 @@ export const useCheckoutStore = create<CheckoutState>((set, get) => ({
   },
 
   recalculate: async (voucherOverride) => {
-    const { items, fulfillment, appliedVoucherCode } = get();
+    const { items, fulfillment, appliedVoucherCode, voucherCode } = get();
     if (items.length === 0) {
       set({ preview: null, calculating: false });
       return null;
     }
 
-    const voucherToUse = voucherOverride !== undefined ? voucherOverride : appliedVoucherCode;
+    const voucherToUse =
+      voucherOverride !== undefined
+        ? voucherOverride
+        : voucherCode.trim() || appliedVoucherCode;
+
     set({ calculating: true, error: '' });
     try {
       const preview = await checkoutService.validateCheckout({
@@ -153,11 +167,12 @@ export const useCheckoutStore = create<CheckoutState>((set, get) => ({
         fulfillment,
         voucher_code: voucherToUse || undefined,
       });
-      set({ preview, calculating: false });
+      set({ preview, calculating: false, appliedVoucherCode: voucherToUse });
       return preview;
     } catch (error) {
       set({
         calculating: false,
+        preview: null,
         error: error instanceof Error ? error.message : 'Gagal menghitung rincian checkout.',
       });
       return null;
@@ -165,13 +180,25 @@ export const useCheckoutStore = create<CheckoutState>((set, get) => ({
   },
 
   submitCheckout: async () => {
-    const { items, fulfillment, appliedVoucherCode, buyerNote } = get();
+    const { items, fulfillment, appliedVoucherCode, voucherCode, buyerNote } = get();
+    if (items.length === 0) {
+      throw new Error('Tidak ada produk yang dapat diproses.');
+    }
+
+    for (const [storeId, f] of Object.entries(fulfillment)) {
+      if (f.method === 'merchant_delivery' && !f.location.trim()) {
+        const storeName = items.find((i) => i.store_id === storeId)?.store_name ?? 'Toko';
+        throw new Error(`Tentukan titik temu/lokasi antar untuk ${storeName}.`);
+      }
+    }
+
+    const effectiveVoucher = voucherCode.trim() || appliedVoucherCode;
     set({ submitting: true, error: '' });
     try {
       const result = await checkoutService.checkout({
         items: items.map((i) => ({ variant_id: i.variant_id, quantity: i.quantity })),
         fulfillment,
-        voucher_code: appliedVoucherCode || undefined,
+        voucher_code: effectiveVoucher || undefined,
         buyer_note: buyerNote.trim() || undefined,
       });
       set({ ...initialCheckoutState });
