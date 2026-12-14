@@ -2,7 +2,7 @@ import { describe, expect, it, beforeAll } from 'bun:test';
 import { app } from '../../src/app.js';
 import { prisma } from '../../src/config/db.js';
 import { chatService } from '../../src/modules/chat/chat.service.js';
-import { signInTestUser, signUpTestUser } from '../helpers/auth.js';
+import { readJson, signInTestUser, signUpTestUser, type ApiEnvelope } from '../helpers/auth.js';
 
 describe('Integration Test: Chat Messaging & 7-Day Auto-Purge API', () => {
   let buyerToken = '';
@@ -50,7 +50,7 @@ describe('Integration Test: Chat Messaging & 7-Day Auto-Purge API', () => {
     );
 
     expect(res.status).toBe(200);
-    const json: any = await res.json();
+    const json = await readJson<ApiEnvelope<{ id: string }>>(res);
     expect(json.success).toBe(true);
     expect(json.data.id).toBeDefined();
     conversationId = json.data.id;
@@ -69,7 +69,7 @@ describe('Integration Test: Chat Messaging & 7-Day Auto-Purge API', () => {
     );
 
     expect(res.status).toBe(200);
-    const json: any = await res.json();
+    const json = await readJson<ApiEnvelope<{ body: string }>>(res);
     expect(json.success).toBe(true);
     expect(json.data.body).toContain('Assalamu alaikum');
   });
@@ -82,7 +82,7 @@ describe('Integration Test: Chat Messaging & 7-Day Auto-Purge API', () => {
     );
 
     expect(res.status).toBe(200);
-    const json: any = await res.json();
+    const json = await readJson<ApiEnvelope<Array<{ body: string }>>>(res);
     expect(json.success).toBe(true);
     expect(Array.isArray(json.data)).toBe(true);
     expect(json.data.length).toBeGreaterThanOrEqual(1);
@@ -129,8 +129,8 @@ describe('Integration Test: Chat Messaging & 7-Day Auto-Purge API', () => {
         headers: { Authorization: `Bearer ${buyerToken}` },
       })
     );
-    const json: any = await res.json();
-    const bodies = json.data.map((m: any) => m.body);
+    const json = await readJson<ApiEnvelope<Array<{ body: string }>>>(res);
+    const bodies = json.data.map((m) => m.body);
     expect(bodies).not.toContain('Pesan kedaluwarsa 8 hari lalu');
 
     // 3. Jalankan scheduler job purge

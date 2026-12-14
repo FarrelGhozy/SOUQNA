@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "bun --env-file=.env --watch src/index.ts",
     "test": "bun test",
-    "lint": "oxlint src tests prisma",
+    "lint": "oxlint --deny-warnings src tests prisma",
     "lint:fix": "oxlint --fix src tests prisma",
     "typecheck": "tsc --noEmit",
     "verify": "bun run lint && bun run typecheck && bun test",

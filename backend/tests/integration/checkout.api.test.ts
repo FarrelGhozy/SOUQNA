@@ -1,12 +1,26 @@
 import { describe, expect, it, beforeAll } from 'bun:test';
+import type { ProductVariant } from '@prisma/client';
 import { app } from '../../src/app.js';
 import { prisma } from '../../src/config/db.js';
-import { signInTestUser } from '../helpers/auth.js';
+import { readJson, signInTestUser, type ApiEnvelope } from '../helpers/auth.js';
+
+interface PreviewResponseData {
+  stores: unknown[];
+  discount_total: number;
+  grand_total: number;
+  voucher: { code: string; discount_amount: number } | null;
+}
+
+interface ExecuteCheckoutData {
+  checkout_id: string;
+  checkout_code: string;
+  orders: Array<{ order_id: string; store_id: string; status: string }>;
+}
 
 describe('Integration Test: Atomic Checkout COD & Rollback API', () => {
   let buyerToken = '';
-  let variantA: any = null;
-  let variantB: any = null;
+  let variantA: ProductVariant | null = null;
+  let variantB: ProductVariant | null = null;
   let storeAId = '';
   let storeBId = '';
 
@@ -22,10 +36,10 @@ describe('Integration Test: Atomic Checkout COD & Rollback API', () => {
       orderBy: { createdAt: 'asc' },
     });
 
-    const multiStores = new Map<string, any>();
+    const multiStores = new Map<string, ProductVariant>();
     for (const p of products) {
       if (p.variants.length > 0 && !multiStores.has(p.storeId)) {
-        multiStores.set(p.storeId, p.variants[0]);
+        multiStores.set(p.storeId, p.variants[0]!);
       }
     }
 
@@ -41,6 +55,8 @@ describe('Integration Test: Atomic Checkout COD & Rollback API', () => {
   it('POST /api/v1/checkout/preview menghitung subtotal multi-toko dan membulatkan diskon voucher ke kelipatan 100', async () => {
     expect(variantA).toBeDefined();
     expect(variantB).toBeDefined();
+    const vA = variantA!;
+    const vB = variantB!;
 
     const fulfillmentOptions: Record<string, 'PICKUP' | 'MERCHANT_DELIVERY'> = {
       [storeAId]: 'PICKUP',
@@ -60,8 +76,8 @@ describe('Integration Test: Atomic Checkout COD & Rollback API', () => {
         },
         body: JSON.stringify({
           items: [
-            { product_variant_id: variantA.id, quantity: qtyA },
-            { product_variant_id: variantB.id, quantity: qtyB },
+            { product_variant_id: vA.id, quantity: qtyA },
+            { product_variant_id: vB.id, quantity: qtyB },
           ],
           fulfillment_options: fulfillmentOptions,
           voucher_code: 'HEMAT5K',
@@ -70,19 +86,21 @@ describe('Integration Test: Atomic Checkout COD & Rollback API', () => {
     );
 
     expect(res.status).toBe(200);
-    const json: any = await res.json();
+    const json = await readJson<ApiEnvelope<PreviewResponseData>>(res);
     expect(json.success).toBe(true);
     expect(json.data.stores.length).toBe(2);
     expect(json.data.discount_total % 100).toBe(0);
     expect(json.data.voucher).toBeDefined();
-    expect(json.data.voucher.code).toBe('HEMAT5K');
+    expect(json.data.voucher?.code).toBe('HEMAT5K');
     expect(json.data.grand_total).toBeGreaterThan(0);
   });
 
   it('POST /api/v1/checkout mengeksekusi transaksi checkout atomik multi-toko (1 checkout -> 2 order)', async () => {
-    const stockABefore = (await prisma.productVariant.findUnique({ where: { id: variantA.id } }))!
+    const vA = variantA!;
+    const vB = variantB!;
+    const stockABefore = (await prisma.productVariant.findUnique({ where: { id: vA.id } }))!
       .stockQuantity;
-    const stockBBefore = (await prisma.productVariant.findUnique({ where: { id: variantB.id } }))!
+    const stockBBefore = (await prisma.productVariant.findUnique({ where: { id: vB.id } }))!
       .stockQuantity;
 
     const fulfillmentOptions: Record<string, 'PICKUP' | 'MERCHANT_DELIVERY'> = {
@@ -99,8 +117,8 @@ describe('Integration Test: Atomic Checkout COD & Rollback API', () => {
         },
         body: JSON.stringify({
           items: [
-            { product_variant_id: variantA.id, quantity: 2 },
-            { product_variant_id: variantB.id, quantity: 1 },
+            { product_variant_id: vA.id, quantity: 2 },
+            { product_variant_id: vB.id, quantity: 1 },
           ],
           fulfillment_options: fulfillmentOptions,
           handover_location: 'Lobi Rektorat Utama UNIDA',
@@ -111,16 +129,16 @@ describe('Integration Test: Atomic Checkout COD & Rollback API', () => {
     );
 
     expect(res.status).toBe(200);
-    const json: any = await res.json();
+    const json = await readJson<ApiEnvelope<ExecuteCheckoutData>>(res);
     expect(json.success).toBe(true);
     expect(json.data.checkout_id).toBeDefined();
     expect(json.data.checkout_code.startsWith('CHK-')).toBe(true);
     expect(json.data.orders.length).toBe(2);
 
     // Verifikasi stok terpotong secara akurat
-    const stockAAfter = (await prisma.productVariant.findUnique({ where: { id: variantA.id } }))!
+    const stockAAfter = (await prisma.productVariant.findUnique({ where: { id: vA.id } }))!
       .stockQuantity;
-    const stockBAfter = (await prisma.productVariant.findUnique({ where: { id: variantB.id } }))!
+    const stockBAfter = (await prisma.productVariant.findUnique({ where: { id: vB.id } }))!
       .stockQuantity;
 
     expect(stockAAfter).toBe(stockABefore - 2);
@@ -128,9 +146,11 @@ describe('Integration Test: Atomic Checkout COD & Rollback API', () => {
   });
 
   it('Atomicity Rollback: Gagal jika stok salah satu toko tidak cukup dan tidak ada stok yang terpotong', async () => {
-    const stockABefore = (await prisma.productVariant.findUnique({ where: { id: variantA.id } }))!
+    const vA = variantA!;
+    const vB = variantB!;
+    const stockABefore = (await prisma.productVariant.findUnique({ where: { id: vA.id } }))!
       .stockQuantity;
-    const stockBBefore = (await prisma.productVariant.findUnique({ where: { id: variantB.id } }))!
+    const stockBBefore = (await prisma.productVariant.findUnique({ where: { id: vB.id } }))!
       .stockQuantity;
 
     const fulfillmentOptions: Record<string, 'PICKUP' | 'MERCHANT_DELIVERY'> = {
@@ -148,8 +168,8 @@ describe('Integration Test: Atomic Checkout COD & Rollback API', () => {
         },
         body: JSON.stringify({
           items: [
-            { product_variant_id: variantA.id, quantity: 1 },
-            { product_variant_id: variantB.id, quantity: stockBBefore + 9999 },
+            { product_variant_id: vA.id, quantity: 1 },
+            { product_variant_id: vB.id, quantity: stockBBefore + 9999 },
           ],
           fulfillment_options: fulfillmentOptions,
           handover_location: 'Lobi Rektorat',
@@ -158,13 +178,13 @@ describe('Integration Test: Atomic Checkout COD & Rollback API', () => {
     );
 
     expect(res.status).toBe(400);
-    const json: any = await res.json();
+    const json = await readJson<ApiEnvelope<null>>(res);
     expect(json.success).toBe(false);
 
     // Pastikan stok A TIDAK berkurang karena transaksi di-rollback secara atomik
-    const stockAAfter = (await prisma.productVariant.findUnique({ where: { id: variantA.id } }))!
+    const stockAAfter = (await prisma.productVariant.findUnique({ where: { id: vA.id } }))!
       .stockQuantity;
-    const stockBAfter = (await prisma.productVariant.findUnique({ where: { id: variantB.id } }))!
+    const stockBAfter = (await prisma.productVariant.findUnique({ where: { id: vB.id } }))!
       .stockQuantity;
 
     expect(stockAAfter).toBe(stockABefore);

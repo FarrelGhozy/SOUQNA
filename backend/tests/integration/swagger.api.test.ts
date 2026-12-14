@@ -21,13 +21,21 @@ describe('Integration Test: Swagger UI & OpenAPI Specification API', () => {
     const contentType = res.headers.get('content-type') || '';
     expect(contentType).toContain('application/json');
 
-    const schema: any = await res.json();
+    interface OpenApiSchemaResponse {
+      openapi?: string;
+      swagger?: string;
+      info: { title: string; version: string };
+      tags?: Array<{ name: string }>;
+      paths?: Record<string, unknown>;
+    }
+
+    const schema = (await res.json()) as OpenApiSchemaResponse;
     expect(schema.openapi || schema.swagger).toBeDefined();
     expect(schema.info.title).toBe('SOUQNA REST API');
     expect(schema.info.version).toBe('1.0.0');
 
     // Pastikan seluruh modul tag utama terdaftar
-    const tagNames = schema.tags?.map((t: any) => t.name) || [];
+    const tagNames = schema.tags?.map((t) => t.name) || [];
     expect(tagNames).toContain('Authentication');
     expect(tagNames).toContain('Catalog & Products');
     expect(tagNames).toContain('Cart & Checkout');

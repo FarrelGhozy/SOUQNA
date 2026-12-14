@@ -1,5 +1,29 @@
+import { DiscountType } from '@prisma/client';
 import { describe, expect, it } from 'bun:test';
-import { round100 } from '../../src/modules/checkout/checkout.pricing.js';
+import {
+  allocateStoreDiscounts,
+  calculateVoucherDiscount,
+  round100,
+  type VoucherCandidate,
+} from '../../src/modules/checkout/checkout.pricing.js';
+
+function makeVoucher(overrides: Partial<VoucherCandidate> = {}): VoucherCandidate {
+  const now = Date.now();
+  return {
+    code: 'PROMO',
+    description: 'Promo Kampus',
+    discountType: DiscountType.PERCENTAGE,
+    discountValue: 10,
+    minimumSubtotal: 0,
+    maximumDiscount: null,
+    usageLimit: null,
+    usedCount: 0,
+    startsAt: new Date(now - 60_000),
+    endsAt: new Date(now + 60_000),
+    isActive: true,
+    ...overrides,
+  };
+}
 
 describe('Unit Test: Voucher & Rounding Logic', () => {
   describe('round100() helper', () => {
@@ -15,71 +39,63 @@ describe('Unit Test: Voucher & Rounding Logic', () => {
     });
   });
 
-  describe('Kalkulasi Diskon Voucher Persentase & Fixed', () => {
+  describe('calculateVoucherDiscount()', () => {
     it('menghitung diskon persentase dan membulatkan ke kelipatan 100', () => {
-      const subtotal = 75350;
-      const discountPercentage = 10; // 10% dari 75350 = 7535 -> dibulatkan jadi 7500
-      const rawDiscount = (subtotal * discountPercentage) / 100;
-      const finalDiscount = round100(rawDiscount);
-
-      expect(finalDiscount).toBe(7500);
-      expect(finalDiscount % 100).toBe(0);
+      const discount = calculateVoucherDiscount(makeVoucher({ discountValue: 10 }), 75350);
+      expect(discount).toBe(7500);
+      expect(discount % 100).toBe(0);
     });
 
-    it('menerapkan batasan maximum discount jika diskon melebihi pagu', () => {
-      const subtotal = 500000;
-      const discountPercentage = 20; // 20% dari 500k = 100k
-      const maxDiscount = 25000;
-
-      const rawDiscount = (subtotal * discountPercentage) / 100;
-      const capped = Math.min(rawDiscount, maxDiscount);
-      const finalDiscount = round100(capped);
-
-      expect(finalDiscount).toBe(25000);
+    it('menerapkan batasan maximum_discount jika diskon persentase melebihi pagu', () => {
+      const discount = calculateVoucherDiscount(
+        makeVoucher({ discountValue: 20, maximumDiscount: 25000 }),
+        500000
+      );
+      expect(discount).toBe(25000);
     });
 
-    it('menghitung diskon fixed amount secara tepat', () => {
-      const subtotal = 100000;
-      const fixedDiscount = 15000;
-      const finalDiscount = Math.min(round100(fixedDiscount), subtotal);
-
-      expect(finalDiscount).toBe(15000);
+    it('menghitung diskon FIXED_AMOUNT dan tidak pernah melebihi subtotal', () => {
+      const fixedVoucher = makeVoucher({
+        discountType: DiscountType.FIXED_AMOUNT,
+        discountValue: 25000,
+      });
+      expect(calculateVoucherDiscount(fixedVoucher, 100000)).toBe(25000);
+      expect(calculateVoucherDiscount(fixedVoucher, 10000)).toBe(10000);
     });
 
-    it('memastikan diskon tidak pernah melebihi subtotal belanja (non-negative grand total)', () => {
-      const subtotal = 10000;
-      const fixedDiscount = 25000;
-      const finalDiscount = Math.min(round100(fixedDiscount), subtotal);
-
-      expect(finalDiscount).toBe(10000);
-      expect(subtotal - finalDiscount).toBe(0);
+    it('menolak voucher nonaktif, kedaluwarsa, kuota habis, atau di bawah minimum subtotal', () => {
+      const now = new Date();
+      expect(() =>
+        calculateVoucherDiscount(makeVoucher({ isActive: false }), 50000, now)
+      ).toThrow();
+      expect(() =>
+        calculateVoucherDiscount(
+          makeVoucher({ endsAt: new Date(now.getTime() - 1000) }),
+          50000,
+          now
+        )
+      ).toThrow();
+      expect(() =>
+        calculateVoucherDiscount(makeVoucher({ usageLimit: 5, usedCount: 5 }), 50000, now)
+      ).toThrow();
+      expect(() =>
+        calculateVoucherDiscount(makeVoucher({ minimumSubtotal: 60000 }), 50000, now)
+      ).toThrow();
     });
+  });
 
+  describe('allocateStoreDiscounts()', () => {
     it('membagi diskon proporsional multi-toko dengan sisa presisi di toko terakhir', () => {
-      // Toko A: 30.000 (30%), Toko B: 70.000 (70%), Total: 100.000
-      // Total diskon: 15.000
       const stores = [
         { store_subtotal: 30000, discount_amount: 0 },
         { store_subtotal: 70000, discount_amount: 0 },
       ];
-      const subtotalOverall = 100000;
-      const totalDiscount = 15000;
 
-      let allocated = 0;
-      for (let i = 0; i < stores.length; i++) {
-        if (i === stores.length - 1) {
-          stores[i]!.discount_amount = totalDiscount - allocated;
-        } else {
-          const ratio = stores[i]!.store_subtotal / subtotalOverall;
-          const share = round100(totalDiscount * ratio);
-          stores[i]!.discount_amount = share;
-          allocated += share;
-        }
-      }
+      allocateStoreDiscounts(stores, 15000, 100000);
 
-      expect(stores[0]!.discount_amount).toBe(4500); // 30% x 15000 = 4500
-      expect(stores[1]!.discount_amount).toBe(10500); // Sisa: 15000 - 4500 = 10500
-      expect(stores[0]!.discount_amount + stores[1]!.discount_amount).toBe(totalDiscount);
+      expect(stores[0]!.discount_amount).toBe(4500);
+      expect(stores[1]!.discount_amount).toBe(10500);
+      expect(stores[0]!.discount_amount + stores[1]!.discount_amount).toBe(15000);
     });
   });
 });

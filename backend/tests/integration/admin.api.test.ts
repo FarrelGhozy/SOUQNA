@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeAll } from 'bun:test';
 import { app } from '../../src/app.js';
 import { prisma } from '../../src/config/db.js';
-import { signInTestUser } from '../helpers/auth.js';
+import { readJson, signInTestUser, type ApiEnvelope } from '../helpers/auth.js';
 
 describe('Integration Test: Admin RBAC, Moderation & Audit Logs API', () => {
   let adminToken = '';
@@ -31,7 +31,7 @@ describe('Integration Test: Admin RBAC, Moderation & Audit Logs API', () => {
       })
     );
     expect(res.status).toBe(403);
-    const json: any = await res.json();
+    const json = await readJson<ApiEnvelope<null>>(res);
     expect(json.success).toBe(false);
     expect(json.code).toBe('FORBIDDEN');
   });
@@ -43,7 +43,9 @@ describe('Integration Test: Admin RBAC, Moderation & Audit Logs API', () => {
       })
     );
     expect(res.status).toBe(200);
-    const json: any = await res.json();
+    const json = await readJson<
+      ApiEnvelope<{ active_users: number; active_stores: number; total_orders: number }>
+    >(res);
     expect(json.success).toBe(true);
     expect(json.data.active_users).toBeGreaterThanOrEqual(1);
     expect(json.data.active_stores).toBeGreaterThanOrEqual(1);
@@ -65,7 +67,7 @@ describe('Integration Test: Admin RBAC, Moderation & Audit Logs API', () => {
       })
     );
     expect(res.status).toBe(200);
-    const json: any = await res.json();
+    const json = await readJson<ApiEnvelope<{ status: string }>>(res);
     expect(json.success).toBe(true);
     expect(json.data.status).toBe('ACTIVE');
   });
@@ -85,7 +87,7 @@ describe('Integration Test: Admin RBAC, Moderation & Audit Logs API', () => {
       })
     );
     expect(res.status).toBe(200);
-    const json: any = await res.json();
+    const json = await readJson<ApiEnvelope<{ status: string }>>(res);
     expect(json.success).toBe(true);
     expect(json.data.status).toBe('PUBLISHED');
   });
@@ -97,7 +99,7 @@ describe('Integration Test: Admin RBAC, Moderation & Audit Logs API', () => {
       })
     );
     expect(res.status).toBe(200);
-    const json: any = await res.json();
+    const json = await readJson<ApiEnvelope<unknown[]>>(res);
     expect(json.success).toBe(true);
     expect(Array.isArray(json.data)).toBe(true);
     expect(json.data.length).toBeGreaterThanOrEqual(1);
@@ -161,7 +163,7 @@ describe('Integration Test: Admin RBAC, Moderation & Audit Logs API', () => {
       })
     );
     expect(delActiveRes.status).toBe(400);
-    const delActiveJson: any = await delActiveRes.json();
+    const delActiveJson = await readJson<ApiEnvelope<null>>(delActiveRes);
     expect(delActiveJson.message).toContain('pesanan COD aktif');
 
     // Selesaikan pesanan agar tidak aktif lagi
@@ -178,7 +180,7 @@ describe('Integration Test: Admin RBAC, Moderation & Audit Logs API', () => {
       })
     );
     expect(delSuccessRes.status).toBe(200);
-    const delSuccessJson: any = await delSuccessRes.json();
+    const delSuccessJson = await readJson<ApiEnvelope<{ ok: boolean; message: string }>>(delSuccessRes);
     expect(delSuccessJson.success).toBe(true);
 
     // Verifikasi profil pengguna teranonimisasi dan dinonaktifkan di DB

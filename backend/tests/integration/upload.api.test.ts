@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeAll } from 'bun:test';
 import { app } from '../../src/app.js';
-import { signInTestUser } from '../helpers/auth.js';
+import { readJson, signInTestUser, type ApiEnvelope } from '../helpers/auth.js';
 
 describe('Integration Test: Media Upload API', () => {
   let userToken = '';
@@ -37,7 +37,7 @@ describe('Integration Test: Media Upload API', () => {
       })
     );
     expect(res.status).toBe(400);
-    const json: any = await res.json();
+    const json = await readJson<ApiEnvelope<null>>(res);
     expect(json.success).toBe(false);
     expect(json.message).toContain('Format berkas tidak didukung');
   });
@@ -56,7 +56,7 @@ describe('Integration Test: Media Upload API', () => {
       })
     );
     expect(res.status).toBe(200);
-    const json: any = await res.json();
+    const json = await readJson<ApiEnvelope<{ url: string; key: string }>>(res);
     expect(json.success).toBe(true);
     expect(json.data.url).toContain('/avatars/');
     expect(json.data.key.startsWith('avatars/')).toBe(true);

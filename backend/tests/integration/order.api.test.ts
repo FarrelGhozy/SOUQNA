@@ -1,7 +1,28 @@
 import { describe, expect, it, beforeAll } from 'bun:test';
 import { app } from '../../src/app.js';
 import { prisma } from '../../src/config/db.js';
-import { signInTestUser, signUpTestUser } from '../helpers/auth.js';
+import { readJson, signInTestUser, signUpTestUser, type ApiEnvelope } from '../helpers/auth.js';
+
+interface CheckoutOrdersDto {
+  orders: Array<{ order_id: string }>;
+}
+
+interface BuyerOrderSummaryDto {
+  id: string;
+}
+
+interface OrderDetailDto {
+  id: string;
+  status: string;
+  items: unknown[];
+  status_history: Array<{ from_status: string; to_status: string; note: string | null }>;
+}
+
+interface OrderTransitionDto {
+  order_id: string;
+  status: string;
+  payment_status?: string;
+}
 
 describe('Integration Test: Orders 4-Stage COD Lifecycle & Anti-IDOR API', () => {
   let buyerToken = '';
@@ -68,9 +89,9 @@ describe('Integration Test: Orders 4-Stage COD Lifecycle & Anti-IDOR API', () =>
     );
 
     expect(res.status).toBe(200);
-    const json: any = await res.json();
+    const json = await readJson<ApiEnvelope<CheckoutOrdersDto>>(res);
     expect(json.success).toBe(true);
-    testOrderId = json.data.orders[0].order_id;
+    testOrderId = json.data.orders[0]!.order_id;
     expect(testOrderId).toBeDefined();
   });
 
@@ -81,10 +102,10 @@ describe('Integration Test: Orders 4-Stage COD Lifecycle & Anti-IDOR API', () =>
       })
     );
     expect(res.status).toBe(200);
-    const json: any = await res.json();
+    const json = await readJson<ApiEnvelope<BuyerOrderSummaryDto[]>>(res);
     expect(json.success).toBe(true);
     expect(Array.isArray(json.data)).toBe(true);
-    expect(json.data.some((o: any) => o.id === testOrderId)).toBe(true);
+    expect(json.data.some((o) => o.id === testOrderId)).toBe(true);
   });
 
   it('GET /api/v1/orders/:id membaca detail pesanan lengkap beserta status history', async () => {
@@ -94,7 +115,7 @@ describe('Integration Test: Orders 4-Stage COD Lifecycle & Anti-IDOR API', () =>
       })
     );
     expect(res.status).toBe(200);
-    const json: any = await res.json();
+    const json = await readJson<ApiEnvelope<OrderDetailDto>>(res);
     expect(json.success).toBe(true);
     expect(json.data.id).toBe(testOrderId);
     expect(json.data.status).toBe('PENDING_MERCHANT_CONFIRMATION');
@@ -109,7 +130,7 @@ describe('Integration Test: Orders 4-Stage COD Lifecycle & Anti-IDOR API', () =>
       })
     );
     expect(res.status).toBe(403);
-    const json: any = await res.json();
+    const json = await readJson<ApiEnvelope<null>>(res);
     expect(json.success).toBe(false);
     expect(json.code).toBe('FORBIDDEN');
   });
@@ -122,7 +143,7 @@ describe('Integration Test: Orders 4-Stage COD Lifecycle & Anti-IDOR API', () =>
       })
     );
     expect(res.status).toBe(200);
-    const json: any = await res.json();
+    const json = await readJson<ApiEnvelope<OrderTransitionDto>>(res);
     expect(json.success).toBe(true);
     expect(json.data.status).toBe('ACCEPTED');
   });
@@ -135,7 +156,7 @@ describe('Integration Test: Orders 4-Stage COD Lifecycle & Anti-IDOR API', () =>
       })
     );
     expect(res.status).toBe(200);
-    const json: any = await res.json();
+    const json = await readJson<ApiEnvelope<OrderTransitionDto>>(res);
     expect(json.success).toBe(true);
     expect(json.data.status).toBe('READY_FOR_PICKUP');
   });
@@ -148,7 +169,7 @@ describe('Integration Test: Orders 4-Stage COD Lifecycle & Anti-IDOR API', () =>
       })
     );
     expect(res.status).toBe(200);
-    const json: any = await res.json();
+    const json = await readJson<ApiEnvelope<OrderTransitionDto>>(res);
     expect(json.success).toBe(true);
     expect(json.data.status).toBe('RECEIVED_BY_BUYER');
     expect(json.data.payment_status).toBe('UNPAID');
@@ -162,7 +183,7 @@ describe('Integration Test: Orders 4-Stage COD Lifecycle & Anti-IDOR API', () =>
       })
     );
     expect(res.status).toBe(200);
-    const json: any = await res.json();
+    const json = await readJson<ApiEnvelope<OrderTransitionDto>>(res);
     expect(json.success).toBe(true);
     expect(json.data.status).toBe('COMPLETED');
     expect(json.data.payment_status).toBe('PAID');
@@ -208,8 +229,8 @@ describe('Integration Test: Orders 4-Stage COD Lifecycle & Anti-IDOR API', () =>
         }),
       })
     );
-    const jsonOrder: any = await resOrder.json();
-    const cancelOrderId = jsonOrder.data.orders[0].order_id;
+    const jsonOrder = await readJson<ApiEnvelope<CheckoutOrdersDto>>(resOrder);
+    const cancelOrderId = jsonOrder.data.orders[0]!.order_id;
 
     // Stok berkurang 2
     const intermediateStock = (await prisma.productVariant.findUnique({
@@ -229,7 +250,7 @@ describe('Integration Test: Orders 4-Stage COD Lifecycle & Anti-IDOR API', () =>
       })
     );
     expect(cancelRes.status).toBe(200);
-    const cancelJson: any = await cancelRes.json();
+    const cancelJson = await readJson<ApiEnvelope<OrderTransitionDto>>(cancelRes);
     expect(cancelJson.success).toBe(true);
     expect(cancelJson.data.status).toBe('CANCELLED');
 
@@ -238,5 +259,72 @@ describe('Integration Test: Orders 4-Stage COD Lifecycle & Anti-IDOR API', () =>
       where: { id: testVariantId },
     }))!.stockQuantity;
     expect(restoredStock).toBe(initialStock);
+  });
+
+  it('Audit Trail Pelunasan Awal (W2): mark-paid sebelum confirm-received tetap mencatat OrderStatusHistory', async () => {
+    const createRes = await app.handle(
+      new Request('http://localhost/api/v1/checkout', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${buyerToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          items: [{ product_variant_id: testVariantId, quantity: 1 }],
+          fulfillment_options: { [merchantStoreId]: 'PICKUP' },
+          handover_location: 'Kantin Utama',
+        }),
+      })
+    );
+    expect(createRes.status).toBe(200);
+    const createJson = await readJson<ApiEnvelope<CheckoutOrdersDto>>(createRes);
+    const earlyOrderId = createJson.data.orders[0]!.order_id;
+
+    await app.handle(
+      new Request(`http://localhost/api/v1/merchant/orders/${earlyOrderId}/accept`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${merchantToken}` },
+      })
+    );
+    await app.handle(
+      new Request(`http://localhost/api/v1/merchant/orders/${earlyOrderId}/ready-for-pickup`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${merchantToken}` },
+      })
+    );
+
+    const markPaidRes = await app.handle(
+      new Request(`http://localhost/api/v1/merchant/orders/${earlyOrderId}/mark-paid`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${merchantToken}` },
+      })
+    );
+    expect(markPaidRes.status).toBe(200);
+    const markPaidJson = await readJson<ApiEnvelope<OrderTransitionDto>>(markPaidRes);
+    expect(markPaidJson.data.status).toBe('READY_FOR_PICKUP');
+    expect(markPaidJson.data.payment_status).toBe('PAID');
+
+    const detailRes = await app.handle(
+      new Request(`http://localhost/api/v1/orders/${earlyOrderId}`, {
+        headers: { Authorization: `Bearer ${buyerToken}` },
+      })
+    );
+    const detailJson = await readJson<ApiEnvelope<OrderDetailDto>>(detailRes);
+    const paidAuditEntry = detailJson.data.status_history.find((h) =>
+      h.note?.includes('Pembayaran tunai COD telah dikonfirmasi lunas oleh merchant')
+    );
+    expect(paidAuditEntry).toBeDefined();
+
+    // Tutup siklus dengan confirm-received -> otomatis COMPLETED karena sudah PAID
+    const recvRes = await app.handle(
+      new Request(`http://localhost/api/v1/orders/${earlyOrderId}/confirm-received`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${buyerToken}` },
+      })
+    );
+    expect(recvRes.status).toBe(200);
+    const recvJson = await readJson<ApiEnvelope<OrderTransitionDto>>(recvRes);
+    expect(recvJson.data.status).toBe('COMPLETED');
+    expect(recvJson.data.payment_status).toBe('PAID');
   });
 });

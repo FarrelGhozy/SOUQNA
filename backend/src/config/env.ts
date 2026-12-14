@@ -39,9 +39,12 @@ function buildDatabaseUrl(): string {
   return `mysql://${auth}@${host}:${port}/${database}?sslmode=prefer`;
 }
 
-function resolveBetterAuthSecret(): string {
-  const secret = (process.env.BETTER_AUTH_SECRET || '').trim();
-  if (IS_TEST && (!secret || PLACEHOLDER_SECRETS.has(secret))) {
+export function resolveBetterAuthSecret(
+  rawSecret: string | undefined = process.env.BETTER_AUTH_SECRET,
+  isTestEnv: boolean = IS_TEST
+): string {
+  const secret = (rawSecret || '').trim();
+  if (isTestEnv && (!secret || PLACEHOLDER_SECRETS.has(secret))) {
     return 'test_only_better_auth_secret_min_32_characters_key';
   }
   if (!secret || PLACEHOLDER_SECRETS.has(secret) || secret.length < 32) {
@@ -52,7 +55,7 @@ function resolveBetterAuthSecret(): string {
   return secret;
 }
 
-function parsePort(raw: string | undefined): number {
+export function parsePort(raw: string | undefined): number {
   const parsed = Number(raw || 3000);
   if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65535) {
     throw new Error(`PORT tidak valid: "${raw}"`);

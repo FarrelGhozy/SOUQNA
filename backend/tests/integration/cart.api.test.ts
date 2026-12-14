@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeAll } from 'bun:test';
 import { app } from '../../src/app.js';
 import { prisma } from '../../src/config/db.js';
-import { signInTestUser, signUpTestUser } from '../helpers/auth.js';
+import { readJson, signInTestUser, signUpTestUser, type ApiEnvelope } from '../helpers/auth.js';
 
 describe('Integration Test: Cart Operations & Anti-IDOR API', () => {
   let userAToken = '';
@@ -45,7 +45,7 @@ describe('Integration Test: Cart Operations & Anti-IDOR API', () => {
       })
     );
     expect(res.status).toBe(200);
-    const json: any = await res.json();
+    const json = await readJson<ApiEnvelope<{ stores: unknown[] }>>(res);
     expect(json.success).toBe(true);
     expect(Array.isArray(json.data.stores)).toBe(true);
   });
@@ -65,7 +65,7 @@ describe('Integration Test: Cart Operations & Anti-IDOR API', () => {
       })
     );
     expect(res.status).toBe(200);
-    const json: any = await res.json();
+    const json = await readJson<ApiEnvelope<{ id: string }>>(res);
     expect(json.success).toBe(true);
     expect(json.data.id).toBeDefined();
     cartItemId = json.data.id;
@@ -86,7 +86,7 @@ describe('Integration Test: Cart Operations & Anti-IDOR API', () => {
       })
     );
     expect(res.status).toBe(400);
-    const json: any = await res.json();
+    const json = await readJson<ApiEnvelope<null>>(res);
     expect(json.success).toBe(false);
     expect(json.code).toBe('INSUFFICIENT_STOCK');
   });
@@ -103,7 +103,7 @@ describe('Integration Test: Cart Operations & Anti-IDOR API', () => {
       })
     );
     expect(res.status).toBe(200);
-    const json: any = await res.json();
+    const json = await readJson<ApiEnvelope<{ quantity: number }>>(res);
     expect(json.success).toBe(true);
     expect(json.data.quantity).toBe(3);
   });
@@ -120,7 +120,7 @@ describe('Integration Test: Cart Operations & Anti-IDOR API', () => {
       })
     );
     expect(res.status).toBe(404); // Scoped to userId, item milik user lain dianggap not found
-    const json: any = await res.json();
+    const json = await readJson<ApiEnvelope<null>>(res);
     expect(json.success).toBe(false);
   });
 
@@ -142,7 +142,7 @@ describe('Integration Test: Cart Operations & Anti-IDOR API', () => {
       })
     );
     expect(res.status).toBe(200);
-    const json: any = await res.json();
+    const json = await readJson<ApiEnvelope<{ success: boolean }>>(res);
     expect(json.success).toBe(true);
   });
 });

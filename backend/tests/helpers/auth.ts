@@ -2,6 +2,23 @@ export interface TestApp {
   handle(request: Request): Promise<Response>;
 }
 
+export interface ApiEnvelope<T> {
+  success: boolean;
+  code?: string;
+  message?: string;
+  data: T;
+  meta?: {
+    page: number;
+    limit: number;
+    total_items: number;
+    total_pages: number;
+  };
+}
+
+export async function readJson<T>(res: Response): Promise<T> {
+  return (await res.json()) as T;
+}
+
 export interface AuthSessionResult {
   token: string;
   user: {
