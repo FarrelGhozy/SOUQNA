@@ -143,12 +143,12 @@ CheckoutPreviewStoreGroup:
         type: object
         required: [variant_id, product_name, variant_label, unit_price, quantity, line_total]
         properties:
-          variant_id: { type: string }
-          product_name: { type: string }
-          variant_label: { type: string }
-          unit_price: { type: number }
-          quantity: { type: integer }
-          line_total: { type: number }
+          variant_id: { type: string, example: "var-02a" }
+          product_name: { type: string, example: "Es Teh Lemon Madu" }
+          variant_label: { type: string, example: "Gelas Besar" }
+          unit_price: { type: number, example: 10000 }
+          quantity: { type: integer, example: 4 }
+          line_total: { type: number, example: 40000 }
     store_subtotal:
       type: number
       example: 40000
@@ -290,9 +290,9 @@ OrderItemView:
       type: object
       nullable: true
       properties:
-        id: { type: string }
-        rating: { type: integer }
-        review_text: { type: string, nullable: true }
+        id: { type: string, example: "rev-01" }
+        rating: { type: integer, example: 5 }
+        review_text: { type: string, nullable: true, example: "Mantap dan cepat." }
 
 OrderStatusHistoryView:
   type: object
@@ -397,12 +397,13 @@ CheckoutDetailResponse:
     created_at:
       type: string
       format: date-time
+      example: "2026-11-14T09:00:00.000Z"
     voucher:
       type: object
       nullable: true
       properties:
-        code: { type: string }
-        discount_amount: { type: number }
+        code: { type: string, example: "HEMAT5K" }
+        discount_amount: { type: number, example: 5000 }
     orders:
       type: array
       items:

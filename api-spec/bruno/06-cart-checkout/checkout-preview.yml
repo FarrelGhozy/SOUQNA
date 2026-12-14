@@ -2,6 +2,8 @@ info:
   name: Checkout Preview
   type: http
   seq: 5
+  tags:
+    - 06-cart-checkout
 http:
   method: POST
   url: "{{apiBaseUrl}}/checkout/preview"
@@ -11,12 +13,296 @@ http:
       token: "{{accessToken}}"
   body:
     type: json
-    data: "{\n  \"items\": [\n    {\n      \"product_variant_id\": \"{{variantId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillment_options\": {\n    \"store-01\": \"PICKUP\"\n  },\n  \"voucher_code\": \"HEMAT5K\"\n}"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+    data: |-
+      {
+        "items": [
+          {
+            "product_variant_id": "{{variantId}}",
+            "quantity": 1
+          }
+        ],
+        "fulfillment_options": {
+          "store-01": "PICKUP"
+        },
+        "voucher_code": "HEMAT5K"
+      }
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Simulasi checkout berhasil dihitung
+    request:
+      url: "{{apiBaseUrl}}/checkout/preview"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "items": [
+              {
+                "product_variant_id": "{{variantId}}",
+                "quantity": 1
+              }
+            ],
+            "fulfillment_options": {
+              "store-01": "PICKUP"
+            },
+            "voucher_code": "HEMAT5K"
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Simulasi checkout berhasil dihitung.",
+            "data": {
+              "stores": [
+                {
+                  "store_id": "store-01",
+                  "store_name": "Kantin Barokah UNIDA",
+                  "pickup_location": "Kantin Utama Kampus Siman",
+                  "fulfillment_option": "PICKUP",
+                  "delivery_fee": 0,
+                  "items": [
+                    {
+                      "variant_id": "var-02a",
+                      "product_name": "Es Teh Lemon Madu",
+                      "variant_label": "Gelas Besar",
+                      "unit_price": 10000,
+                      "quantity": 4,
+                      "line_total": 40000
+                    }
+                  ],
+                  "store_subtotal": 40000,
+                  "discount_amount": 5000,
+                  "grand_total": 35000
+                }
+              ],
+              "subtotal": 40000,
+              "delivery_fee_total": 0,
+              "discount_total": 5000,
+              "grand_total": 35000,
+              "voucher": {
+                "code": "HEMAT5K",
+                "description": "Potongan 5rb min belanja 30rb",
+                "discount_amount": 5000
+              }
+            }
+          }
+  - name: 400 Response (Insufficient Stock)
+    description: 400 Insufficient Stock
+    request:
+      url: "{{apiBaseUrl}}/checkout/preview"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "items": [
+              {
+                "product_variant_id": "{{variantId}}",
+                "quantity": 1
+              }
+            ],
+            "fulfillment_options": {
+              "store-01": "PICKUP"
+            },
+            "voucher_code": "HEMAT5K"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Stok produk \"Es Teh Lemon Madu (Gelas Besar)\" tidak mencukupi (sisa 2).",
+            "code": "INSUFFICIENT_STOCK"
+          }
+  - name: 400 Response (Invalid Voucher)
+    description: 400 Invalid Voucher
+    request:
+      url: "{{apiBaseUrl}}/checkout/preview"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "items": [
+              {
+                "product_variant_id": "{{variantId}}",
+                "quantity": 1
+              }
+            ],
+            "fulfillment_options": {
+              "store-01": "PICKUP"
+            },
+            "voucher_code": "HEMAT5K"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Subtotal belanja belum mencapai batas minimal kupon (Rp 30.000).",
+            "code": "INVALID_VOUCHER"
+          }
+  - name: 400 Response (Empty Cart)
+    description: 400 Empty Cart
+    request:
+      url: "{{apiBaseUrl}}/checkout/preview"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "items": [
+              {
+                "product_variant_id": "{{variantId}}",
+                "quantity": 1
+              }
+            ],
+            "fulfillment_options": {
+              "store-01": "PICKUP"
+            },
+            "voucher_code": "HEMAT5K"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Keranjang belanja kosong.",
+            "code": "BAD_REQUEST"
+          }
+  - name: 401 Response
+    description: "Token tidak ada, tidak valid, atau sesi kedaluwarsa"
+    request:
+      url: "{{apiBaseUrl}}/checkout/preview"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "items": [
+              {
+                "product_variant_id": "{{variantId}}",
+                "quantity": 1
+              }
+            ],
+            "fulfillment_options": {
+              "store-01": "PICKUP"
+            },
+            "voucher_code": "HEMAT5K"
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 404 Response
+    description: Varian produk pada payload tidak ditemukan
+    request:
+      url: "{{apiBaseUrl}}/checkout/preview"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "items": [
+              {
+                "product_variant_id": "{{variantId}}",
+                "quantity": 1
+              }
+            ],
+            "fulfillment_options": {
+              "store-01": "PICKUP"
+            },
+            "voucher_code": "HEMAT5K"
+          }
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Varian ID var-99z tidak ditemukan.",
+            "code": "NOT_FOUND"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/checkout/preview"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "items": [
+              {
+                "product_variant_id": "{{variantId}}",
+                "quantity": 1
+              }
+            ],
+            "fulfillment_options": {
+              "store-01": "PICKUP"
+            },
+            "voucher_code": "HEMAT5K"
+          }
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   assertions:
     - expression: res.status
@@ -25,4 +311,116 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Simulasi perhitungan checkout multi-toko dan diskon voucher COD\n\n- **Endpoint:** `POST /api/v1/checkout/preview`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\nMenghitung subtotal, ongkir per toko, diskon voucher dengan pembulatan kelipatan Rp 100 (round100) yang dialokasikan proporsional per toko tanpa memutasi stok.\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"Simulasi checkout berhasil dihitung.\",\n  \"data\": {\n    \"stores\": [\n      {\n        \"store_id\": \"store-01\",\n        \"store_name\": \"Kantin Barokah UNIDA\",\n        \"pickup_location\": \"Kantin Utama Kampus Siman\",\n        \"fulfillment_option\": \"PICKUP\",\n        \"delivery_fee\": 0,\n        \"items\": [\n          {\n            \"variant_id\": \"var-02a\",\n            \"product_name\": \"Es Teh Lemon Madu\",\n            \"variant_label\": \"Gelas Besar\",\n            \"unit_price\": 10000,\n            \"quantity\": 4,\n            \"line_total\": 40000\n          }\n        ],\n        \"store_subtotal\": 40000,\n        \"discount_amount\": 5000,\n        \"grand_total\": 35000\n      }\n    ],\n    \"subtotal\": 40000,\n    \"delivery_fee_total\": 0,\n    \"discount_total\": 5000,\n    \"grand_total\": 35000,\n    \"voucher\": {\n      \"code\": \"HEMAT5K\",\n      \"description\": \"Potongan 5rb min belanja 30rb\",\n      \"discount_amount\": 5000\n    }\n  }\n}\n```\n\n### Contoh Response Error (`400`, berlaku pula untuk `400`, `401`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Validasi data masukan tidak sesuai spesifikasi.\",\n  \"code\": \"VALIDATION_ERROR\",\n  \"errors\": [\n    {\n      \"field\": \"email\",\n      \"message\": \"Format email tidak valid\"\n    }\n  ]\n}\n```"
+docs: |-
+  ## Simulasi perhitungan checkout multi-toko dan diskon voucher COD
+
+  - **Endpoint:** `POST /api/v1/checkout/preview`
+  - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
+
+  Menghitung subtotal, ongkir per toko, diskon voucher dengan pembulatan kelipatan Rp 100 (round100) yang dialokasikan proporsional per toko tanpa memutasi stok.
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Simulasi checkout berhasil dihitung |
+  | `400` | `INSUFFICIENT_STOCK` | 400 Insufficient Stock |
+  | `400` | `INVALID_VOUCHER` | 400 Invalid Voucher |
+  | `400` | `BAD_REQUEST` | 400 Empty Cart |
+  | `401` | `UNAUTHORIZED` | Token tidak ada, tidak valid, atau sesi kedaluwarsa |
+  | `404` | `NOT_FOUND` | Varian produk pada payload tidak ditemukan |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Simulasi checkout berhasil dihitung.",
+    "data": {
+      "stores": [
+        {
+          "store_id": "store-01",
+          "store_name": "Kantin Barokah UNIDA",
+          "pickup_location": "Kantin Utama Kampus Siman",
+          "fulfillment_option": "PICKUP",
+          "delivery_fee": 0,
+          "items": [
+            {
+              "variant_id": "var-02a",
+              "product_name": "Es Teh Lemon Madu",
+              "variant_label": "Gelas Besar",
+              "unit_price": 10000,
+              "quantity": 4,
+              "line_total": 40000
+            }
+          ],
+          "store_subtotal": 40000,
+          "discount_amount": 5000,
+          "grand_total": 35000
+        }
+      ],
+      "subtotal": 40000,
+      "delivery_fee_total": 0,
+      "discount_total": 5000,
+      "grand_total": 35000,
+      "voucher": {
+        "code": "HEMAT5K",
+        "description": "Potongan 5rb min belanja 30rb",
+        "discount_amount": 5000
+      }
+    }
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Insufficient Stock)`)
+  ```json
+  {
+    "success": false,
+    "message": "Stok produk \"Es Teh Lemon Madu (Gelas Besar)\" tidak mencukupi (sisa 2).",
+    "code": "INSUFFICIENT_STOCK"
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Invalid Voucher)`)
+  ```json
+  {
+    "success": false,
+    "message": "Subtotal belanja belum mencapai batas minimal kupon (Rp 30.000).",
+    "code": "INVALID_VOUCHER"
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Empty Cart)`)
+  ```json
+  {
+    "success": false,
+    "message": "Keranjang belanja kosong.",
+    "code": "BAD_REQUEST"
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`404 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Varian ID var-99z tidak ditemukan.",
+    "code": "NOT_FOUND"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

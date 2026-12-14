@@ -2,6 +2,8 @@ info:
   name: Confirm Received (COD Paid)
   type: http
   seq: 4
+  tags:
+    - 07-orders
 http:
   method: POST
   url: "{{apiBaseUrl}}/orders/{{orderId}}/confirm-received"
@@ -9,11 +11,131 @@ http:
     type: bearer
     bearer:
       token: "{{accessToken}}"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Penerimaan barang COD dikonfirmasi
+    request:
+      url: "{{apiBaseUrl}}/orders/{{orderId}}/confirm-received"
+      method: POST
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Pesanan telah selesai dan lunas tunai.",
+            "data": {
+              "order_id": "ord-20261114-01",
+              "status": "RECEIVED_BY_BUYER",
+              "payment_status": "UNPAID"
+            }
+          }
+  - name: 400 Response
+    description: Status pesanan belum siap diambil atau sedang diantar
+    request:
+      url: "{{apiBaseUrl}}/orders/{{orderId}}/confirm-received"
+      method: POST
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Pesanan dengan status PENDING_MERCHANT_CONFIRMATION tidak dapat dikonfirmasi penerimaannya.",
+            "code": "BAD_REQUEST"
+          }
+  - name: 401 Response
+    description: "Token tidak ada, tidak valid, atau sesi kedaluwarsa"
+    request:
+      url: "{{apiBaseUrl}}/orders/{{orderId}}/confirm-received"
+      method: POST
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 403 Response
+    description: Hanya pembeli pemilik pesanan yang dapat mengonfirmasi
+    request:
+      url: "{{apiBaseUrl}}/orders/{{orderId}}/confirm-received"
+      method: POST
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Hanya pembeli pemesan yang dapat mengonfirmasi serah terima pesanan.",
+            "code": "FORBIDDEN"
+          }
+  - name: 404 Response
+    description: Pesanan tidak ditemukan
+    request:
+      url: "{{apiBaseUrl}}/orders/{{orderId}}/confirm-received"
+      method: POST
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Pesanan tidak ditemukan.",
+            "code": "NOT_FOUND"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/orders/{{orderId}}/confirm-received"
+      method: POST
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   assertions:
     - expression: res.status
@@ -22,4 +144,78 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Konfirmasi penerimaan barang COD oleh pembeli\n\n- **Endpoint:** `POST /api/v1/orders/{id}/confirm-received`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\nHanya valid dari status READY_FOR_PICKUP atau OUT_FOR_DELIVERY. Jika payment_status sudah PAID -> COMPLETED, jika masih UNPAID -> RECEIVED_BY_BUYER.\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"Pesanan telah selesai dan lunas tunai.\",\n  \"data\": {\n    \"order_id\": \"ord-20261114-01\",\n    \"status\": \"RECEIVED_BY_BUYER\",\n    \"payment_status\": \"UNPAID\"\n  }\n}\n```\n\n### Contoh Response Error (`400`, berlaku pula untuk `400`, `401`, `403`, `404`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Validasi data masukan tidak sesuai spesifikasi.\",\n  \"code\": \"VALIDATION_ERROR\",\n  \"errors\": [\n    {\n      \"field\": \"email\",\n      \"message\": \"Format email tidak valid\"\n    }\n  ]\n}\n```"
+docs: |-
+  ## Konfirmasi penerimaan barang COD oleh pembeli
+
+  - **Endpoint:** `POST /api/v1/orders/{id}/confirm-received`
+  - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
+
+  Hanya valid dari status READY_FOR_PICKUP atau OUT_FOR_DELIVERY. Jika payment_status sudah PAID -> COMPLETED, jika masih UNPAID -> RECEIVED_BY_BUYER.
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Penerimaan barang COD dikonfirmasi |
+  | `400` | `BAD_REQUEST` | Status pesanan belum siap diambil atau sedang diantar |
+  | `401` | `UNAUTHORIZED` | Token tidak ada, tidak valid, atau sesi kedaluwarsa |
+  | `403` | `FORBIDDEN` | Hanya pembeli pemilik pesanan yang dapat mengonfirmasi |
+  | `404` | `NOT_FOUND` | Pesanan tidak ditemukan |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Pesanan telah selesai dan lunas tunai.",
+    "data": {
+      "order_id": "ord-20261114-01",
+      "status": "RECEIVED_BY_BUYER",
+      "payment_status": "UNPAID"
+    }
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Pesanan dengan status PENDING_MERCHANT_CONFIRMATION tidak dapat dikonfirmasi penerimaannya.",
+    "code": "BAD_REQUEST"
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`403 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Hanya pembeli pemesan yang dapat mengonfirmasi serah terima pesanan.",
+    "code": "FORBIDDEN"
+  }
+  ```
+
+  ### Contoh Response Error (`404 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Pesanan tidak ditemukan.",
+    "code": "NOT_FOUND"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

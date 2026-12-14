@@ -2,6 +2,8 @@ info:
   name: Get Cart
   type: http
   seq: 1
+  tags:
+    - 06-cart-checkout
 http:
   method: GET
   url: "{{apiBaseUrl}}/cart"
@@ -9,11 +11,101 @@ http:
     type: bearer
     bearer:
       token: "{{accessToken}}"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Keranjang belanja berhasil dimuat
+    request:
+      url: "{{apiBaseUrl}}/cart"
+      method: GET
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Keranjang belanja berhasil dimuat.",
+            "data": {
+              "stores": [
+                {
+                  "store": {
+                    "id": "store-01",
+                    "name": "Kantin Barokah UNIDA",
+                    "slug": "kantin-barokah-unida",
+                    "pickup_location": "Kantin Utama Kampus Siman",
+                    "delivery_available": true,
+                    "delivery_fee": 2000
+                  },
+                  "items": [
+                    {
+                      "id": "ci-01",
+                      "variant_id": "var-02a",
+                      "product_id": "prod-02",
+                      "product_name": "Es Teh Lemon Madu",
+                      "variant_label": "Gelas Besar",
+                      "price": 10000,
+                      "quantity": 4,
+                      "stock_quantity": 30,
+                      "is_out_of_stock": false,
+                      "line_total": 40000,
+                      "image_url": "https://cdn.example.com/products/prod-02.jpg"
+                    }
+                  ],
+                  "subtotal": 40000
+                }
+              ],
+              "total_items": 4,
+              "grand_subtotal": 40000
+            }
+          }
+  - name: 401 Response
+    description: "Token tidak ada, tidak valid, atau sesi kedaluwarsa"
+    request:
+      url: "{{apiBaseUrl}}/cart"
+      method: GET
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/cart"
+      method: GET
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   assertions:
     - expression: res.status
@@ -22,4 +114,73 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Mengambil keranjang pengguna terkelompok per toko penjual\n\n- **Endpoint:** `GET /api/v1/cart`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"Keranjang belanja berhasil dimuat.\",\n  \"data\": {\n    \"stores\": [\n      {\n        \"store\": {\n          \"id\": \"store-01\",\n          \"name\": \"Kantin Barokah UNIDA\",\n          \"slug\": \"kantin-barokah-unida\",\n          \"pickup_location\": \"Kantin Utama Kampus Siman\",\n          \"delivery_available\": true,\n          \"delivery_fee\": 2000\n        },\n        \"items\": [\n          {\n            \"id\": \"ci-01\",\n            \"variant_id\": \"var-02a\",\n            \"product_id\": \"prod-02\",\n            \"product_name\": \"Es Teh Lemon Madu\",\n            \"variant_label\": \"Gelas Besar\",\n            \"price\": 10000,\n            \"quantity\": 4,\n            \"stock_quantity\": 30,\n            \"is_out_of_stock\": false,\n            \"line_total\": 40000,\n            \"image_url\": \"https://cdn.example.com/products/prod-02.jpg\"\n          }\n        ],\n        \"subtotal\": 40000\n      }\n    ],\n    \"total_items\": 4,\n    \"grand_subtotal\": 40000\n  }\n}\n```\n\n### Contoh Response Error (`401`, berlaku pula untuk `401`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.\",\n  \"code\": \"UNAUTHORIZED\"\n}\n```"
+docs: |-
+  ## Mengambil keranjang pengguna terkelompok per toko penjual
+
+  - **Endpoint:** `GET /api/v1/cart`
+  - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Keranjang belanja berhasil dimuat |
+  | `401` | `UNAUTHORIZED` | Token tidak ada, tidak valid, atau sesi kedaluwarsa |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Keranjang belanja berhasil dimuat.",
+    "data": {
+      "stores": [
+        {
+          "store": {
+            "id": "store-01",
+            "name": "Kantin Barokah UNIDA",
+            "slug": "kantin-barokah-unida",
+            "pickup_location": "Kantin Utama Kampus Siman",
+            "delivery_available": true,
+            "delivery_fee": 2000
+          },
+          "items": [
+            {
+              "id": "ci-01",
+              "variant_id": "var-02a",
+              "product_id": "prod-02",
+              "product_name": "Es Teh Lemon Madu",
+              "variant_label": "Gelas Besar",
+              "price": 10000,
+              "quantity": 4,
+              "stock_quantity": 30,
+              "is_out_of_stock": false,
+              "line_total": 40000,
+              "image_url": "https://cdn.example.com/products/prod-02.jpg"
+            }
+          ],
+          "subtotal": 40000
+        }
+      ],
+      "total_items": 4,
+      "grand_subtotal": 40000
+    }
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

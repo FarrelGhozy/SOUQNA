@@ -2,21 +2,188 @@ info:
   name: Refresh Token
   type: http
   seq: 5
+  tags:
+    - 02-auth
 http:
   method: POST
   url: "{{apiBaseUrl}}/auth/refresh"
   body:
     type: json
-    data: "{\n  \"refresh_token\": \"{{refreshToken}}\"\n}"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+    data: |-
+      {
+        "refresh_token": "{{refreshToken}}"
+      }
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Token berhasil diperbarui
+    request:
+      url: "{{apiBaseUrl}}/auth/refresh"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "refresh_token": "{{refreshToken}}"
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Token berhasil diperbarui.",
+            "data": {
+              "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+              "refresh_token": "rt_rotated_1a2b3c..."
+            }
+          }
+  - name: 400 Response
+    description: Refresh token tidak disertakan
+    request:
+      url: "{{apiBaseUrl}}/auth/refresh"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "refresh_token": "{{refreshToken}}"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Refresh token wajib disertakan.",
+            "code": "VALIDATION_ERROR"
+          }
+  - name: 401 Response (Invalid or Expired Refresh Token)
+    description: 401 Invalid or Expired Refresh Token
+    request:
+      url: "{{apiBaseUrl}}/auth/refresh"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "refresh_token": "{{refreshToken}}"
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Sesi refresh token telah kadaluarsa.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 401 Response (Refresh Token Reuse Detected)
+    description: 401 Refresh Token Reuse Detected
+    request:
+      url: "{{apiBaseUrl}}/auth/refresh"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "refresh_token": "{{refreshToken}}"
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Deteksi pemakaian ulang refresh token. Seluruh sesi dicabut demi keamanan.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 403 Response
+    description: Akun telah dinonaktifkan
+    request:
+      url: "{{apiBaseUrl}}/auth/refresh"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "refresh_token": "{{refreshToken}}"
+          }
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Akun telah dinonaktifkan.",
+            "code": "FORBIDDEN"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/auth/refresh"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "refresh_token": "{{refreshToken}}"
+          }
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   scripts:
     - type: after-response
-      code: "const data = res.body?.data;\nif (res.status === 200 && data?.access_token) {\n  bru.setEnvVar(\"accessToken\", data.access_token);\n  if (data.refresh_token) {\n    bru.setEnvVar(\"refreshToken\", data.refresh_token);\n  }\n}"
+      code: |-
+        const data = res.body?.data;
+        if (res.status === 200 && data?.access_token) {
+          bru.setEnvVar("accessToken", data.access_token);
+          if (data.refresh_token) {
+            bru.setEnvVar("refreshToken", data.refresh_token);
+          }
+        }
   assertions:
     - expression: res.status
       operator: eq
@@ -24,4 +191,77 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Rotasi access token dengan refresh token\n\n- **Endpoint:** `POST /api/v1/auth/refresh`\n- **Autentikasi:** Publik (tanpa token)\n\nMencabut refresh_token lama dan menerbitkan pasangan access_token + refresh_token baru. Jika refresh_token yang sudah dicabut dipakai ulang (reuse detection), seluruh token aktif user dicabut.\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"Token berhasil diperbarui.\",\n  \"data\": {\n    \"access_token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n    \"refresh_token\": \"rt_rotated_1a2b3c...\"\n  }\n}\n```\n\n### Contoh Response Error (`401`, berlaku pula untuk `401`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.\",\n  \"code\": \"UNAUTHORIZED\"\n}\n```"
+docs: |-
+  ## Rotasi access token dengan refresh token
+
+  - **Endpoint:** `POST /api/v1/auth/refresh`
+  - **Autentikasi:** Publik (tanpa token)
+
+  Mencabut refresh_token lama dan menerbitkan pasangan access_token + refresh_token baru. Jika refresh_token yang sudah dicabut dipakai ulang (reuse detection), seluruh token aktif user dicabut.
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Token berhasil diperbarui |
+  | `400` | `VALIDATION_ERROR` | Refresh token tidak disertakan |
+  | `401` | `UNAUTHORIZED` | 401 Invalid or Expired Refresh Token |
+  | `401` | `UNAUTHORIZED` | 401 Refresh Token Reuse Detected |
+  | `403` | `FORBIDDEN` | Akun telah dinonaktifkan |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Token berhasil diperbarui.",
+    "data": {
+      "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+      "refresh_token": "rt_rotated_1a2b3c..."
+    }
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Refresh token wajib disertakan.",
+    "code": "VALIDATION_ERROR"
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response (Invalid or Expired Refresh Token)`)
+  ```json
+  {
+    "success": false,
+    "message": "Sesi refresh token telah kadaluarsa.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response (Refresh Token Reuse Detected)`)
+  ```json
+  {
+    "success": false,
+    "message": "Deteksi pemakaian ulang refresh token. Seluruh sesi dicabut demi keamanan.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`403 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Akun telah dinonaktifkan.",
+    "code": "FORBIDDEN"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

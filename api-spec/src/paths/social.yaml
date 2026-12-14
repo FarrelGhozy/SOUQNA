@@ -18,8 +18,30 @@
                 data:
                   type: array
                   items: { $ref: "#/components/schemas/WishlistItemResponse" }
+            example:
+              success: true
+              message: "Daftar wishlist berhasil dimuat."
+              data:
+                - id: "wl-01"
+                  product:
+                    id: "prod-01"
+                    name: "Nasi Ayam Geprek Sambal Matah"
+                    slug: "nasi-ayam-geprek-sambal-matah"
+                    description: "Ayam fillet crispy dengan sambal matah segar."
+                    status: "PUBLISHED"
+                    min_price: 13000
+                    max_price: 15000
+                    store:
+                      id: "store-01"
+                      name: "Kantin Barokah UNIDA"
+                      slug: "kantin-barokah-unida"
+                      pickup_location: "Kantin Utama Kampus Siman"
+                    image_url: "https://cdn.example.com/products/prod-01.jpg"
+                  created_at: "2026-11-14T08:00:00.000Z"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /wishlist/{productId}:
   post:
@@ -45,10 +67,26 @@
                 success: { type: boolean, enum: [true] }
                 message: { type: string }
                 data: { $ref: "#/components/schemas/WishlistAddResult" }
+            example:
+              success: true
+              message: "Produk berhasil ditambahkan ke wishlist."
+              data:
+                id: "wl-01"
+                product_id: "prod-01"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
       "404":
-        $ref: "#/components/responses/NotFoundError"
+        description: Produk tidak ditemukan atau toko tidak aktif
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Produk tidak ditemukan atau tidak tersedia."
+              code: "NOT_FOUND"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
   delete:
     tags: [Wishlist, Reviews & Chat]
     operationId: removeFromWishlist
@@ -72,8 +110,15 @@
                 success: { type: boolean, enum: [true] }
                 message: { type: string }
                 data: { $ref: "#/components/schemas/SuccessFlagResult" }
+            example:
+              success: true
+              message: "Produk berhasil dihapus dari wishlist."
+              data:
+                success: true
       "401":
         $ref: "#/components/responses/UnauthorizedError"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /order-items/{id}/review:
   post:
@@ -93,6 +138,9 @@
       content:
         application/json:
           schema: { $ref: "#/components/schemas/CreateReviewRequest" }
+          example:
+            rating: 5
+            review_text: "Pengantaran tepat waktu dan kemasan sangat rapi."
     responses:
       "200":
         description: Ulasan berhasil disimpan
@@ -105,14 +153,63 @@
                 success: { type: boolean, enum: [true] }
                 message: { type: string }
                 data: { $ref: "#/components/schemas/CreateReviewResult" }
+            example:
+              success: true
+              message: "Ulasan berhasil disimpan. Terima kasih atas masukan Anda."
+              data:
+                id: "rev-01"
+                rating: 5
+                review_text: "Pengantaran tepat waktu dan kemasan sangat rapi."
+                display_name: "Budi Santoso"
       "400":
-        $ref: "#/components/responses/BadRequestError"
+        description: Pesanan belum COMPLETED, item sudah diulas, atau rating di luar 1-5
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            examples:
+              OrderNotCompleted:
+                summary: "400 Order Not Completed"
+                value:
+                  success: false
+                  message: "Ulasan hanya dapat diberikan setelah pesanan berstatus Selesai (COMPLETED)."
+                  code: "BAD_REQUEST"
+              AlreadyReviewed:
+                summary: "400 Already Reviewed"
+                value:
+                  success: false
+                  message: "Item pesanan ini sudah pernah diulas sebelumnya."
+                  code: "BAD_REQUEST"
+              InvalidRating:
+                summary: "400 Invalid Rating"
+                value:
+                  success: false
+                  message: "Rating harus bernilai 1 hingga 5 bintang."
+                  code: "VALIDATION_ERROR"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
       "403":
-        $ref: "#/components/responses/ForbiddenError"
+        description: Hanya pembeli pemesan yang dapat mengulas item ini
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Hanya pembeli pemesan yang dapat mengulas item ini."
+              code: "FORBIDDEN"
       "404":
-        $ref: "#/components/responses/NotFoundError"
+        description: Item pesanan tidak ditemukan
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Item pesanan tidak ditemukan."
+              code: "NOT_FOUND"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /conversations:
   get:
@@ -135,8 +232,32 @@
                 data:
                   type: array
                   items: { $ref: "#/components/schemas/ConversationSummary" }
+            example:
+              success: true
+              message: "Daftar obrolan berhasil dimuat."
+              data:
+                - id: "conv-01"
+                  is_buyer_view: true
+                  unread_count: 1
+                  store:
+                    id: "store-01"
+                    name: "Kantin Barokah UNIDA"
+                    slug: "kantin-barokah-unida"
+                    logo_url: null
+                  buyer:
+                    id: "user-buyer-1"
+                    full_name: "Budi Santoso"
+                    avatar_url: "/images/avatars/avatar-student-m1.svg"
+                  latest_message:
+                    body: "Assalamu'alaikum, apakah ready hari ini?"
+                    sender_id: "user-buyer-1"
+                    is_read: false
+                    created_at: "2026-11-14T08:45:00.000Z"
+                  updated_at: "2026-11-14T08:45:00.000Z"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
   post:
     tags: [Wishlist, Reviews & Chat]
     operationId: startConversation
@@ -147,6 +268,8 @@
       content:
         application/json:
           schema: { $ref: "#/components/schemas/StartConversationRequest" }
+          example:
+            store_id: "store-01"
     responses:
       "200":
         description: Obrolan berhasil dimulai atau diambil
@@ -159,12 +282,48 @@
                 success: { type: boolean, enum: [true] }
                 message: { type: string }
                 data: { $ref: "#/components/schemas/StartConversationResult" }
+            example:
+              success: true
+              message: "Obrolan berhasil dimulai."
+              data:
+                id: "conv-01"
+                store:
+                  id: "store-01"
+                  name: "Kantin Barokah UNIDA"
+                  slug: "kantin-barokah-unida"
       "400":
-        $ref: "#/components/responses/BadRequestError"
+        description: Pelanggaran aturan peserta obrolan (mis. merchant wajib sertakan buyer_id atau self-chat)
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            examples:
+              SelfChatNotAllowed:
+                summary: "400 Self Chat Not Allowed"
+                value:
+                  success: false
+                  message: "Anda tidak dapat memulai obrolan dengan akun sendiri."
+                  code: "BAD_REQUEST"
+              MissingBuyerIdForMerchant:
+                summary: "400 Merchant Requires buyer_id"
+                value:
+                  success: false
+                  message: "ID pembeli wajib disertakan saat merchant memulai obrolan."
+                  code: "BAD_REQUEST"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
       "404":
-        $ref: "#/components/responses/NotFoundError"
+        description: Gerai toko tidak ditemukan
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Gerai toko tidak ditemukan."
+              code: "NOT_FOUND"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /conversations/{id}/read:
   post:
@@ -177,6 +336,7 @@
         in: path
         required: true
         schema: { type: string }
+        example: "conv-01"
     responses:
       "200":
         description: Pesan ditandai telah dibaca
@@ -189,10 +349,35 @@
                 success: { type: boolean, enum: [true] }
                 message: { type: string }
                 data: { $ref: "#/components/schemas/SuccessFlagResult" }
+            example:
+              success: true
+              message: "Pesan ditandai telah dibaca."
+              data:
+                success: true
       "401":
         $ref: "#/components/responses/UnauthorizedError"
       "403":
-        $ref: "#/components/responses/ForbiddenError"
+        description: Pengguna bukan peserta obrolan ini
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Akses ditolak: Anda bukan peserta obrolan ini."
+              code: "FORBIDDEN"
+      "404":
+        description: Obrolan tidak ditemukan
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Obrolan tidak ditemukan."
+              code: "NOT_FOUND"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /conversations/{id}/messages:
   get:
@@ -205,6 +390,7 @@
         in: path
         required: true
         schema: { type: string }
+        example: "conv-01"
     responses:
       "200":
         description: Pesan obrolan berhasil dimuat
@@ -219,12 +405,40 @@
                 data:
                   type: array
                   items: { $ref: "#/components/schemas/ChatMessage" }
+            example:
+              success: true
+              message: "Pesan obrolan berhasil dimuat."
+              data:
+                - id: "msg-01"
+                  sender_id: "user-buyer-1"
+                  is_me: true
+                  body: "Pesanan atas nama Budi ya kak."
+                  is_read: true
+                  created_at: "2026-11-14T08:50:00.000Z"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
       "403":
-        $ref: "#/components/responses/ForbiddenError"
+        description: Pengguna bukan peserta obrolan ini
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Akses ditolak: Anda bukan peserta obrolan ini."
+              code: "FORBIDDEN"
       "404":
-        $ref: "#/components/responses/NotFoundError"
+        description: Obrolan tidak ditemukan
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Obrolan tidak ditemukan."
+              code: "NOT_FOUND"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
   post:
     tags: [Wishlist, Reviews & Chat]
     operationId: sendConversationMessage
@@ -235,11 +449,14 @@
         in: path
         required: true
         schema: { type: string }
+        example: "conv-01"
     requestBody:
       required: true
       content:
         application/json:
           schema: { $ref: "#/components/schemas/SendMessageRequest" }
+          example:
+            body: "Saya sudah di depan gedung terpadu."
     responses:
       "200":
         description: Pesan berhasil dikirim
@@ -251,10 +468,30 @@
               properties:
                 success: { type: boolean, enum: [true] }
                 message: { type: string }
-                data: { $ref: "#/components/schemas/ChatMessage" }
+                data: { $ref: "#/components/schemas/SendMessageResult" }
+            example:
+              success: true
+              message: "Pesan berhasil dikirim."
+              data:
+                id: "msg-02"
+                body: "Saya sudah di depan gedung terpadu."
+                sender_id: "user-buyer-1"
+                created_at: "2026-11-14T09:05:00.000Z"
       "400":
-        $ref: "#/components/responses/BadRequestError"
+        description: Pesan kosong atau melebihi 2000 karakter
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Pesan tidak boleh kosong dan maksimal 2000 karakter."
+              code: "VALIDATION_ERROR"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
       "403":
         $ref: "#/components/responses/ForbiddenError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+      "500":
+        $ref: "#/components/responses/InternalServerError"

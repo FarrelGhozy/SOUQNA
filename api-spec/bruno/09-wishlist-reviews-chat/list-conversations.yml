@@ -2,6 +2,8 @@ info:
   name: List Conversations
   type: http
   seq: 5
+  tags:
+    - 09-wishlist-reviews-chat
 http:
   method: GET
   url: "{{apiBaseUrl}}/conversations"
@@ -9,11 +11,94 @@ http:
     type: bearer
     bearer:
       token: "{{accessToken}}"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Daftar obrolan berhasil dimuat
+    request:
+      url: "{{apiBaseUrl}}/conversations"
+      method: GET
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Daftar obrolan berhasil dimuat.",
+            "data": [
+              {
+                "id": "conv-01",
+                "is_buyer_view": true,
+                "unread_count": 1,
+                "store": {
+                  "id": "store-01",
+                  "name": "Kantin Barokah UNIDA",
+                  "slug": "kantin-barokah-unida",
+                  "logo_url": null
+                },
+                "buyer": {
+                  "id": "user-buyer-1",
+                  "full_name": "Budi Santoso",
+                  "avatar_url": "/images/avatars/avatar-student-m1.svg"
+                },
+                "latest_message": {
+                  "body": "Assalamu'alaikum, apakah ready hari ini?",
+                  "sender_id": "user-buyer-1",
+                  "is_read": false,
+                  "created_at": "2026-11-14T08:45:00.000Z"
+                },
+                "updated_at": "2026-11-14T08:45:00.000Z"
+              }
+            ]
+          }
+  - name: 401 Response
+    description: "Token tidak ada, tidak valid, atau sesi kedaluwarsa"
+    request:
+      url: "{{apiBaseUrl}}/conversations"
+      method: GET
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/conversations"
+      method: GET
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   assertions:
     - expression: res.status
@@ -22,4 +107,68 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Mengambil daftar thread obrolan pengguna (sebagai pembeli maupun penjual)\n\n- **Endpoint:** `GET /api/v1/conversations`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\nPesan berusia >7 hari otomatis difilter dan menampilkan placeholder pembersihan bila seluruh pesan kedaluwarsa.\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": [\n    {\n      \"id\": \"conv-01\",\n      \"is_buyer_view\": true,\n      \"unread_count\": 1,\n      \"store\": null,\n      \"buyer\": {\n        \"id\": null,\n        \"full_name\": null,\n        \"avatar_url\": null\n      },\n      \"latest_message\": {\n        \"body\": null,\n        \"sender_id\": null,\n        \"is_read\": null,\n        \"created_at\": null\n      },\n      \"updated_at\": \"2026-11-14T09:00:00.000Z\"\n    }\n  ]\n}\n```\n\n### Contoh Response Error (`401`, berlaku pula untuk `401`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.\",\n  \"code\": \"UNAUTHORIZED\"\n}\n```"
+docs: |-
+  ## Mengambil daftar thread obrolan pengguna (sebagai pembeli maupun penjual)
+
+  - **Endpoint:** `GET /api/v1/conversations`
+  - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
+
+  Pesan berusia >7 hari otomatis difilter dan menampilkan placeholder pembersihan bila seluruh pesan kedaluwarsa.
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Daftar obrolan berhasil dimuat |
+  | `401` | `UNAUTHORIZED` | Token tidak ada, tidak valid, atau sesi kedaluwarsa |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Daftar obrolan berhasil dimuat.",
+    "data": [
+      {
+        "id": "conv-01",
+        "is_buyer_view": true,
+        "unread_count": 1,
+        "store": {
+          "id": "store-01",
+          "name": "Kantin Barokah UNIDA",
+          "slug": "kantin-barokah-unida",
+          "logo_url": null
+        },
+        "buyer": {
+          "id": "user-buyer-1",
+          "full_name": "Budi Santoso",
+          "avatar_url": "/images/avatars/avatar-student-m1.svg"
+        },
+        "latest_message": {
+          "body": "Assalamu'alaikum, apakah ready hari ini?",
+          "sender_id": "user-buyer-1",
+          "is_read": false,
+          "created_at": "2026-11-14T08:45:00.000Z"
+        },
+        "updated_at": "2026-11-14T08:45:00.000Z"
+      }
+    ]
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

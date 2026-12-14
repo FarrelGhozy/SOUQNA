@@ -2,6 +2,8 @@ info:
   name: Delete Cart Item
   type: http
   seq: 4
+  tags:
+    - 06-cart-checkout
 http:
   method: DELETE
   url: "{{apiBaseUrl}}/cart/items/{{cartItemId}}"
@@ -9,11 +11,91 @@ http:
     type: bearer
     bearer:
       token: "{{accessToken}}"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Item berhasil dihapus dari keranjang
+    request:
+      url: "{{apiBaseUrl}}/cart/items/{{cartItemId}}"
+      method: DELETE
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Item berhasil dihapus dari keranjang.",
+            "data": {
+              "success": true
+            }
+          }
+  - name: 401 Response
+    description: "Token tidak ada, tidak valid, atau sesi kedaluwarsa"
+    request:
+      url: "{{apiBaseUrl}}/cart/items/{{cartItemId}}"
+      method: DELETE
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 404 Response
+    description: Item keranjang tidak ditemukan
+    request:
+      url: "{{apiBaseUrl}}/cart/items/{{cartItemId}}"
+      method: DELETE
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Item keranjang tidak ditemukan.",
+            "code": "NOT_FOUND"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/cart/items/{{cartItemId}}"
+      method: DELETE
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   assertions:
     - expression: res.status
@@ -22,4 +104,54 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Menghapus item dari keranjang belanja\n\n- **Endpoint:** `DELETE /api/v1/cart/items/{id}`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"Item berhasil dihapus dari keranjang.\",\n  \"data\": {\n    \"success\": true\n  }\n}\n```\n\n### Contoh Response Error (`401`, berlaku pula untuk `401`, `404`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.\",\n  \"code\": \"UNAUTHORIZED\"\n}\n```"
+docs: |-
+  ## Menghapus item dari keranjang belanja
+
+  - **Endpoint:** `DELETE /api/v1/cart/items/{id}`
+  - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Item berhasil dihapus dari keranjang |
+  | `401` | `UNAUTHORIZED` | Token tidak ada, tidak valid, atau sesi kedaluwarsa |
+  | `404` | `NOT_FOUND` | Item keranjang tidak ditemukan |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Item berhasil dihapus dari keranjang.",
+    "data": {
+      "success": true
+    }
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`404 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Item keranjang tidak ditemukan.",
+    "code": "NOT_FOUND"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

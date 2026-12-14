@@ -118,3 +118,72 @@ RejectOrderRequest:
     reason:
       type: string
       example: "Stok bahan baku habis hari ini."
+
+MerchantProductItem:
+  type: object
+  required: [id, name, slug, description, status, category, images, variants]
+  properties:
+    id: { type: string, example: "prod-01" }
+    name: { type: string, example: "Nasi Ayam Geprek Sambal Matah" }
+    slug: { type: string, example: "nasi-ayam-geprek-sambal-matah" }
+    description: { type: string, example: "Ayam fillet crispy dengan sambal matah segar." }
+    status:
+      $ref: "#/components/schemas/ProductStatus"
+    category:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, example: "cat-01" }
+        name: { type: string, example: "Makanan & Minuman" }
+    images:
+      type: array
+      items:
+        $ref: "#/components/schemas/ProductImage"
+    variants:
+      type: array
+      items:
+        type: object
+        required: [id, label, price, stock_quantity, is_active]
+        properties:
+          id: { type: string, example: "var-01a" }
+          label: { type: string, example: "Level 1 (Sedang)" }
+          sku: { type: string, nullable: true, example: "AGK-ORIG" }
+          price: { type: number, example: 13000 }
+          stock_quantity: { type: integer, example: 25 }
+          is_active: { type: boolean, example: true }
+
+MerchantOrderItem:
+  type: object
+  required: [id, checkout_id, status, payment_method, payment_status, delivery_method, delivery_fee, subtotal, discount_amount, grand_total, buyer_name, buyer_phone, created_at, items]
+  properties:
+    id: { type: string, example: "ord-20261114-01" }
+    checkout_id: { type: string, example: "chk-20261114-01" }
+    status:
+      $ref: "#/components/schemas/OrderStatus"
+    payment_method:
+      $ref: "#/components/schemas/PaymentMethod"
+    payment_status:
+      $ref: "#/components/schemas/PaymentStatus"
+    delivery_method:
+      $ref: "#/components/schemas/DeliveryMethod"
+    delivery_fee: { type: number, example: 0 }
+    subtotal: { type: number, example: 40000 }
+    discount_amount: { type: number, example: 5000 }
+    grand_total: { type: number, example: 35000 }
+    buyer_name: { type: string, example: "Budi Santoso" }
+    buyer_phone: { type: string, example: "081234567890" }
+    handover_location: { type: string, nullable: true, example: "Kantin Utama Kampus Siman" }
+    buyer_note: { type: string, nullable: true, example: "Sambal dipisah ya" }
+    created_at: { type: string, format: date-time, example: "2026-11-14T09:00:00.000Z" }
+    items:
+      type: array
+      items:
+        type: object
+        required: [id, product_name, variant_label, unit_price, quantity, line_total]
+        properties:
+          id: { type: string, example: "oi-01" }
+          product_name: { type: string, example: "Es Teh Lemon Madu" }
+          variant_label: { type: string, example: "Gelas Besar" }
+          unit_price: { type: number, example: 10000 }
+          quantity: { type: integer, example: 4 }
+          line_total: { type: number, example: 40000 }

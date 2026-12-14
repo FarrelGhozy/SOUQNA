@@ -2,6 +2,8 @@ info:
   name: Moderate Product Status
   type: http
   seq: 8
+  tags:
+    - 10-admin
 http:
   method: PATCH
   url: "{{apiBaseUrl}}/admin/products/{{productId}}/status"
@@ -11,12 +13,201 @@ http:
       token: "{{accessToken}}"
   body:
     type: json
-    data: "{\n  \"status\": \"PUBLISHED\"\n}"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+    data: |-
+      {
+        "status": "PUBLISHED"
+      }
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Status produk berhasil diperbarui
+    request:
+      url: "{{apiBaseUrl}}/admin/products/{{productId}}/status"
+      method: PATCH
+      body:
+        type: json
+        data: |-
+          {
+            "status": "PUBLISHED"
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Status produk berhasil diperbarui.",
+            "data": {
+              "id": "prod-01",
+              "status": "SUSPENDED"
+            }
+          }
+  - name: 400 Response (Validation Error)
+    description: 400 Validation Error
+    request:
+      url: "{{apiBaseUrl}}/admin/products/{{productId}}/status"
+      method: PATCH
+      body:
+        type: json
+        data: |-
+          {
+            "status": "PUBLISHED"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Validasi data masukan tidak sesuai spesifikasi.",
+            "code": "VALIDATION_ERROR",
+            "errors": [
+              {
+                "field": "email",
+                "message": "Format email tidak valid"
+              }
+            ]
+          }
+  - name: 400 Response (Business Rule Error)
+    description: 400 Business Rule Error
+    request:
+      url: "{{apiBaseUrl}}/admin/products/{{productId}}/status"
+      method: PATCH
+      body:
+        type: json
+        data: |-
+          {
+            "status": "PUBLISHED"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Operasi melanggar aturan bisnis atau status saat ini tidak valid.",
+            "code": "BAD_REQUEST"
+          }
+  - name: 401 Response
+    description: "Token tidak ada, tidak valid, atau sesi kedaluwarsa"
+    request:
+      url: "{{apiBaseUrl}}/admin/products/{{productId}}/status"
+      method: PATCH
+      body:
+        type: json
+        data: |-
+          {
+            "status": "PUBLISHED"
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 403 Response
+    description: Hak akses tidak mencukupi atau melanggar kepemilikan data (anti-IDOR)
+    request:
+      url: "{{apiBaseUrl}}/admin/products/{{productId}}/status"
+      method: PATCH
+      body:
+        type: json
+        data: |-
+          {
+            "status": "PUBLISHED"
+          }
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Akses ditolak: Anda tidak memiliki izin untuk operasi ini.",
+            "code": "FORBIDDEN"
+          }
+  - name: 404 Response
+    description: Resource tidak ditemukan atau tidak aktif
+    request:
+      url: "{{apiBaseUrl}}/admin/products/{{productId}}/status"
+      method: PATCH
+      body:
+        type: json
+        data: |-
+          {
+            "status": "PUBLISHED"
+          }
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Data yang diminta tidak ditemukan.",
+            "code": "NOT_FOUND"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/admin/products/{{productId}}/status"
+      method: PATCH
+      body:
+        type: json
+        data: |-
+          {
+            "status": "PUBLISHED"
+          }
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   assertions:
     - expression: res.status
@@ -25,4 +216,91 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Memoderasi status produk (PUBLISHED / SUSPENDED / HIDDEN)\n\n- **Endpoint:** `PATCH /api/v1/admin/products/{id}/status`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": {\n    \"id\": \"\",\n    \"status\": \"PUBLISHED\"\n  }\n}\n```\n\n### Contoh Response Error (`401`, berlaku pula untuk `401`, `403`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.\",\n  \"code\": \"UNAUTHORIZED\"\n}\n```"
+docs: |-
+  ## Memoderasi status produk (PUBLISHED / SUSPENDED / HIDDEN)
+
+  - **Endpoint:** `PATCH /api/v1/admin/products/{id}/status`
+  - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Status produk berhasil diperbarui |
+  | `400` | `VALIDATION_ERROR` | 400 Validation Error |
+  | `400` | `BAD_REQUEST` | 400 Business Rule Error |
+  | `401` | `UNAUTHORIZED` | Token tidak ada, tidak valid, atau sesi kedaluwarsa |
+  | `403` | `FORBIDDEN` | Hak akses tidak mencukupi atau melanggar kepemilikan data (anti-IDOR) |
+  | `404` | `NOT_FOUND` | Resource tidak ditemukan atau tidak aktif |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Status produk berhasil diperbarui.",
+    "data": {
+      "id": "prod-01",
+      "status": "SUSPENDED"
+    }
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Validation Error)`)
+  ```json
+  {
+    "success": false,
+    "message": "Validasi data masukan tidak sesuai spesifikasi.",
+    "code": "VALIDATION_ERROR",
+    "errors": [
+      {
+        "field": "email",
+        "message": "Format email tidak valid"
+      }
+    ]
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Business Rule Error)`)
+  ```json
+  {
+    "success": false,
+    "message": "Operasi melanggar aturan bisnis atau status saat ini tidak valid.",
+    "code": "BAD_REQUEST"
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`403 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Akses ditolak: Anda tidak memiliki izin untuk operasi ini.",
+    "code": "FORBIDDEN"
+  }
+  ```
+
+  ### Contoh Response Error (`404 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Data yang diminta tidak ditemukan.",
+    "code": "NOT_FOUND"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

@@ -2,6 +2,8 @@ info:
   name: Create Order Item Review
   type: http
   seq: 4
+  tags:
+    - 09-wishlist-reviews-chat
 http:
   method: POST
   url: "{{apiBaseUrl}}/order-items/{{orderItemId}}/review"
@@ -11,12 +13,231 @@ http:
       token: "{{accessToken}}"
   body:
     type: json
-    data: "{\n  \"rating\": 5,\n  \"review_text\": \"Enak, cepat, dan sesuai pesanan!\"\n}"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+    data: |-
+      {
+        "rating": 5,
+        "review_text": "Enak, cepat, dan sesuai pesanan!"
+      }
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Ulasan berhasil disimpan
+    request:
+      url: "{{apiBaseUrl}}/order-items/{{orderItemId}}/review"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "rating": 5,
+            "review_text": "Enak, cepat, dan sesuai pesanan!"
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Ulasan berhasil disimpan. Terima kasih atas masukan Anda.",
+            "data": {
+              "id": "rev-01",
+              "rating": 5,
+              "review_text": "Pengantaran tepat waktu dan kemasan sangat rapi.",
+              "display_name": "Budi Santoso"
+            }
+          }
+  - name: 400 Response (Order Not Completed)
+    description: 400 Order Not Completed
+    request:
+      url: "{{apiBaseUrl}}/order-items/{{orderItemId}}/review"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "rating": 5,
+            "review_text": "Enak, cepat, dan sesuai pesanan!"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Ulasan hanya dapat diberikan setelah pesanan berstatus Selesai (COMPLETED).",
+            "code": "BAD_REQUEST"
+          }
+  - name: 400 Response (Already Reviewed)
+    description: 400 Already Reviewed
+    request:
+      url: "{{apiBaseUrl}}/order-items/{{orderItemId}}/review"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "rating": 5,
+            "review_text": "Enak, cepat, dan sesuai pesanan!"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Item pesanan ini sudah pernah diulas sebelumnya.",
+            "code": "BAD_REQUEST"
+          }
+  - name: 400 Response (Invalid Rating)
+    description: 400 Invalid Rating
+    request:
+      url: "{{apiBaseUrl}}/order-items/{{orderItemId}}/review"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "rating": 5,
+            "review_text": "Enak, cepat, dan sesuai pesanan!"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Rating harus bernilai 1 hingga 5 bintang.",
+            "code": "VALIDATION_ERROR"
+          }
+  - name: 401 Response
+    description: "Token tidak ada, tidak valid, atau sesi kedaluwarsa"
+    request:
+      url: "{{apiBaseUrl}}/order-items/{{orderItemId}}/review"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "rating": 5,
+            "review_text": "Enak, cepat, dan sesuai pesanan!"
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 403 Response
+    description: Hanya pembeli pemesan yang dapat mengulas item ini
+    request:
+      url: "{{apiBaseUrl}}/order-items/{{orderItemId}}/review"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "rating": 5,
+            "review_text": "Enak, cepat, dan sesuai pesanan!"
+          }
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Hanya pembeli pemesan yang dapat mengulas item ini.",
+            "code": "FORBIDDEN"
+          }
+  - name: 404 Response
+    description: Item pesanan tidak ditemukan
+    request:
+      url: "{{apiBaseUrl}}/order-items/{{orderItemId}}/review"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "rating": 5,
+            "review_text": "Enak, cepat, dan sesuai pesanan!"
+          }
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Item pesanan tidak ditemukan.",
+            "code": "NOT_FOUND"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/order-items/{{orderItemId}}/review"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "rating": 5,
+            "review_text": "Enak, cepat, dan sesuai pesanan!"
+          }
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   assertions:
     - expression: res.status
@@ -25,4 +246,99 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Memberikan rating (1-5) & ulasan untuk item pesanan berstatus COMPLETED\n\n- **Endpoint:** `POST /api/v1/order-items/{id}/review`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\nMaksimal 1 ulasan per order_item milik pembeli yang bersangkutan.\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": {\n    \"id\": \"rev-01\",\n    \"rating\": 5,\n    \"review_text\": \"\",\n    \"display_name\": \"Budi Santoso\"\n  }\n}\n```\n\n### Contoh Response Error (`400`, berlaku pula untuk `400`, `401`, `403`, `404`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Validasi data masukan tidak sesuai spesifikasi.\",\n  \"code\": \"VALIDATION_ERROR\",\n  \"errors\": [\n    {\n      \"field\": \"email\",\n      \"message\": \"Format email tidak valid\"\n    }\n  ]\n}\n```"
+docs: |-
+  ## Memberikan rating (1-5) & ulasan untuk item pesanan berstatus COMPLETED
+
+  - **Endpoint:** `POST /api/v1/order-items/{id}/review`
+  - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
+
+  Maksimal 1 ulasan per order_item milik pembeli yang bersangkutan.
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Ulasan berhasil disimpan |
+  | `400` | `BAD_REQUEST` | 400 Order Not Completed |
+  | `400` | `BAD_REQUEST` | 400 Already Reviewed |
+  | `400` | `VALIDATION_ERROR` | 400 Invalid Rating |
+  | `401` | `UNAUTHORIZED` | Token tidak ada, tidak valid, atau sesi kedaluwarsa |
+  | `403` | `FORBIDDEN` | Hanya pembeli pemesan yang dapat mengulas item ini |
+  | `404` | `NOT_FOUND` | Item pesanan tidak ditemukan |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Ulasan berhasil disimpan. Terima kasih atas masukan Anda.",
+    "data": {
+      "id": "rev-01",
+      "rating": 5,
+      "review_text": "Pengantaran tepat waktu dan kemasan sangat rapi.",
+      "display_name": "Budi Santoso"
+    }
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Order Not Completed)`)
+  ```json
+  {
+    "success": false,
+    "message": "Ulasan hanya dapat diberikan setelah pesanan berstatus Selesai (COMPLETED).",
+    "code": "BAD_REQUEST"
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Already Reviewed)`)
+  ```json
+  {
+    "success": false,
+    "message": "Item pesanan ini sudah pernah diulas sebelumnya.",
+    "code": "BAD_REQUEST"
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Invalid Rating)`)
+  ```json
+  {
+    "success": false,
+    "message": "Rating harus bernilai 1 hingga 5 bintang.",
+    "code": "VALIDATION_ERROR"
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`403 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Hanya pembeli pemesan yang dapat mengulas item ini.",
+    "code": "FORBIDDEN"
+  }
+  ```
+
+  ### Contoh Response Error (`404 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Item pesanan tidak ditemukan.",
+    "code": "NOT_FOUND"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

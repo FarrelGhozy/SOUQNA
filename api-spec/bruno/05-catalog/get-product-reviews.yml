@@ -2,14 +2,64 @@ info:
   name: Get Product Reviews
   type: http
   seq: 4
+  tags:
+    - 05-catalog
 http:
   method: GET
   url: "{{apiBaseUrl}}/products/{{productId}}/reviews"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Ulasan produk berhasil dimuat
+    request:
+      url: "{{apiBaseUrl}}/products/{{productId}}/reviews"
+      method: GET
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Ulasan produk berhasil dimuat.",
+            "data": [
+              {
+                "id": "rev-01",
+                "rating": 5,
+                "review_text": "Enak dan porsinya pas untuk mahasiswa.",
+                "display_name": "Budi Santoso",
+                "created_at": "2026-11-14T08:15:00.000Z"
+              }
+            ]
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/products/{{productId}}/reviews"
+      method: GET
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   assertions:
     - expression: res.status
@@ -18,4 +68,40 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Daftar ulasan terverifikasi suatu produk\n\n- **Endpoint:** `GET /api/v1/products/{id}/reviews`\n- **Autentikasi:** Publik (tanpa token)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"Ulasan produk berhasil dimuat.\",\n  \"data\": [\n    {\n      \"id\": \"rev-01\",\n      \"rating\": 5,\n      \"review_text\": \"Enak dan porsinya pas untuk mahasiswa.\",\n      \"display_name\": \"Budi Santoso\",\n      \"created_at\": \"2026-11-14T08:15:00.000Z\"\n    }\n  ]\n}\n```"
+docs: |-
+  ## Daftar ulasan terverifikasi suatu produk
+
+  - **Endpoint:** `GET /api/v1/products/{id}/reviews`
+  - **Autentikasi:** Publik (tanpa token)
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Ulasan produk berhasil dimuat |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Ulasan produk berhasil dimuat.",
+    "data": [
+      {
+        "id": "rev-01",
+        "rating": 5,
+        "review_text": "Enak dan porsinya pas untuk mahasiswa.",
+        "display_name": "Budi Santoso",
+        "created_at": "2026-11-14T08:15:00.000Z"
+      }
+    ]
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

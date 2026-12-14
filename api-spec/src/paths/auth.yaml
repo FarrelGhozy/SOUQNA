@@ -47,9 +47,31 @@
                   avatar_url: null
                   default_location: "Asrama Umar bin Khattab"
       "400":
-        $ref: "#/components/responses/BadRequestError"
+        description: Data pendaftaran tidak valid
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            examples:
+              ValidationError:
+                summary: "400 Validation Error"
+                value:
+                  success: false
+                  message: "Validasi data masukan tidak sesuai spesifikasi."
+                  code: "VALIDATION_ERROR"
+                  errors:
+                    - field: "/email"
+                      message: "Expected string to match 'email' format"
+              ShortPassword:
+                summary: "400 Password Too Short"
+                value:
+                  success: false
+                  message: "Kata sandi minimal 6 karakter."
+                  code: "VALIDATION_ERROR"
       "409":
         $ref: "#/components/responses/ConflictError"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /auth/login:
   post:
@@ -96,6 +118,8 @@
                   phone: "081234567890"
                   avatar_url: "/images/avatars/avatar-student-m1.svg"
                   default_location: "Asrama Abu Bakar, UNIDA Siman"
+      "400":
+        $ref: "#/components/responses/BadRequestError"
       "401":
         description: Email atau kata sandi salah
         content:
@@ -116,6 +140,8 @@
               success: false
               message: "Akun Anda dinonaktifkan oleh Administrator kampus."
               code: "FORBIDDEN"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /auth/refresh:
   post:
@@ -149,8 +175,47 @@
               data:
                 access_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
                 refresh_token: "rt_rotated_1a2b3c..."
+      "400":
+        description: Refresh token tidak disertakan
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Refresh token wajib disertakan."
+              code: "VALIDATION_ERROR"
       "401":
-        $ref: "#/components/responses/UnauthorizedError"
+        description: Refresh token tidak valid, kedaluwarsa, atau terdeteksi reuse
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            examples:
+              InvalidToken:
+                summary: "401 Invalid or Expired Refresh Token"
+                value:
+                  success: false
+                  message: "Sesi refresh token telah kadaluarsa."
+                  code: "UNAUTHORIZED"
+              TokenReuseDetected:
+                summary: "401 Refresh Token Reuse Detected"
+                value:
+                  success: false
+                  message: "Deteksi pemakaian ulang refresh token. Seluruh sesi dicabut demi keamanan."
+                  code: "UNAUTHORIZED"
+      "403":
+        description: Akun telah dinonaktifkan
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Akun telah dinonaktifkan."
+              code: "FORBIDDEN"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /auth/logout:
   post:
@@ -183,6 +248,8 @@
               message: "Berhasil keluar."
               data:
                 success: true
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /auth/google:
   post:
@@ -229,9 +296,27 @@
                   avatar_url: "/images/avatars/avatar-student-m1.svg"
                   default_location: null
       "400":
-        $ref: "#/components/responses/BadRequestError"
+        description: Google ID-Token tidak valid atau kosong
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Google ID Token wajib disertakan."
+              code: "BAD_REQUEST"
       "403":
-        $ref: "#/components/responses/ForbiddenError"
+        description: Akun dinonaktifkan oleh administrator
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Akun Anda dinonaktifkan oleh Administrator kampus."
+              code: "FORBIDDEN"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /auth/forgot-password:
   post:
@@ -265,16 +350,12 @@
               data:
                 ok: true
                 message: "Jika alamat email terdaftar dalam sistem, petunjuk pemulihan kata sandi telah dikirimkan."
+      "400":
+        $ref: "#/components/responses/BadRequestError"
       "429":
-        description: Melebihi batas permintaan pemulihan per jam
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ApiErrorResponse"
-            example:
-              success: false
-              message: "Terlalu banyak permintaan pemulihan kata sandi. Silakan coba 1 jam lagi."
-              code: "TOO_MANY_REQUESTS"
+        $ref: "#/components/responses/TooManyRequestsError"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /auth/reset-password:
   post:
@@ -310,7 +391,26 @@
                 ok: true
                 message: "Kata sandi berhasil diatur ulang. Silakan masuk dengan kata sandi baru Anda."
       "400":
-        $ref: "#/components/responses/BadRequestError"
+        description: Token pemulihan tidak valid/kedaluwarsa atau kata sandi baru terlalu pendek
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            examples:
+              InvalidResetToken:
+                summary: "400 Invalid or Expired Reset Token"
+                value:
+                  success: false
+                  message: "Tautan pemulihan kata sandi tidak valid atau telah kedaluwarsa."
+                  code: "BAD_REQUEST"
+              ShortNewPassword:
+                summary: "400 Password Too Short"
+                value:
+                  success: false
+                  message: "Kata sandi baru minimal 6 karakter."
+                  code: "VALIDATION_ERROR"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /me:
   get:
@@ -357,6 +457,10 @@
                   status: "ACTIVE"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
   patch:
     tags: [User & Profile]
     operationId: updateMe
@@ -394,8 +498,12 @@
                 phone: "081299988877"
                 avatar_url: "/images/avatars/avatar-student-m1.svg"
                 default_location: "Gedung Terpadu Lt. 2"
+      "400":
+        $ref: "#/components/responses/BadRequestError"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /me/password:
   put:
@@ -430,6 +538,27 @@
               message: "Kata sandi berhasil diubah."
               data: null
       "400":
-        $ref: "#/components/responses/BadRequestError"
+        description: Kata sandi lama tidak sesuai atau kata sandi baru kurang dari 6 karakter
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            examples:
+              WrongCurrentPassword:
+                summary: "400 Wrong Current Password"
+                value:
+                  success: false
+                  message: "Kata sandi saat ini tidak sesuai."
+                  code: "VALIDATION_ERROR"
+              ShortNewPassword:
+                summary: "400 Password Too Short"
+                value:
+                  success: false
+                  message: "Kata sandi baru minimal 6 karakter."
+                  code: "VALIDATION_ERROR"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+      "500":
+        $ref: "#/components/responses/InternalServerError"

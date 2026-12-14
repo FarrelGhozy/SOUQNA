@@ -16,10 +16,35 @@
                 success: { type: boolean, enum: [true] }
                 message: { type: string }
                 data: { $ref: "#/components/schemas/MerchantStoreDetail" }
+            example:
+              success: true
+              message: "Detail gerai toko berhasil dimuat."
+              data:
+                id: "store-01"
+                name: "Kantin Barokah UNIDA"
+                slug: "kantin-barokah-unida"
+                description: "Menu harian mahasiswa dan dosen."
+                logo_url: null
+                pickup_location: "Kantin Utama Kampus Siman"
+                delivery_available: true
+                delivery_fee: 2000
+                status: "ACTIVE"
+                total_products: 9
+                total_orders: 14
       "401":
         $ref: "#/components/responses/UnauthorizedError"
       "404":
-        $ref: "#/components/responses/NotFoundError"
+        description: Pengguna belum memiliki gerai toko
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Gerai toko belum didaftarkan."
+              code: "NOT_FOUND"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
   post:
     tags: [Merchant Operations]
     operationId: createMerchantStore
@@ -30,6 +55,12 @@
       content:
         application/json:
           schema: { $ref: "#/components/schemas/CreateMerchantStoreRequest" }
+          example:
+            name: "Kedai Kopi Darussalam"
+            description: "Kopi susu gula aren dan camilan hangat kampus."
+            pickup_location: "Selasar Gedung Terpadu Lt. 1"
+            delivery_available: true
+            delivery_fee: 2000
     responses:
       "200":
         description: Gerai toko baru berhasil didaftarkan
@@ -42,10 +73,45 @@
                 success: { type: boolean, enum: [true] }
                 message: { type: string }
                 data: { $ref: "#/components/schemas/StoreSummary" }
+            example:
+              success: true
+              message: "Gerai toko baru berhasil didaftarkan."
+              data:
+                id: "store-05"
+                name: "Kedai Kopi Darussalam"
+                slug: "kedai-kopi-darussalam"
+                description: "Kopi susu gula aren dan camilan hangat kampus."
+                logo_url: null
+                pickup_location: "Selasar Gedung Terpadu Lt. 1"
+                delivery_available: true
+                delivery_fee: 2000
+                status: "ACTIVE"
       "400":
-        $ref: "#/components/responses/BadRequestError"
+        description: Pengguna sudah memiliki toko atau data masukan tidak valid
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            examples:
+              AlreadyHasStore:
+                summary: "400 Already Has Store"
+                value:
+                  success: false
+                  message: "Satu akun pengguna hanya dapat memiliki 1 gerai toko."
+                  code: "BAD_REQUEST"
+              ValidationError:
+                summary: "400 Validation Error"
+                value:
+                  success: false
+                  message: "Validasi data masukan tidak sesuai spesifikasi."
+                  code: "VALIDATION_ERROR"
+                  errors:
+                    - field: "/name"
+                      message: "Expected string length >= 2"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
   patch:
     tags: [Merchant Operations]
     operationId: updateMerchantStore
@@ -56,6 +122,10 @@
       content:
         application/json:
           schema: { $ref: "#/components/schemas/UpdateMerchantStoreRequest" }
+          example:
+            pickup_location: "Kantin Utama Kampus Siman Blok A"
+            delivery_available: true
+            delivery_fee: 3000
     responses:
       "200":
         description: Profil gerai toko berhasil diperbarui
@@ -68,10 +138,35 @@
                 success: { type: boolean, enum: [true] }
                 message: { type: string }
                 data: { $ref: "#/components/schemas/StoreSummary" }
+            example:
+              success: true
+              message: "Profil gerai toko berhasil diperbarui."
+              data:
+                id: "store-01"
+                name: "Kantin Barokah UNIDA"
+                slug: "kantin-barokah-unida"
+                description: "Menu harian mahasiswa dan dosen."
+                logo_url: null
+                pickup_location: "Kantin Utama Kampus Siman Blok A"
+                delivery_available: true
+                delivery_fee: 3000
+                status: "ACTIVE"
+      "400":
+        $ref: "#/components/responses/BadRequestError"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
       "404":
-        $ref: "#/components/responses/NotFoundError"
+        description: Gerai toko tidak ditemukan
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Gerai toko tidak ditemukan."
+              code: "NOT_FOUND"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /merchant/products:
   get:
@@ -92,11 +187,44 @@
                 message: { type: string }
                 data:
                   type: array
-                  items: { $ref: "#/components/schemas/ProductListItem" }
+                  items: { $ref: "#/components/schemas/MerchantProductItem" }
+            example:
+              success: true
+              message: "Katalog produk gerai toko berhasil dimuat."
+              data:
+                - id: "prod-01"
+                  name: "Nasi Ayam Geprek Sambal Matah"
+                  slug: "nasi-ayam-geprek-sambal-matah"
+                  description: "Ayam fillet crispy dengan sambal matah segar."
+                  status: "PUBLISHED"
+                  category:
+                    id: "cat-01"
+                    name: "Makanan & Minuman"
+                  images:
+                    - id: "img-01"
+                      image_url: "https://cdn.example.com/products/prod-01.jpg"
+                      sort_order: 0
+                  variants:
+                    - id: "var-01a"
+                      label: "Level 1 (Sedang)"
+                      sku: "AGK-ORIG"
+                      price: 13000
+                      stock_quantity: 25
+                      is_active: true
       "401":
         $ref: "#/components/responses/UnauthorizedError"
       "404":
-        $ref: "#/components/responses/NotFoundError"
+        description: Gerai toko tidak ditemukan
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Gerai toko tidak ditemukan."
+              code: "NOT_FOUND"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
   post:
     tags: [Merchant Operations]
     operationId: createMerchantProduct
@@ -107,6 +235,19 @@
       content:
         application/json:
           schema: { $ref: "#/components/schemas/CreateMerchantProductRequest" }
+          example:
+            category_id: "cat-01"
+            name: "Roti Bakar Coklat Keju"
+            description: "Roti tawar tebal dipanggang mentega dengan selai coklat dan keju parut."
+            status: "PUBLISHED"
+            variants:
+              - label: "Porsi Reguler"
+                price: 12000
+                stock_quantity: 20
+                sku: "RBK-01"
+            images:
+              - image_url: "https://cdn.example.com/products/roti.jpg"
+                sort_order: 0
     responses:
       "200":
         description: Produk baru berhasil ditambahkan
@@ -125,10 +266,30 @@
                     name: { type: string }
                     slug: { type: string }
                     status: { $ref: "#/components/schemas/ProductStatus" }
+            example:
+              success: true
+              message: "Produk baru berhasil ditambahkan."
+              data:
+                id: "prod-25"
+                name: "Roti Bakar Coklat Keju"
+                slug: "roti-bakar-coklat-keju"
+                status: "PUBLISHED"
       "400":
         $ref: "#/components/responses/BadRequestError"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
+      "404":
+        description: Gerai toko tidak ditemukan
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Gerai toko tidak ditemukan."
+              code: "NOT_FOUND"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /merchant/products/{id}:
   patch:
@@ -141,11 +302,15 @@
         in: path
         required: true
         schema: { type: string }
+        example: "prod-01"
     requestBody:
       required: true
       content:
         application/json:
           schema: { $ref: "#/components/schemas/UpdateMerchantProductRequest" }
+          example:
+            name: "Nasi Ayam Geprek Sambal Matah Spesial"
+            status: "PUBLISHED"
     responses:
       "200":
         description: Produk berhasil diperbarui
@@ -157,11 +322,35 @@
               properties:
                 success: { type: boolean, enum: [true] }
                 message: { type: string }
-                data: { type: object }
+                data:
+                  type: object
+                  properties:
+                    id: { type: string }
+                    name: { type: string }
+                    status: { $ref: "#/components/schemas/ProductStatus" }
+            example:
+              success: true
+              message: "Produk berhasil diperbarui."
+              data:
+                id: "prod-01"
+                name: "Nasi Ayam Geprek Sambal Matah Spesial"
+                status: "PUBLISHED"
+      "400":
+        $ref: "#/components/responses/BadRequestError"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
       "404":
-        $ref: "#/components/responses/NotFoundError"
+        description: Produk tidak ditemukan di gerai toko Anda
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Produk tidak ditemukan di gerai toko Anda."
+              code: "NOT_FOUND"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
   delete:
     tags: [Merchant Operations]
     operationId: deleteMerchantProduct
@@ -172,6 +361,7 @@
         in: path
         required: true
         schema: { type: string }
+        example: "prod-01"
     responses:
       "200":
         description: Produk berhasil dihapus atau diarsipkan
@@ -183,11 +373,35 @@
               properties:
                 success: { type: boolean, enum: [true] }
                 message: { type: string }
-                data: { type: object }
+                data:
+                  type: object
+                  required: [success, message]
+                  properties:
+                    success: { type: boolean, enum: [true] }
+                    message: { type: string }
+            examples:
+              PermanentDelete:
+                summary: "200 Permanent Delete"
+                value:
+                  success: true
+                  message: "Produk berhasil dihapus."
+                  data:
+                    success: true
+                    message: "Produk berhasil dihapus."
+              SoftHiddenWithOrders:
+                summary: "200 Archived as HIDDEN (Has Order History)"
+                value:
+                  success: true
+                  message: "Produk disembunyikan karena memiliki riwayat transaksi."
+                  data:
+                    success: true
+                    message: "Produk disembunyikan karena memiliki riwayat transaksi."
       "401":
         $ref: "#/components/responses/UnauthorizedError"
       "404":
         $ref: "#/components/responses/NotFoundError"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /merchant/products/{id}/variants:
   post:
@@ -200,11 +414,17 @@
         in: path
         required: true
         schema: { type: string }
+        example: "prod-01"
     requestBody:
       required: true
       content:
         application/json:
           schema: { $ref: "#/components/schemas/CreateVariantRequest" }
+          example:
+            label: "Porsi Jumbo"
+            price: 18000
+            stock_quantity: 15
+            sku: "AGK-JMB"
     responses:
       "200":
         description: Varian produk berhasil ditambahkan
@@ -216,11 +436,38 @@
               properties:
                 success: { type: boolean, enum: [true] }
                 message: { type: string }
-                data: { $ref: "#/components/schemas/ProductVariant" }
+                data:
+                  type: object
+                  required: [id, label, price, stock_quantity]
+                  properties:
+                    id: { type: string }
+                    label: { type: string }
+                    price: { type: number }
+                    stock_quantity: { type: integer }
+            example:
+              success: true
+              message: "Varian produk berhasil ditambahkan."
+              data:
+                id: "var-01c"
+                label: "Porsi Jumbo"
+                price: 18000
+                stock_quantity: 15
+      "400":
+        $ref: "#/components/responses/BadRequestError"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
       "404":
-        $ref: "#/components/responses/NotFoundError"
+        description: Produk tidak ditemukan di gerai Anda
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Produk tidak ditemukan di gerai Anda."
+              code: "NOT_FOUND"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /merchant/variants/{id}:
   patch:
@@ -233,11 +480,16 @@
         in: path
         required: true
         schema: { type: string }
+        example: "var-01a"
     requestBody:
       required: true
       content:
         application/json:
           schema: { $ref: "#/components/schemas/UpdateVariantRequest" }
+          example:
+            price: 14000
+            stock_quantity: 30
+            is_active: true
     responses:
       "200":
         description: Varian berhasil diperbarui
@@ -249,11 +501,40 @@
               properties:
                 success: { type: boolean, enum: [true] }
                 message: { type: string }
-                data: { $ref: "#/components/schemas/ProductVariant" }
+                data:
+                  type: object
+                  required: [id, label, price, stock_quantity, is_active]
+                  properties:
+                    id: { type: string }
+                    label: { type: string }
+                    price: { type: number }
+                    stock_quantity: { type: integer }
+                    is_active: { type: boolean }
+            example:
+              success: true
+              message: "Varian berhasil diperbarui."
+              data:
+                id: "var-01a"
+                label: "Level 1 (Sedang)"
+                price: 14000
+                stock_quantity: 30
+                is_active: true
+      "400":
+        $ref: "#/components/responses/BadRequestError"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
       "404":
-        $ref: "#/components/responses/NotFoundError"
+        description: Varian produk tidak ditemukan di gerai Anda
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Varian produk tidak ditemukan di gerai Anda."
+              code: "NOT_FOUND"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /merchant/orders:
   get:
@@ -281,11 +562,47 @@
                 message: { type: string }
                 data:
                   type: array
-                  items: { $ref: "#/components/schemas/OrderDetail" }
+                  items: { $ref: "#/components/schemas/MerchantOrderItem" }
+            example:
+              success: true
+              message: "Pesanan toko berhasil dimuat."
+              data:
+                - id: "ord-20261114-01"
+                  checkout_id: "chk-20261114-01"
+                  status: "PENDING_MERCHANT_CONFIRMATION"
+                  payment_method: "COD"
+                  payment_status: "UNPAID"
+                  delivery_method: "PICKUP"
+                  delivery_fee: 0
+                  subtotal: 40000
+                  discount_amount: 5000
+                  grand_total: 35000
+                  buyer_name: "Budi Santoso"
+                  buyer_phone: "081234567890"
+                  handover_location: "Kantin Utama Kampus Siman"
+                  buyer_note: "Sambal dipisah ya"
+                  created_at: "2026-11-14T09:00:00.000Z"
+                  items:
+                    - id: "oi-01"
+                      product_name: "Es Teh Lemon Madu"
+                      variant_label: "Gelas Besar"
+                      unit_price: 10000
+                      quantity: 4
+                      line_total: 40000
       "401":
         $ref: "#/components/responses/UnauthorizedError"
       "404":
-        $ref: "#/components/responses/NotFoundError"
+        description: Gerai toko tidak ditemukan
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Gerai toko tidak ditemukan."
+              code: "NOT_FOUND"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /merchant/orders/{id}/accept:
   post:
@@ -298,6 +615,7 @@
         in: path
         required: true
         schema: { type: string }
+        example: "ord-20261114-01"
     responses:
       "200":
         description: Pesanan diterima
@@ -317,11 +635,29 @@
                 order_id: "ord-20261114-01"
                 status: "ACCEPTED"
       "400":
-        $ref: "#/components/responses/BadRequestError"
+        description: Status pesanan tidak lagi menunggu konfirmasi
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Pesanan dengan status ACCEPTED tidak dapat diterima ulang."
+              code: "BAD_REQUEST"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
       "404":
-        $ref: "#/components/responses/NotFoundError"
+        description: Pesanan tidak ditemukan di gerai Anda
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Pesanan tidak ditemukan di gerai Anda."
+              code: "NOT_FOUND"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /merchant/orders/{id}/reject:
   post:
@@ -334,11 +670,14 @@
         in: path
         required: true
         schema: { type: string }
+        example: "ord-20261114-01"
     requestBody:
       required: false
       content:
         application/json:
           schema: { $ref: "#/components/schemas/RejectOrderRequest" }
+          example:
+            reason: "Stok bahan baku habis hari ini."
     responses:
       "200":
         description: Pesanan ditolak dan stok dikembalikan
@@ -351,12 +690,28 @@
                 success: { type: boolean, enum: [true] }
                 message: { type: string }
                 data: { $ref: "#/components/schemas/OrderTransitionResult" }
+            example:
+              success: true
+              message: "Pesanan telah ditolak dan kuota stok dikembalikan."
+              data:
+                order_id: "ord-20261114-01"
+                status: "REJECTED"
       "400":
-        $ref: "#/components/responses/BadRequestError"
+        description: Status pesanan sudah diproses dan tidak bisa ditolak
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Pesanan dengan status ACCEPTED tidak dapat ditolak."
+              code: "BAD_REQUEST"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
       "404":
         $ref: "#/components/responses/NotFoundError"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /merchant/orders/{id}/ready-for-pickup:
   post:
@@ -369,6 +724,7 @@
         in: path
         required: true
         schema: { type: string }
+        example: "ord-20261114-01"
     responses:
       "200":
         description: Status pesanan menjadi READY_FOR_PICKUP
@@ -381,12 +737,37 @@
                 success: { type: boolean, enum: [true] }
                 message: { type: string }
                 data: { $ref: "#/components/schemas/OrderTransitionResult" }
+            example:
+              success: true
+              message: "Status pesanan diubah menjadi siap diambil."
+              data:
+                order_id: "ord-20261114-01"
+                status: "READY_FOR_PICKUP"
       "400":
-        $ref: "#/components/responses/BadRequestError"
+        description: Status pesanan bukan ACCEPTED atau metode penyerahan bukan PICKUP
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            examples:
+              InvalidStatus:
+                summary: "400 Not Accepted Yet"
+                value:
+                  success: false
+                  message: "Siap-ambil hanya dari status accepted."
+                  code: "BAD_REQUEST"
+              WrongDeliveryMethod:
+                summary: "400 Delivery Order Cannot Use Ready For Pickup"
+                value:
+                  success: false
+                  message: "Pesanan antar pakai out-for-delivery."
+                  code: "BAD_REQUEST"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
       "404":
         $ref: "#/components/responses/NotFoundError"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /merchant/orders/{id}/out-for-delivery:
   post:
@@ -399,6 +780,7 @@
         in: path
         required: true
         schema: { type: string }
+        example: "ord-20261114-02"
     responses:
       "200":
         description: Status pesanan menjadi OUT_FOR_DELIVERY
@@ -411,12 +793,37 @@
                 success: { type: boolean, enum: [true] }
                 message: { type: string }
                 data: { $ref: "#/components/schemas/OrderTransitionResult" }
+            example:
+              success: true
+              message: "Status pesanan diubah menjadi sedang diantar."
+              data:
+                order_id: "ord-20261114-02"
+                status: "OUT_FOR_DELIVERY"
       "400":
-        $ref: "#/components/responses/BadRequestError"
+        description: Status pesanan bukan ACCEPTED atau metode penyerahan bukan MERCHANT_DELIVERY
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            examples:
+              InvalidStatus:
+                summary: "400 Not Accepted Yet"
+                value:
+                  success: false
+                  message: "Antar hanya dari status accepted."
+                  code: "BAD_REQUEST"
+              WrongDeliveryMethod:
+                summary: "400 Pickup Order Cannot Use Out For Delivery"
+                value:
+                  success: false
+                  message: "Pesanan ambil-sendiri pakai ready-for-pickup."
+                  code: "BAD_REQUEST"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
       "404":
         $ref: "#/components/responses/NotFoundError"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /merchant/orders/{id}/mark-paid:
   post:
@@ -430,6 +837,7 @@
         in: path
         required: true
         schema: { type: string }
+        example: "ord-20261114-01"
     responses:
       "200":
         description: Pembayaran COD ditandai lunas
@@ -442,16 +850,47 @@
                 success: { type: boolean, enum: [true] }
                 message: { type: string }
                 data: { $ref: "#/components/schemas/OrderTransitionResult" }
-            example:
-              success: true
-              message: "Status pesanan diperbarui menjadi lunas."
-              data:
-                order_id: "ord-20261114-01"
-                status: "COMPLETED"
-                payment_status: "PAID"
+            examples:
+              CompletedAfterBuyerReceived:
+                summary: "200 Paid & Completed"
+                value:
+                  success: true
+                  message: "Status pesanan diperbarui menjadi lunas."
+                  data:
+                    order_id: "ord-20261114-01"
+                    status: "COMPLETED"
+                    payment_status: "PAID"
+              PaidWhileInProgress:
+                summary: "200 Paid Early (Still In Progress)"
+                value:
+                  success: true
+                  message: "Status pesanan diperbarui menjadi lunas."
+                  data:
+                    order_id: "ord-20261114-01"
+                    status: "READY_FOR_PICKUP"
+                    payment_status: "PAID"
       "400":
-        $ref: "#/components/responses/BadRequestError"
+        description: Pembayaran sudah lunas atau pesanan sudah berada pada status final
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            examples:
+              AlreadyPaid:
+                summary: "400 Already Paid"
+                value:
+                  success: false
+                  message: "Sudah lunas."
+                  code: "BAD_REQUEST"
+              FinalOrder:
+                summary: "400 Final Status Order"
+                value:
+                  success: false
+                  message: "Pesanan sudah final."
+                  code: "BAD_REQUEST"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
       "404":
         $ref: "#/components/responses/NotFoundError"
+      "500":
+        $ref: "#/components/responses/InternalServerError"

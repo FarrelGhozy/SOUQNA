@@ -2,6 +2,8 @@ info:
   name: Update Profile
   type: http
   seq: 2
+  tags:
+    - 03-me
 http:
   method: PATCH
   url: "{{apiBaseUrl}}/me"
@@ -11,12 +13,166 @@ http:
       token: "{{accessToken}}"
   body:
     type: json
-    data: "{\n  \"full_name\": \"Budi Pembeli UNIDA\",\n  \"phone\": \"081234567895\",\n  \"default_location\": \"Asrama Al-Farabi Kamar 204\"\n}"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+    data: |-
+      {
+        "full_name": "Budi Pembeli UNIDA",
+        "phone": "081234567895",
+        "default_location": "Asrama Al-Farabi Kamar 204"
+      }
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Profil berhasil diperbarui
+    request:
+      url: "{{apiBaseUrl}}/me"
+      method: PATCH
+      body:
+        type: json
+        data: |-
+          {
+            "full_name": "Budi Pembeli UNIDA",
+            "phone": "081234567895",
+            "default_location": "Asrama Al-Farabi Kamar 204"
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Profil berhasil diperbarui.",
+            "data": {
+              "id": "prof-buyer-1",
+              "full_name": "Budi Santoso",
+              "phone": "081299988877",
+              "avatar_url": "/images/avatars/avatar-student-m1.svg",
+              "default_location": "Gedung Terpadu Lt. 2"
+            }
+          }
+  - name: 400 Response (Validation Error)
+    description: 400 Validation Error
+    request:
+      url: "{{apiBaseUrl}}/me"
+      method: PATCH
+      body:
+        type: json
+        data: |-
+          {
+            "full_name": "Budi Pembeli UNIDA",
+            "phone": "081234567895",
+            "default_location": "Asrama Al-Farabi Kamar 204"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Validasi data masukan tidak sesuai spesifikasi.",
+            "code": "VALIDATION_ERROR",
+            "errors": [
+              {
+                "field": "email",
+                "message": "Format email tidak valid"
+              }
+            ]
+          }
+  - name: 400 Response (Business Rule Error)
+    description: 400 Business Rule Error
+    request:
+      url: "{{apiBaseUrl}}/me"
+      method: PATCH
+      body:
+        type: json
+        data: |-
+          {
+            "full_name": "Budi Pembeli UNIDA",
+            "phone": "081234567895",
+            "default_location": "Asrama Al-Farabi Kamar 204"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Operasi melanggar aturan bisnis atau status saat ini tidak valid.",
+            "code": "BAD_REQUEST"
+          }
+  - name: 401 Response
+    description: "Token tidak ada, tidak valid, atau sesi kedaluwarsa"
+    request:
+      url: "{{apiBaseUrl}}/me"
+      method: PATCH
+      body:
+        type: json
+        data: |-
+          {
+            "full_name": "Budi Pembeli UNIDA",
+            "phone": "081234567895",
+            "default_location": "Asrama Al-Farabi Kamar 204"
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/me"
+      method: PATCH
+      body:
+        type: json
+        data: |-
+          {
+            "full_name": "Budi Pembeli UNIDA",
+            "phone": "081234567895",
+            "default_location": "Asrama Al-Farabi Kamar 204"
+          }
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   assertions:
     - expression: res.status
@@ -25,4 +181,74 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Memperbarui profil pribadi pengguna aktif\n\n- **Endpoint:** `PATCH /api/v1/me`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"Profil berhasil diperbarui.\",\n  \"data\": {\n    \"id\": \"prof-buyer-1\",\n    \"full_name\": \"Budi Santoso\",\n    \"phone\": \"081299988877\",\n    \"avatar_url\": \"/images/avatars/avatar-student-m1.svg\",\n    \"default_location\": \"Gedung Terpadu Lt. 2\"\n  }\n}\n```\n\n### Contoh Response Error (`401`, berlaku pula untuk `401`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.\",\n  \"code\": \"UNAUTHORIZED\"\n}\n```"
+docs: |-
+  ## Memperbarui profil pribadi pengguna aktif
+
+  - **Endpoint:** `PATCH /api/v1/me`
+  - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Profil berhasil diperbarui |
+  | `400` | `VALIDATION_ERROR` | 400 Validation Error |
+  | `400` | `BAD_REQUEST` | 400 Business Rule Error |
+  | `401` | `UNAUTHORIZED` | Token tidak ada, tidak valid, atau sesi kedaluwarsa |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Profil berhasil diperbarui.",
+    "data": {
+      "id": "prof-buyer-1",
+      "full_name": "Budi Santoso",
+      "phone": "081299988877",
+      "avatar_url": "/images/avatars/avatar-student-m1.svg",
+      "default_location": "Gedung Terpadu Lt. 2"
+    }
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Validation Error)`)
+  ```json
+  {
+    "success": false,
+    "message": "Validasi data masukan tidak sesuai spesifikasi.",
+    "code": "VALIDATION_ERROR",
+    "errors": [
+      {
+        "field": "email",
+        "message": "Format email tidak valid"
+      }
+    ]
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Business Rule Error)`)
+  ```json
+  {
+    "success": false,
+    "message": "Operasi melanggar aturan bisnis atau status saat ini tidak valid.",
+    "code": "BAD_REQUEST"
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

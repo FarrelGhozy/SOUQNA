@@ -2,6 +2,8 @@ info:
   name: Audit Orders (Admin)
   type: http
   seq: 9
+  tags:
+    - 10-admin
 http:
   method: GET
   url: "{{apiBaseUrl}}/admin/orders"
@@ -14,11 +16,124 @@ http:
     type: bearer
     bearer:
       token: "{{accessToken}}"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Daftar transaksi pesanan berhasil dimuat
+    request:
+      url: "{{apiBaseUrl}}/admin/orders"
+      method: GET
+      params:
+        - name: status
+          value: COMPLETED
+          type: query
+          disabled: true
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Daftar transaksi pesanan berhasil dimuat.",
+            "data": [
+              {
+                "id": "ord-20261114-01",
+                "checkout_id": "chk-20261114-01",
+                "store_name": "Kantin Barokah UNIDA",
+                "buyer_name": "Budi Santoso",
+                "buyer_phone": "081234567890",
+                "handover_location": "Kantin Utama Kampus Siman",
+                "delivery_method": "PICKUP",
+                "status": "COMPLETED",
+                "payment_status": "PAID",
+                "grand_total": 35000,
+                "created_at": "2026-11-14T09:00:00.000Z",
+                "item_count": 4
+              }
+            ]
+          }
+  - name: 401 Response
+    description: "Token tidak ada, tidak valid, atau sesi kedaluwarsa"
+    request:
+      url: "{{apiBaseUrl}}/admin/orders"
+      method: GET
+      params:
+        - name: status
+          value: COMPLETED
+          type: query
+          disabled: true
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 403 Response
+    description: Hak akses tidak mencukupi atau melanggar kepemilikan data (anti-IDOR)
+    request:
+      url: "{{apiBaseUrl}}/admin/orders"
+      method: GET
+      params:
+        - name: status
+          value: COMPLETED
+          type: query
+          disabled: true
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Akses ditolak: Anda tidak memiliki izin untuk operasi ini.",
+            "code": "FORBIDDEN"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/admin/orders"
+      method: GET
+      params:
+        - name: status
+          value: COMPLETED
+          type: query
+          disabled: true
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   assertions:
     - expression: res.status
@@ -27,4 +142,67 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Audit transaksi pesanan COD kampus secara menyeluruh (read-only)\n\n- **Endpoint:** `GET /api/v1/admin/orders`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": [\n    {\n      \"id\": \"ord-01\",\n      \"checkout_id\": \"chk-01\",\n      \"store_name\": \"Kantin Barokah UNIDA\",\n      \"buyer_name\": \"Budi Santoso\",\n      \"buyer_phone\": \"081234567890\",\n      \"handover_location\": \"Kantin Utama Kampus Siman\",\n      \"delivery_method\": null,\n      \"status\": null,\n      \"payment_status\": null,\n      \"grand_total\": 35000,\n      \"created_at\": \"2026-11-14T09:00:00.000Z\",\n      \"item_count\": 2\n    }\n  ]\n}\n```\n\n### Contoh Response Error (`401`, berlaku pula untuk `401`, `403`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.\",\n  \"code\": \"UNAUTHORIZED\"\n}\n```"
+docs: |-
+  ## Audit transaksi pesanan COD kampus secara menyeluruh (read-only)
+
+  - **Endpoint:** `GET /api/v1/admin/orders`
+  - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Daftar transaksi pesanan berhasil dimuat |
+  | `401` | `UNAUTHORIZED` | Token tidak ada, tidak valid, atau sesi kedaluwarsa |
+  | `403` | `FORBIDDEN` | Hak akses tidak mencukupi atau melanggar kepemilikan data (anti-IDOR) |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Daftar transaksi pesanan berhasil dimuat.",
+    "data": [
+      {
+        "id": "ord-20261114-01",
+        "checkout_id": "chk-20261114-01",
+        "store_name": "Kantin Barokah UNIDA",
+        "buyer_name": "Budi Santoso",
+        "buyer_phone": "081234567890",
+        "handover_location": "Kantin Utama Kampus Siman",
+        "delivery_method": "PICKUP",
+        "status": "COMPLETED",
+        "payment_status": "PAID",
+        "grand_total": 35000,
+        "created_at": "2026-11-14T09:00:00.000Z",
+        "item_count": 4
+      }
+    ]
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`403 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Akses ditolak: Anda tidak memiliki izin untuk operasi ini.",
+    "code": "FORBIDDEN"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

@@ -48,9 +48,25 @@
                   handover_location: "Kantin Utama Kampus Siman"
                   buyer_note: null
                   created_at: "2026-11-14T09:00:00.000Z"
-                  items: []
+                  items:
+                    - id: "oi-01"
+                      product_id: "prod-02"
+                      product_variant_id: "var-02a"
+                      product_name: "Es Teh Lemon Madu"
+                      variant_label: "Gelas Besar"
+                      unit_price: 10000
+                      quantity: 4
+                      line_total: 40000
+                      has_reviewed: false
+                  latest_history:
+                    from_status: "CREATED"
+                    to_status: "PENDING_MERCHANT_CONFIRMATION"
+                    note: "Pesanan dibuat oleh pembeli melalui checkout multi-toko COD"
+                    created_at: "2026-11-14T09:00:00.000Z"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /orders/{id}:
   get:
@@ -77,12 +93,80 @@
                 success: { type: boolean, enum: [true] }
                 message: { type: string }
                 data: { $ref: "#/components/schemas/OrderDetail" }
+            example:
+              success: true
+              message: "Detail pesanan berhasil dimuat."
+              data:
+                id: "ord-20261114-01"
+                checkout_id: "chk-20261114-01"
+                store:
+                  id: "store-01"
+                  name: "Kantin Barokah UNIDA"
+                  slug: "kantin-barokah-unida"
+                  pickup_location: "Kantin Utama Kampus Siman"
+                  delivery_available: true
+                  delivery_fee: 2000
+                status: "READY_FOR_PICKUP"
+                payment_method: "COD"
+                payment_status: "UNPAID"
+                delivery_method: "PICKUP"
+                delivery_fee: 0
+                subtotal: 40000
+                discount_amount: 5000
+                grand_total: 35000
+                buyer_name: "Budi Santoso"
+                buyer_phone: "081234567890"
+                handover_location: "Kantin Utama Kampus Siman"
+                buyer_note: "Sambal dipisah ya"
+                created_at: "2026-11-14T09:00:00.000Z"
+                updated_at: "2026-11-14T09:15:00.000Z"
+                items:
+                  - id: "oi-01"
+                    product_id: "prod-02"
+                    product_variant_id: "var-02a"
+                    product_name: "Es Teh Lemon Madu"
+                    variant_label: "Gelas Besar"
+                    unit_price: 10000
+                    quantity: 4
+                    line_total: 40000
+                    review: null
+                status_history:
+                  - from_status: "CREATED"
+                    to_status: "PENDING_MERCHANT_CONFIRMATION"
+                    note: "Pesanan dibuat oleh pembeli melalui checkout multi-toko COD"
+                    created_at: "2026-11-14T09:00:00.000Z"
+                  - from_status: "PENDING_MERCHANT_CONFIRMATION"
+                    to_status: "ACCEPTED"
+                    note: "Pesanan diterima oleh penjual dan sedang disiapkan"
+                    created_at: "2026-11-14T09:05:00.000Z"
+                  - from_status: "ACCEPTED"
+                    to_status: "READY_FOR_PICKUP"
+                    note: "Barang pesanan telah siap diambil di lokasi gerai toko"
+                    created_at: "2026-11-14T09:15:00.000Z"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
       "403":
-        $ref: "#/components/responses/ForbiddenError"
+        description: Pengguna bukan pemilik pesanan, merchant terkait, maupun admin
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Akses ditolak: Anda tidak memiliki akses ke pesanan ini."
+              code: "FORBIDDEN"
       "404":
-        $ref: "#/components/responses/NotFoundError"
+        description: Pesanan tidak ditemukan
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Pesanan tidak ditemukan."
+              code: "NOT_FOUND"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /orders/{id}/cancel:
   post:
@@ -107,6 +191,8 @@
               note:
                 type: string
                 example: "Ingin ubah varian menu."
+          example:
+            note: "Ingin ubah varian menu."
     responses:
       "200":
         description: Pesanan berhasil dibatalkan
@@ -126,13 +212,39 @@
                 order_id: "ord-20261114-01"
                 status: "CANCELLED"
       "400":
-        $ref: "#/components/responses/BadRequestError"
+        description: Pesanan sudah diproses dan tidak dapat dibatalkan oleh pembeli
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Pesanan tidak dapat dibatalkan karena telah diproses atau dikonfirmasi oleh penjual."
+              code: "BAD_REQUEST"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
       "403":
-        $ref: "#/components/responses/ForbiddenError"
+        description: Hanya pembeli pemilik pesanan yang boleh membatalkan
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Hanya pembeli pemesan yang dapat membatalkan pesanan ini."
+              code: "FORBIDDEN"
       "404":
-        $ref: "#/components/responses/NotFoundError"
+        description: Pesanan tidak ditemukan
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Pesanan tidak ditemukan."
+              code: "NOT_FOUND"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /orders/{id}/confirm-received:
   post:
@@ -167,10 +279,36 @@
                 status: "RECEIVED_BY_BUYER"
                 payment_status: "UNPAID"
       "400":
-        $ref: "#/components/responses/BadRequestError"
+        description: Status pesanan belum siap diambil atau sedang diantar
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Pesanan dengan status PENDING_MERCHANT_CONFIRMATION tidak dapat dikonfirmasi penerimaannya."
+              code: "BAD_REQUEST"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
       "403":
-        $ref: "#/components/responses/ForbiddenError"
+        description: Hanya pembeli pemilik pesanan yang dapat mengonfirmasi
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Hanya pembeli pemesan yang dapat mengonfirmasi serah terima pesanan."
+              code: "FORBIDDEN"
       "404":
-        $ref: "#/components/responses/NotFoundError"
+        description: Pesanan tidak ditemukan
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Pesanan tidak ditemukan."
+              code: "NOT_FOUND"
+      "500":
+        $ref: "#/components/responses/InternalServerError"

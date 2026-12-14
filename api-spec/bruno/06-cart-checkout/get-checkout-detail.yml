@@ -2,6 +2,8 @@ info:
   name: Get Checkout Detail
   type: http
   seq: 7
+  tags:
+    - 06-cart-checkout
 http:
   method: GET
   url: "{{apiBaseUrl}}/checkouts/{{checkoutId}}"
@@ -9,11 +11,158 @@ http:
     type: bearer
     bearer:
       token: "{{accessToken}}"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Detail checkout berhasil dimuat
+    request:
+      url: "{{apiBaseUrl}}/checkouts/{{checkoutId}}"
+      method: GET
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Detail checkout berhasil dimuat.",
+            "data": {
+              "id": "chk-20261114-01",
+              "checkout_code": "CHK-20261114-8A3F",
+              "subtotal": 40000,
+              "discount_total": 5000,
+              "grand_total": 37000,
+              "created_at": "2026-11-14T09:00:00.000Z",
+              "voucher": {
+                "code": "HEMAT5K",
+                "discount_amount": 5000
+              },
+              "orders": [
+                {
+                  "id": "ord-20261114-01",
+                  "store": {
+                    "id": "store-01",
+                    "name": "Kantin Barokah UNIDA",
+                    "slug": "kantin-barokah-unida",
+                    "pickup_location": "Kantin Utama Kampus Siman"
+                  },
+                  "status": "PENDING_MERCHANT_CONFIRMATION",
+                  "payment_method": "COD",
+                  "payment_status": "UNPAID",
+                  "delivery_method": "MERCHANT_DELIVERY",
+                  "delivery_fee": 2000,
+                  "subtotal": 40000,
+                  "discount_amount": 5000,
+                  "grand_total": 37000,
+                  "handover_location": "Depan Asrama Abu Bakar",
+                  "buyer_note": "Mohon dibungkus rapi.",
+                  "items": [
+                    {
+                      "id": "oi-01",
+                      "product_name": "Es Teh Lemon Madu",
+                      "variant_label": "Gelas Besar",
+                      "unit_price": 10000,
+                      "quantity": 4,
+                      "line_total": 40000
+                    }
+                  ],
+                  "status_history": [
+                    {
+                      "from_status": "CREATED",
+                      "to_status": "PENDING_MERCHANT_CONFIRMATION",
+                      "note": "Pesanan dibuat oleh pembeli melalui checkout multi-toko COD",
+                      "created_at": "2026-11-14T09:00:00.000Z"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+  - name: 401 Response
+    description: "Token tidak ada, tidak valid, atau sesi kedaluwarsa"
+    request:
+      url: "{{apiBaseUrl}}/checkouts/{{checkoutId}}"
+      method: GET
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 403 Response
+    description: Checkout bukan milik pengguna yang login
+    request:
+      url: "{{apiBaseUrl}}/checkouts/{{checkoutId}}"
+      method: GET
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Akses ditolak: Checkout bukan milik Anda.",
+            "code": "FORBIDDEN"
+          }
+  - name: 404 Response
+    description: Checkout tidak ditemukan
+    request:
+      url: "{{apiBaseUrl}}/checkouts/{{checkoutId}}"
+      method: GET
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Checkout tidak ditemukan.",
+            "code": "NOT_FOUND"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/checkouts/{{checkoutId}}"
+      method: GET
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   assertions:
     - expression: res.status
@@ -22,4 +171,112 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Mengambil detail transaksi checkout induk beserta pesanan toko pecahannya\n\n- **Endpoint:** `GET /api/v1/checkouts/{id}`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": {\n    \"id\": \"chk-20261114-01\",\n    \"checkout_code\": \"CHK-20261114-8A3F\",\n    \"subtotal\": 40000,\n    \"discount_total\": 5000,\n    \"grand_total\": 37000,\n    \"created_at\": \"2026-11-14T09:00:00.000Z\",\n    \"voucher\": {\n      \"code\": \"\",\n      \"discount_amount\": 0\n    },\n    \"orders\": []\n  }\n}\n```\n\n### Contoh Response Error (`401`, berlaku pula untuk `401`, `403`, `404`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.\",\n  \"code\": \"UNAUTHORIZED\"\n}\n```"
+docs: |-
+  ## Mengambil detail transaksi checkout induk beserta pesanan toko pecahannya
+
+  - **Endpoint:** `GET /api/v1/checkouts/{id}`
+  - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Detail checkout berhasil dimuat |
+  | `401` | `UNAUTHORIZED` | Token tidak ada, tidak valid, atau sesi kedaluwarsa |
+  | `403` | `FORBIDDEN` | Checkout bukan milik pengguna yang login |
+  | `404` | `NOT_FOUND` | Checkout tidak ditemukan |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Detail checkout berhasil dimuat.",
+    "data": {
+      "id": "chk-20261114-01",
+      "checkout_code": "CHK-20261114-8A3F",
+      "subtotal": 40000,
+      "discount_total": 5000,
+      "grand_total": 37000,
+      "created_at": "2026-11-14T09:00:00.000Z",
+      "voucher": {
+        "code": "HEMAT5K",
+        "discount_amount": 5000
+      },
+      "orders": [
+        {
+          "id": "ord-20261114-01",
+          "store": {
+            "id": "store-01",
+            "name": "Kantin Barokah UNIDA",
+            "slug": "kantin-barokah-unida",
+            "pickup_location": "Kantin Utama Kampus Siman"
+          },
+          "status": "PENDING_MERCHANT_CONFIRMATION",
+          "payment_method": "COD",
+          "payment_status": "UNPAID",
+          "delivery_method": "MERCHANT_DELIVERY",
+          "delivery_fee": 2000,
+          "subtotal": 40000,
+          "discount_amount": 5000,
+          "grand_total": 37000,
+          "handover_location": "Depan Asrama Abu Bakar",
+          "buyer_note": "Mohon dibungkus rapi.",
+          "items": [
+            {
+              "id": "oi-01",
+              "product_name": "Es Teh Lemon Madu",
+              "variant_label": "Gelas Besar",
+              "unit_price": 10000,
+              "quantity": 4,
+              "line_total": 40000
+            }
+          ],
+          "status_history": [
+            {
+              "from_status": "CREATED",
+              "to_status": "PENDING_MERCHANT_CONFIRMATION",
+              "note": "Pesanan dibuat oleh pembeli melalui checkout multi-toko COD",
+              "created_at": "2026-11-14T09:00:00.000Z"
+            }
+          ]
+        }
+      ]
+    }
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`403 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Akses ditolak: Checkout bukan milik Anda.",
+    "code": "FORBIDDEN"
+  }
+  ```
+
+  ### Contoh Response Error (`404 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Checkout tidak ditemukan.",
+    "code": "NOT_FOUND"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

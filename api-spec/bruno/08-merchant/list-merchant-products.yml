@@ -2,6 +2,8 @@ info:
   name: List My Products
   type: http
   seq: 4
+  tags:
+    - 08-merchant
 http:
   method: GET
   url: "{{apiBaseUrl}}/merchant/products"
@@ -9,11 +11,118 @@ http:
     type: bearer
     bearer:
       token: "{{accessToken}}"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Katalog produk toko berhasil dimuat
+    request:
+      url: "{{apiBaseUrl}}/merchant/products"
+      method: GET
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Katalog produk gerai toko berhasil dimuat.",
+            "data": [
+              {
+                "id": "prod-01",
+                "name": "Nasi Ayam Geprek Sambal Matah",
+                "slug": "nasi-ayam-geprek-sambal-matah",
+                "description": "Ayam fillet crispy dengan sambal matah segar.",
+                "status": "PUBLISHED",
+                "category": {
+                  "id": "cat-01",
+                  "name": "Makanan & Minuman"
+                },
+                "images": [
+                  {
+                    "id": "img-01",
+                    "image_url": "https://cdn.example.com/products/prod-01.jpg",
+                    "sort_order": 0
+                  }
+                ],
+                "variants": [
+                  {
+                    "id": "var-01a",
+                    "label": "Level 1 (Sedang)",
+                    "sku": "AGK-ORIG",
+                    "price": 13000,
+                    "stock_quantity": 25,
+                    "is_active": true
+                  }
+                ]
+              }
+            ]
+          }
+  - name: 401 Response
+    description: "Token tidak ada, tidak valid, atau sesi kedaluwarsa"
+    request:
+      url: "{{apiBaseUrl}}/merchant/products"
+      method: GET
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 404 Response
+    description: Gerai toko tidak ditemukan
+    request:
+      url: "{{apiBaseUrl}}/merchant/products"
+      method: GET
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Gerai toko tidak ditemukan.",
+            "code": "NOT_FOUND"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/merchant/products"
+      method: GET
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   assertions:
     - expression: res.status
@@ -22,4 +131,81 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Mengambil seluruh produk milik gerai toko sendiri (termasuk DRAFT/HIDDEN)\n\n- **Endpoint:** `GET /api/v1/merchant/products`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": [\n    {\n      \"id\": \"prod-01\",\n      \"name\": \"Nasi Ayam Geprek Sambal Matah\",\n      \"slug\": \"nasi-ayam-geprek-sambal-matah\",\n      \"description\": \"Ayam fillet crispy dengan sambal matah segar dan nasi hangat.\",\n      \"status\": null,\n      \"min_price\": 13000,\n      \"max_price\": 15000,\n      \"total_stock\": 40,\n      \"rating\": 4.8,\n      \"review_count\": 12,\n      \"image_url\": \"https://cdn.example.com/products/prod-01.jpg\",\n      \"store\": null,\n      \"category\": {\n        \"id\": null,\n        \"name\": null,\n        \"slug\": null\n      },\n      \"images\": [],\n      \"variants\": []\n    }\n  ]\n}\n```\n\n### Contoh Response Error (`401`, berlaku pula untuk `401`, `404`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.\",\n  \"code\": \"UNAUTHORIZED\"\n}\n```"
+docs: |-
+  ## Mengambil seluruh produk milik gerai toko sendiri (termasuk DRAFT/HIDDEN)
+
+  - **Endpoint:** `GET /api/v1/merchant/products`
+  - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Katalog produk toko berhasil dimuat |
+  | `401` | `UNAUTHORIZED` | Token tidak ada, tidak valid, atau sesi kedaluwarsa |
+  | `404` | `NOT_FOUND` | Gerai toko tidak ditemukan |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Katalog produk gerai toko berhasil dimuat.",
+    "data": [
+      {
+        "id": "prod-01",
+        "name": "Nasi Ayam Geprek Sambal Matah",
+        "slug": "nasi-ayam-geprek-sambal-matah",
+        "description": "Ayam fillet crispy dengan sambal matah segar.",
+        "status": "PUBLISHED",
+        "category": {
+          "id": "cat-01",
+          "name": "Makanan & Minuman"
+        },
+        "images": [
+          {
+            "id": "img-01",
+            "image_url": "https://cdn.example.com/products/prod-01.jpg",
+            "sort_order": 0
+          }
+        ],
+        "variants": [
+          {
+            "id": "var-01a",
+            "label": "Level 1 (Sedang)",
+            "sku": "AGK-ORIG",
+            "price": 13000,
+            "stock_quantity": 25,
+            "is_active": true
+          }
+        ]
+      }
+    ]
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`404 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Gerai toko tidak ditemukan.",
+    "code": "NOT_FOUND"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

@@ -45,6 +45,8 @@
                 grand_subtotal: 40000
       "401":
         $ref: "#/components/responses/UnauthorizedError"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /cart/items:
   post:
@@ -82,11 +84,44 @@
                 productVariantId: "var-02a"
                 quantity: 2
       "400":
-        $ref: "#/components/responses/BadRequestError"
+        description: Validasi input gagal, toko tidak aktif, atau stok fisik kurang
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            examples:
+              InsufficientStock:
+                summary: "400 Insufficient Stock"
+                value:
+                  success: false
+                  message: "Stok fisik tidak mencukupi (Tersisa: 2)."
+                  code: "INSUFFICIENT_STOCK"
+              InactiveStore:
+                summary: "400 Store Inactive"
+                value:
+                  success: false
+                  message: "Gerai toko sedang tidak aktif menerima pesanan."
+                  code: "BAD_REQUEST"
+              ValidationError:
+                summary: "400 Validation Error"
+                value:
+                  success: false
+                  message: "Jumlah barang harus lebih dari 0."
+                  code: "VALIDATION_ERROR"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
       "404":
-        $ref: "#/components/responses/NotFoundError"
+        description: Varian produk tidak ditemukan atau tidak PUBLISHED
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Varian produk tidak tersedia."
+              code: "NOT_FOUND"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /cart/items/{id}:
   patch:
@@ -120,12 +155,48 @@
                 success: { type: boolean, enum: [true] }
                 message: { type: string }
                 data: { type: object }
+            examples:
+              UpdatedQuantity:
+                summary: "200 Quantity Updated"
+                value:
+                  success: true
+                  message: "Kuantitas item keranjang berhasil diubah."
+                  data:
+                    id: "ci-01"
+                    userId: "user-buyer-1"
+                    productVariantId: "var-02a"
+                    quantity: 3
+              DeletedZeroQuantity:
+                summary: "200 Removed (quantity=0)"
+                value:
+                  success: true
+                  message: "Kuantitas item keranjang berhasil diubah."
+                  data:
+                    deleted: true
       "400":
-        $ref: "#/components/responses/BadRequestError"
+        description: Stok fisik tidak mencukupi atau nilai tidak valid
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Stok fisik tidak mencukupi (Tersisa: 2)."
+              code: "INSUFFICIENT_STOCK"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
       "404":
-        $ref: "#/components/responses/NotFoundError"
+        description: Item keranjang tidak ditemukan atau bukan milik pengguna
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Item keranjang tidak ditemukan."
+              code: "NOT_FOUND"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
   delete:
     tags: [Cart & Checkout]
     operationId: removeCartItem
@@ -157,7 +228,17 @@
       "401":
         $ref: "#/components/responses/UnauthorizedError"
       "404":
-        $ref: "#/components/responses/NotFoundError"
+        description: Item keranjang tidak ditemukan
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Item keranjang tidak ditemukan."
+              code: "NOT_FOUND"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /checkout/preview:
   post:
@@ -220,9 +301,44 @@
                   description: "Potongan 5rb min belanja 30rb"
                   discount_amount: 5000
       "400":
-        $ref: "#/components/responses/BadRequestError"
+        description: Keranjang kosong, stok tidak cukup, atau voucher tidak valid
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            examples:
+              InsufficientStock:
+                summary: "400 Insufficient Stock"
+                value:
+                  success: false
+                  message: "Stok produk \"Es Teh Lemon Madu (Gelas Besar)\" tidak mencukupi (sisa 2)."
+                  code: "INSUFFICIENT_STOCK"
+              InvalidVoucher:
+                summary: "400 Invalid Voucher"
+                value:
+                  success: false
+                  message: "Subtotal belanja belum mencapai batas minimal kupon (Rp 30.000)."
+                  code: "INVALID_VOUCHER"
+              EmptyCart:
+                summary: "400 Empty Cart"
+                value:
+                  success: false
+                  message: "Keranjang belanja kosong."
+                  code: "BAD_REQUEST"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
+      "404":
+        description: Varian produk pada payload tidak ditemukan
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Varian ID var-99z tidak ditemukan."
+              code: "NOT_FOUND"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /checkout:
   post:
@@ -273,9 +389,45 @@
                     grand_total: 37000
                     status: "PENDING_MERCHANT_CONFIRMATION"
       "400":
-        $ref: "#/components/responses/BadRequestError"
+        description: Validasi checkout gagal, stok habis, atau kuota voucher habis
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            examples:
+              InsufficientStock:
+                summary: "400 Insufficient Stock"
+                value:
+                  success: false
+                  message: "Stok produk \"Es Teh Lemon Madu (Gelas Besar)\" tidak mencukupi (sisa 2)."
+                  code: "INSUFFICIENT_STOCK"
+              VoucherLimitExceeded:
+                summary: "400 Voucher Limit Exceeded"
+                value:
+                  success: false
+                  message: "Batas penggunaan kupon voucher telah habis."
+                  code: "VOUCHER_LIMIT_EXCEEDED"
+              InvalidVoucher:
+                summary: "400 Invalid Voucher"
+                value:
+                  success: false
+                  message: "Kupon voucher tidak valid atau telah dinonaktifkan."
+                  code: "INVALID_VOUCHER"
+              ValidationError:
+                summary: "400 Validation Error"
+                value:
+                  success: false
+                  message: "Validasi data masukan tidak sesuai spesifikasi."
+                  code: "VALIDATION_ERROR"
+                  errors:
+                    - field: "/handover_location"
+                      message: "Expected string length >= 1"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
 
 /checkouts/{id}:
   get:
@@ -301,9 +453,69 @@
                 success: { type: boolean, enum: [true] }
                 message: { type: string }
                 data: { $ref: "#/components/schemas/CheckoutDetailResponse" }
+            example:
+              success: true
+              message: "Detail checkout berhasil dimuat."
+              data:
+                id: "chk-20261114-01"
+                checkout_code: "CHK-20261114-8A3F"
+                subtotal: 40000
+                discount_total: 5000
+                grand_total: 37000
+                created_at: "2026-11-14T09:00:00.000Z"
+                voucher:
+                  code: "HEMAT5K"
+                  discount_amount: 5000
+                orders:
+                  - id: "ord-20261114-01"
+                    store:
+                      id: "store-01"
+                      name: "Kantin Barokah UNIDA"
+                      slug: "kantin-barokah-unida"
+                      pickup_location: "Kantin Utama Kampus Siman"
+                    status: "PENDING_MERCHANT_CONFIRMATION"
+                    payment_method: "COD"
+                    payment_status: "UNPAID"
+                    delivery_method: "MERCHANT_DELIVERY"
+                    delivery_fee: 2000
+                    subtotal: 40000
+                    discount_amount: 5000
+                    grand_total: 37000
+                    handover_location: "Depan Asrama Abu Bakar"
+                    buyer_note: "Mohon dibungkus rapi."
+                    items:
+                      - id: "oi-01"
+                        product_name: "Es Teh Lemon Madu"
+                        variant_label: "Gelas Besar"
+                        unit_price: 10000
+                        quantity: 4
+                        line_total: 40000
+                    status_history:
+                      - from_status: "CREATED"
+                        to_status: "PENDING_MERCHANT_CONFIRMATION"
+                        note: "Pesanan dibuat oleh pembeli melalui checkout multi-toko COD"
+                        created_at: "2026-11-14T09:00:00.000Z"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
       "403":
-        $ref: "#/components/responses/ForbiddenError"
+        description: Checkout bukan milik pengguna yang login
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Akses ditolak: Checkout bukan milik Anda."
+              code: "FORBIDDEN"
       "404":
-        $ref: "#/components/responses/NotFoundError"
+        description: Checkout tidak ditemukan
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            example:
+              success: false
+              message: "Checkout tidak ditemukan."
+              code: "NOT_FOUND"
+      "500":
+        $ref: "#/components/responses/InternalServerError"

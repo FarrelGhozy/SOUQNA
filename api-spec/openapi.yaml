@@ -84,17 +84,22 @@ components:
             properties:
               id:
                 type: string
+                example: ord-20261114-01
               store_name:
                 type: string
+                example: Kantin Barokah UNIDA
               buyer_name:
                 type: string
+                example: Budi Santoso
               grand_total:
                 type: number
+                example: 35000
               status:
                 $ref: "#/components/schemas/OrderStatus"
               created_at:
                 type: string
                 format: date-time
+                example: 2026-11-14T09:00:00.000Z
     AdminUserItem:
       type: object
       required:
@@ -124,22 +129,27 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/RoleType"
+          example: []
         is_active:
           type: boolean
           example: true
         created_at:
           type: string
           format: date-time
+          example: 2026-11-01T08:00:00.000Z
         store:
           type: object
           nullable: true
           properties:
             id:
               type: string
+              example: store-01
             name:
               type: string
+              example: Kantin Barokah UNIDA
             status:
               $ref: "#/components/schemas/StoreStatus"
+          example: null
     UpdateUserStatusRequest:
       type: object
       required:
@@ -199,6 +209,7 @@ components:
         created_at:
           type: string
           format: date-time
+          example: 2026-11-01T08:00:00.000Z
     UpdateStoreStatusRequest:
       type: object
       required:
@@ -230,6 +241,7 @@ components:
           example: Nasi Ayam Geprek Sambal Matah
         slug:
           type: string
+          example: nasi-ayam-geprek-sambal-matah
         status:
           $ref: "#/components/schemas/ProductStatus"
         store_name:
@@ -247,6 +259,7 @@ components:
         created_at:
           type: string
           format: date-time
+          example: 2026-11-05T10:00:00.000Z
     UpdateProductStatusRequest:
       type: object
       required:
@@ -303,6 +316,7 @@ components:
         created_at:
           type: string
           format: date-time
+          example: 2026-11-14T09:00:00.000Z
         item_count:
           type: integer
           example: 2
@@ -344,9 +358,11 @@ components:
         starts_at:
           type: string
           format: date-time
+          example: 2026-01-01T00:00:00.000Z
         ends_at:
           type: string
           format: date-time
+          example: 2026-12-31T23:59:59.000Z
         usage_limit:
           type: integer
           nullable: true
@@ -446,6 +462,7 @@ components:
         created_at:
           type: string
           format: date-time
+          example: 2026-11-14T10:15:00.000Z
     AuthUserSummary:
       type: object
       required:
@@ -1230,6 +1247,170 @@ components:
         reason:
           type: string
           example: Stok bahan baku habis hari ini.
+    MerchantProductItem:
+      type: object
+      required:
+        - id
+        - name
+        - slug
+        - description
+        - status
+        - category
+        - images
+        - variants
+      properties:
+        id:
+          type: string
+          example: prod-01
+        name:
+          type: string
+          example: Nasi Ayam Geprek Sambal Matah
+        slug:
+          type: string
+          example: nasi-ayam-geprek-sambal-matah
+        description:
+          type: string
+          example: Ayam fillet crispy dengan sambal matah segar.
+        status:
+          $ref: "#/components/schemas/ProductStatus"
+        category:
+          type: object
+          required:
+            - id
+            - name
+          properties:
+            id:
+              type: string
+              example: cat-01
+            name:
+              type: string
+              example: Makanan & Minuman
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductImage"
+        variants:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - label
+              - price
+              - stock_quantity
+              - is_active
+            properties:
+              id:
+                type: string
+                example: var-01a
+              label:
+                type: string
+                example: Level 1 (Sedang)
+              sku:
+                type: string
+                nullable: true
+                example: AGK-ORIG
+              price:
+                type: number
+                example: 13000
+              stock_quantity:
+                type: integer
+                example: 25
+              is_active:
+                type: boolean
+                example: true
+    MerchantOrderItem:
+      type: object
+      required:
+        - id
+        - checkout_id
+        - status
+        - payment_method
+        - payment_status
+        - delivery_method
+        - delivery_fee
+        - subtotal
+        - discount_amount
+        - grand_total
+        - buyer_name
+        - buyer_phone
+        - created_at
+        - items
+      properties:
+        id:
+          type: string
+          example: ord-20261114-01
+        checkout_id:
+          type: string
+          example: chk-20261114-01
+        status:
+          $ref: "#/components/schemas/OrderStatus"
+        payment_method:
+          $ref: "#/components/schemas/PaymentMethod"
+        payment_status:
+          $ref: "#/components/schemas/PaymentStatus"
+        delivery_method:
+          $ref: "#/components/schemas/DeliveryMethod"
+        delivery_fee:
+          type: number
+          example: 0
+        subtotal:
+          type: number
+          example: 40000
+        discount_amount:
+          type: number
+          example: 5000
+        grand_total:
+          type: number
+          example: 35000
+        buyer_name:
+          type: string
+          example: Budi Santoso
+        buyer_phone:
+          type: string
+          example: "081234567890"
+        handover_location:
+          type: string
+          nullable: true
+          example: Kantin Utama Kampus Siman
+        buyer_note:
+          type: string
+          nullable: true
+          example: Sambal dipisah ya
+        created_at:
+          type: string
+          format: date-time
+          example: 2026-11-14T09:00:00.000Z
+        items:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - product_name
+              - variant_label
+              - unit_price
+              - quantity
+              - line_total
+            properties:
+              id:
+                type: string
+                example: oi-01
+              product_name:
+                type: string
+                example: Es Teh Lemon Madu
+              variant_label:
+                type: string
+                example: Gelas Besar
+              unit_price:
+                type: number
+                example: 10000
+              quantity:
+                type: integer
+                example: 4
+              line_total:
+                type: number
+                example: 40000
     CartItemView:
       type: object
       required:
@@ -1407,16 +1588,22 @@ components:
             properties:
               variant_id:
                 type: string
+                example: var-02a
               product_name:
                 type: string
+                example: Es Teh Lemon Madu
               variant_label:
                 type: string
+                example: Gelas Besar
               unit_price:
                 type: number
+                example: 10000
               quantity:
                 type: integer
+                example: 4
               line_total:
                 type: number
+                example: 40000
         store_subtotal:
           type: number
           example: 40000
@@ -1582,11 +1769,14 @@ components:
           properties:
             id:
               type: string
+              example: rev-01
             rating:
               type: integer
+              example: 5
             review_text:
               type: string
               nullable: true
+              example: Mantap dan cepat.
     OrderStatusHistoryView:
       type: object
       required:
@@ -1711,14 +1901,17 @@ components:
         created_at:
           type: string
           format: date-time
+          example: 2026-11-14T09:00:00.000Z
         voucher:
           type: object
           nullable: true
           properties:
             code:
               type: string
+              example: HEMAT5K
             discount_amount:
               type: number
+              example: 5000
         orders:
           type: array
           items:
@@ -1781,9 +1974,11 @@ components:
             image_url:
               type: string
               nullable: true
+              example: https://cdn.example.com/products/prod-01.jpg
         created_at:
           type: string
           format: date-time
+          example: 2026-11-14T08:00:00.000Z
     WishlistAddResult:
       type: object
       required:
@@ -1825,6 +2020,7 @@ components:
         review_text:
           type: string
           nullable: true
+          example: Pengantaran tepat waktu dan kemasan sangat rapi.
         display_name:
           type: string
           example: Budi Santoso
@@ -1865,6 +2061,7 @@ components:
             avatar_url:
               type: string
               nullable: true
+              example: /images/avatars/avatar-student-m1.svg
         latest_message:
           type: object
           required:
@@ -1885,9 +2082,11 @@ components:
             created_at:
               type: string
               format: date-time
+              example: 2026-11-14T08:45:00.000Z
         updated_at:
           type: string
           format: date-time
+          example: 2026-11-14T08:45:00.000Z
     StartConversationRequest:
       type: object
       required:
@@ -1939,6 +2138,28 @@ components:
         created_at:
           type: string
           format: date-time
+          example: 2026-11-14T08:50:00.000Z
+    SendMessageResult:
+      type: object
+      required:
+        - id
+        - body
+        - sender_id
+        - created_at
+      properties:
+        id:
+          type: string
+          example: msg-02
+        body:
+          type: string
+          example: Saya sudah di depan gedung terpadu.
+        sender_id:
+          type: string
+          example: user-buyer-1
+        created_at:
+          type: string
+          format: date-time
+          example: 2026-11-14T09:05:00.000Z
     SendMessageRequest:
       type: object
       required:
@@ -1956,13 +2177,22 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ApiErrorResponse"
-          example:
-            success: false
-            message: Validasi data masukan tidak sesuai spesifikasi.
-            code: VALIDATION_ERROR
-            errors:
-              - field: email
-                message: Format email tidak valid
+          examples:
+            ValidationError:
+              summary: 400 Validation Error
+              value:
+                success: false
+                message: Validasi data masukan tidak sesuai spesifikasi.
+                code: VALIDATION_ERROR
+                errors:
+                  - field: email
+                    message: Format email tidak valid
+            BusinessRuleError:
+              summary: 400 Business Rule Error
+              value:
+                success: false
+                message: Operasi melanggar aturan bisnis atau status saat ini tidak valid.
+                code: BAD_REQUEST
     UnauthorizedError:
       description: "Token tidak ada, tidak valid, atau sesi kedaluwarsa"
       content:
@@ -2003,6 +2233,26 @@ components:
             success: false
             message: Email sudah terdaftar dalam sistem.
             code: CONFLICT
+    TooManyRequestsError:
+      description: Rate limit permintaan terlampaui
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
+          example:
+            success: false
+            message: Terlalu banyak permintaan pemulihan kata sandi. Silakan coba 1 jam lagi.
+            code: TOO_MANY_REQUESTS
+    InternalServerError:
+      description: Kesalahan internal tak terduga pada server
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
+          example:
+            success: false
+            message: Terjadi kesalahan internal pada server.
+            code: INTERNAL_ERROR
 paths:
   /health:
     servers:
@@ -2045,6 +2295,8 @@ paths:
                 runtime: Bun
                 framework: Elysia.js
                 timestamp: 2026-11-14T09:00:00.000Z
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /auth/register:
     post:
       tags:
@@ -2103,9 +2355,31 @@ paths:
                     avatar_url: null
                     default_location: Asrama Umar bin Khattab
         "400":
-          $ref: "#/components/responses/BadRequestError"
+          description: Data pendaftaran tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              examples:
+                ValidationError:
+                  summary: 400 Validation Error
+                  value:
+                    success: false
+                    message: Validasi data masukan tidak sesuai spesifikasi.
+                    code: VALIDATION_ERROR
+                    errors:
+                      - field: /email
+                        message: "Expected string to match 'email' format"
+                ShortPassword:
+                  summary: 400 Password Too Short
+                  value:
+                    success: false
+                    message: Kata sandi minimal 6 karakter.
+                    code: VALIDATION_ERROR
         "409":
           $ref: "#/components/responses/ConflictError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /auth/login:
     post:
       tags:
@@ -2160,6 +2434,8 @@ paths:
                     phone: "081234567890"
                     avatar_url: /images/avatars/avatar-student-m1.svg
                     default_location: "Asrama Abu Bakar, UNIDA Siman"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
         "401":
           description: Email atau kata sandi salah
           content:
@@ -2180,6 +2456,8 @@ paths:
                 success: false
                 message: Akun Anda dinonaktifkan oleh Administrator kampus.
                 code: FORBIDDEN
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /auth/refresh:
     post:
       tags:
@@ -2221,8 +2499,47 @@ paths:
                 data:
                   access_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
                   refresh_token: "rt_rotated_1a2b3c..."
+        "400":
+          description: Refresh token tidak disertakan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Refresh token wajib disertakan.
+                code: VALIDATION_ERROR
         "401":
-          $ref: "#/components/responses/UnauthorizedError"
+          description: "Refresh token tidak valid, kedaluwarsa, atau terdeteksi reuse"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              examples:
+                InvalidToken:
+                  summary: 401 Invalid or Expired Refresh Token
+                  value:
+                    success: false
+                    message: Sesi refresh token telah kadaluarsa.
+                    code: UNAUTHORIZED
+                TokenReuseDetected:
+                  summary: 401 Refresh Token Reuse Detected
+                  value:
+                    success: false
+                    message: Deteksi pemakaian ulang refresh token. Seluruh sesi dicabut demi keamanan.
+                    code: UNAUTHORIZED
+        "403":
+          description: Akun telah dinonaktifkan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Akun telah dinonaktifkan.
+                code: FORBIDDEN
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /auth/logout:
     post:
       tags:
@@ -2263,6 +2580,8 @@ paths:
                 message: Berhasil keluar.
                 data:
                   success: true
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /auth/google:
     post:
       tags:
@@ -2317,9 +2636,27 @@ paths:
                     avatar_url: /images/avatars/avatar-student-m1.svg
                     default_location: null
         "400":
-          $ref: "#/components/responses/BadRequestError"
+          description: Google ID-Token tidak valid atau kosong
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Google ID Token wajib disertakan.
+                code: BAD_REQUEST
         "403":
-          $ref: "#/components/responses/ForbiddenError"
+          description: Akun dinonaktifkan oleh administrator
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Akun Anda dinonaktifkan oleh Administrator kampus.
+                code: FORBIDDEN
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /auth/forgot-password:
     post:
       tags:
@@ -2361,16 +2698,12 @@ paths:
                 data:
                   ok: true
                   message: "Jika alamat email terdaftar dalam sistem, petunjuk pemulihan kata sandi telah dikirimkan."
+        "400":
+          $ref: "#/components/responses/BadRequestError"
         "429":
-          description: Melebihi batas permintaan pemulihan per jam
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
-              example:
-                success: false
-                message: Terlalu banyak permintaan pemulihan kata sandi. Silakan coba 1 jam lagi.
-                code: TOO_MANY_REQUESTS
+          $ref: "#/components/responses/TooManyRequestsError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /auth/reset-password:
     post:
       tags:
@@ -2414,7 +2747,26 @@ paths:
                   ok: true
                   message: Kata sandi berhasil diatur ulang. Silakan masuk dengan kata sandi baru Anda.
         "400":
-          $ref: "#/components/responses/BadRequestError"
+          description: Token pemulihan tidak valid/kedaluwarsa atau kata sandi baru terlalu pendek
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              examples:
+                InvalidResetToken:
+                  summary: 400 Invalid or Expired Reset Token
+                  value:
+                    success: false
+                    message: Tautan pemulihan kata sandi tidak valid atau telah kedaluwarsa.
+                    code: BAD_REQUEST
+                ShortNewPassword:
+                  summary: 400 Password Too Short
+                  value:
+                    success: false
+                    message: Kata sandi baru minimal 6 karakter.
+                    code: VALIDATION_ERROR
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /me:
     get:
       tags:
@@ -2470,6 +2822,10 @@ paths:
                     status: ACTIVE
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     patch:
       tags:
         - User & Profile
@@ -2517,8 +2873,12 @@ paths:
                   phone: "081299988877"
                   avatar_url: /images/avatars/avatar-student-m1.svg
                   default_location: Gedung Terpadu Lt. 2
+        "400":
+          $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /me/password:
     put:
       tags:
@@ -2562,9 +2922,30 @@ paths:
                 message: Kata sandi berhasil diubah.
                 data: null
         "400":
-          $ref: "#/components/responses/BadRequestError"
+          description: Kata sandi lama tidak sesuai atau kata sandi baru kurang dari 6 karakter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              examples:
+                WrongCurrentPassword:
+                  summary: 400 Wrong Current Password
+                  value:
+                    success: false
+                    message: Kata sandi saat ini tidak sesuai.
+                    code: VALIDATION_ERROR
+                ShortNewPassword:
+                  summary: 400 Password Too Short
+                  value:
+                    success: false
+                    message: Kata sandi baru minimal 6 karakter.
+                    code: VALIDATION_ERROR
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /uploads:
     post:
       tags:
@@ -2623,9 +3004,34 @@ paths:
                   size: 245120
                   mime_type: image/webp
         "400":
-          $ref: "#/components/responses/BadRequestError"
+          description: Input unggahan tidak valid (folder/format/ukuran berkas)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              examples:
+                UnsupportedMimeType:
+                  summary: 400 Unsupported File Type
+                  value:
+                    success: false
+                    message: "Format berkas tidak didukung: image/gif. Format yang diperbolehkan: JPEG, PNG, WebP."
+                    code: VALIDATION_ERROR
+                FileTooLarge:
+                  summary: 400 File Too Large
+                  value:
+                    success: false
+                    message: Ukuran berkas melebihi batas maksimum untuk folder products (5 MB).
+                    code: VALIDATION_ERROR
+                InvalidFolder:
+                  summary: 400 Invalid Folder
+                  value:
+                    success: false
+                    message: "Folder tujuan tidak valid. Pilihan: avatars, stores, products."
+                    code: VALIDATION_ERROR
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /categories:
     get:
       tags:
@@ -2663,6 +3069,8 @@ paths:
                     slug: makanan-minuman
                     description: Kuliner hangat dan minuman segar civitas kampus
                     is_active: true
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /products:
     get:
       tags:
@@ -2789,8 +3197,12 @@ paths:
                 meta:
                   page: 1
                   limit: 12
-                  total_items: 33
-                  total_pages: 3
+                  total_items: 24
+                  total_pages: 2
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   "/products/{id}":
     get:
       tags:
@@ -2824,8 +3236,66 @@ paths:
                     type: string
                   data:
                     $ref: "#/components/schemas/ProductListItem"
+              example:
+                success: true
+                message: Detail produk berhasil dimuat.
+                data:
+                  id: prod-01
+                  name: Nasi Ayam Geprek Sambal Matah
+                  slug: nasi-ayam-geprek-sambal-matah
+                  description: Ayam fillet crispy dengan sambal matah segar dan nasi hangat.
+                  status: PUBLISHED
+                  min_price: 13000
+                  max_price: 15000
+                  total_stock: 40
+                  rating: 4.8
+                  review_count: 12
+                  image_url: https://cdn.example.com/products/prod-01.jpg
+                  store:
+                    id: store-01
+                    name: Kantin Barokah UNIDA
+                    slug: kantin-barokah-unida
+                    description: Menu harian mahasiswa dan dosen.
+                    logo_url: null
+                    pickup_location: Kantin Utama Kampus Siman
+                    delivery_available: true
+                    delivery_fee: 2000
+                    status: ACTIVE
+                  category:
+                    id: cat-01
+                    name: Makanan & Minuman
+                    slug: makanan-minuman
+                  images:
+                    - id: img-01
+                      image_url: https://cdn.example.com/products/prod-01.jpg
+                      sort_order: 0
+                  variants:
+                    - id: var-01a
+                      sku: AGK-ORIG
+                      label: Level 1 (Sedang)
+                      price: 13000
+                      stock_quantity: 25
+                      options_json:
+                        level: Sedang
+                    - id: var-01b
+                      sku: AGK-JUMBO
+                      label: Level 3 (Jumbo)
+                      price: 15000
+                      stock_quantity: 15
+                      options_json:
+                        level: Pedas
         "404":
-          $ref: "#/components/responses/NotFoundError"
+          description: Produk tidak ditemukan atau tidak berstatus PUBLISHED/toko tidak ACTIVE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Produk tidak ditemukan atau tidak tersedia.
+                code: NOT_FOUND
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   "/products/{id}/reviews":
     get:
       tags:
@@ -2870,6 +3340,8 @@ paths:
                     review_text: Enak dan porsinya pas untuk mahasiswa.
                     display_name: Budi Santoso
                     created_at: 2026-11-14T08:15:00.000Z
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /stores:
     get:
       tags:
@@ -2912,6 +3384,8 @@ paths:
                     delivery_fee: 2000
                     status: ACTIVE
                     product_count: 9
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   "/stores/{id}":
     get:
       tags:
@@ -2945,8 +3419,32 @@ paths:
                     type: string
                   data:
                     $ref: "#/components/schemas/StoreDetail"
+              example:
+                success: true
+                message: Profil gerai toko berhasil dimuat.
+                data:
+                  id: store-01
+                  name: Kantin Barokah UNIDA
+                  slug: kantin-barokah-unida
+                  description: Menu harian mahasiswa dan dosen.
+                  logo_url: null
+                  pickup_location: Kantin Utama Kampus Siman
+                  delivery_available: true
+                  delivery_fee: 2000
+                  status: ACTIVE
+                  product_count: 9
         "404":
-          $ref: "#/components/responses/NotFoundError"
+          description: Gerai toko tidak ditemukan atau tidak aktif
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Gerai toko tidak ditemukan atau tidak aktif.
+                code: NOT_FOUND
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   "/stores/{id}/products":
     get:
       tags:
@@ -3020,6 +3518,60 @@ paths:
                       $ref: "#/components/schemas/ProductListItem"
                   meta:
                     $ref: "#/components/schemas/ApiPaginationMeta"
+              example:
+                success: true
+                message: Daftar produk gerai berhasil dimuat.
+                data:
+                  - id: prod-01
+                    name: Nasi Ayam Geprek Sambal Matah
+                    slug: nasi-ayam-geprek-sambal-matah
+                    description: Ayam fillet crispy dengan sambal matah segar.
+                    status: PUBLISHED
+                    min_price: 13000
+                    max_price: 15000
+                    total_stock: 40
+                    rating: 4.8
+                    review_count: 12
+                    image_url: https://cdn.example.com/products/prod-01.jpg
+                    store:
+                      id: store-01
+                      name: Kantin Barokah UNIDA
+                      slug: kantin-barokah-unida
+                      logo_url: null
+                      pickup_location: Kantin Utama Kampus Siman
+                    category:
+                      id: cat-01
+                      name: Makanan & Minuman
+                      slug: makanan-minuman
+                    images:
+                      - id: img-01
+                        image_url: https://cdn.example.com/products/prod-01.jpg
+                        sort_order: 0
+                    variants:
+                      - id: var-01a
+                        sku: AGK-ORIG
+                        label: Level 1 (Sedang)
+                        price: 13000
+                        stock_quantity: 25
+                        options_json:
+                          level: Sedang
+                meta:
+                  page: 1
+                  limit: 12
+                  total_items: 9
+                  total_pages: 1
+        "404":
+          description: Gerai toko tidak ditemukan atau tidak aktif
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Gerai toko tidak ditemukan atau tidak aktif.
+                code: NOT_FOUND
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /cart:
     get:
       tags:
@@ -3077,6 +3629,8 @@ paths:
                   grand_subtotal: 40000
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /cart/items:
     post:
       tags:
@@ -3123,11 +3677,44 @@ paths:
                   productVariantId: var-02a
                   quantity: 2
         "400":
-          $ref: "#/components/responses/BadRequestError"
+          description: "Validasi input gagal, toko tidak aktif, atau stok fisik kurang"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              examples:
+                InsufficientStock:
+                  summary: 400 Insufficient Stock
+                  value:
+                    success: false
+                    message: "Stok fisik tidak mencukupi (Tersisa: 2)."
+                    code: INSUFFICIENT_STOCK
+                InactiveStore:
+                  summary: 400 Store Inactive
+                  value:
+                    success: false
+                    message: Gerai toko sedang tidak aktif menerima pesanan.
+                    code: BAD_REQUEST
+                ValidationError:
+                  summary: 400 Validation Error
+                  value:
+                    success: false
+                    message: Jumlah barang harus lebih dari 0.
+                    code: VALIDATION_ERROR
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "404":
-          $ref: "#/components/responses/NotFoundError"
+          description: Varian produk tidak ditemukan atau tidak PUBLISHED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Varian produk tidak tersedia.
+                code: NOT_FOUND
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   "/cart/items/{id}":
     patch:
       tags:
@@ -3171,12 +3758,48 @@ paths:
                     type: string
                   data:
                     type: object
+              examples:
+                UpdatedQuantity:
+                  summary: 200 Quantity Updated
+                  value:
+                    success: true
+                    message: Kuantitas item keranjang berhasil diubah.
+                    data:
+                      id: ci-01
+                      userId: user-buyer-1
+                      productVariantId: var-02a
+                      quantity: 3
+                DeletedZeroQuantity:
+                  summary: 200 Removed (quantity=0)
+                  value:
+                    success: true
+                    message: Kuantitas item keranjang berhasil diubah.
+                    data:
+                      deleted: true
         "400":
-          $ref: "#/components/responses/BadRequestError"
+          description: Stok fisik tidak mencukupi atau nilai tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: "Stok fisik tidak mencukupi (Tersisa: 2)."
+                code: INSUFFICIENT_STOCK
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "404":
-          $ref: "#/components/responses/NotFoundError"
+          description: Item keranjang tidak ditemukan atau bukan milik pengguna
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Item keranjang tidak ditemukan.
+                code: NOT_FOUND
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     delete:
       tags:
         - Cart & Checkout
@@ -3219,7 +3842,17 @@ paths:
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "404":
-          $ref: "#/components/responses/NotFoundError"
+          description: Item keranjang tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Item keranjang tidak ditemukan.
+                code: NOT_FOUND
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /checkout/preview:
     post:
       tags:
@@ -3291,9 +3924,44 @@ paths:
                     description: Potongan 5rb min belanja 30rb
                     discount_amount: 5000
         "400":
-          $ref: "#/components/responses/BadRequestError"
+          description: "Keranjang kosong, stok tidak cukup, atau voucher tidak valid"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              examples:
+                InsufficientStock:
+                  summary: 400 Insufficient Stock
+                  value:
+                    success: false
+                    message: "Stok produk \"Es Teh Lemon Madu (Gelas Besar)\" tidak mencukupi (sisa 2)."
+                    code: INSUFFICIENT_STOCK
+                InvalidVoucher:
+                  summary: 400 Invalid Voucher
+                  value:
+                    success: false
+                    message: Subtotal belanja belum mencapai batas minimal kupon (Rp 30.000).
+                    code: INVALID_VOUCHER
+                EmptyCart:
+                  summary: 400 Empty Cart
+                  value:
+                    success: false
+                    message: Keranjang belanja kosong.
+                    code: BAD_REQUEST
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          description: Varian produk pada payload tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Varian ID var-99z tidak ditemukan.
+                code: NOT_FOUND
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /checkout:
     post:
       tags:
@@ -3353,9 +4021,45 @@ paths:
                       grand_total: 37000
                       status: PENDING_MERCHANT_CONFIRMATION
         "400":
-          $ref: "#/components/responses/BadRequestError"
+          description: "Validasi checkout gagal, stok habis, atau kuota voucher habis"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              examples:
+                InsufficientStock:
+                  summary: 400 Insufficient Stock
+                  value:
+                    success: false
+                    message: "Stok produk \"Es Teh Lemon Madu (Gelas Besar)\" tidak mencukupi (sisa 2)."
+                    code: INSUFFICIENT_STOCK
+                VoucherLimitExceeded:
+                  summary: 400 Voucher Limit Exceeded
+                  value:
+                    success: false
+                    message: Batas penggunaan kupon voucher telah habis.
+                    code: VOUCHER_LIMIT_EXCEEDED
+                InvalidVoucher:
+                  summary: 400 Invalid Voucher
+                  value:
+                    success: false
+                    message: Kupon voucher tidak valid atau telah dinonaktifkan.
+                    code: INVALID_VOUCHER
+                ValidationError:
+                  summary: 400 Validation Error
+                  value:
+                    success: false
+                    message: Validasi data masukan tidak sesuai spesifikasi.
+                    code: VALIDATION_ERROR
+                    errors:
+                      - field: /handover_location
+                        message: Expected string length >= 1
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   "/checkouts/{id}":
     get:
       tags:
@@ -3391,12 +4095,72 @@ paths:
                     type: string
                   data:
                     $ref: "#/components/schemas/CheckoutDetailResponse"
+              example:
+                success: true
+                message: Detail checkout berhasil dimuat.
+                data:
+                  id: chk-20261114-01
+                  checkout_code: CHK-20261114-8A3F
+                  subtotal: 40000
+                  discount_total: 5000
+                  grand_total: 37000
+                  created_at: 2026-11-14T09:00:00.000Z
+                  voucher:
+                    code: HEMAT5K
+                    discount_amount: 5000
+                  orders:
+                    - id: ord-20261114-01
+                      store:
+                        id: store-01
+                        name: Kantin Barokah UNIDA
+                        slug: kantin-barokah-unida
+                        pickup_location: Kantin Utama Kampus Siman
+                      status: PENDING_MERCHANT_CONFIRMATION
+                      payment_method: COD
+                      payment_status: UNPAID
+                      delivery_method: MERCHANT_DELIVERY
+                      delivery_fee: 2000
+                      subtotal: 40000
+                      discount_amount: 5000
+                      grand_total: 37000
+                      handover_location: Depan Asrama Abu Bakar
+                      buyer_note: Mohon dibungkus rapi.
+                      items:
+                        - id: oi-01
+                          product_name: Es Teh Lemon Madu
+                          variant_label: Gelas Besar
+                          unit_price: 10000
+                          quantity: 4
+                          line_total: 40000
+                      status_history:
+                        - from_status: CREATED
+                          to_status: PENDING_MERCHANT_CONFIRMATION
+                          note: Pesanan dibuat oleh pembeli melalui checkout multi-toko COD
+                          created_at: 2026-11-14T09:00:00.000Z
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "403":
-          $ref: "#/components/responses/ForbiddenError"
+          description: Checkout bukan milik pengguna yang login
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: "Akses ditolak: Checkout bukan milik Anda."
+                code: FORBIDDEN
         "404":
-          $ref: "#/components/responses/NotFoundError"
+          description: Checkout tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Checkout tidak ditemukan.
+                code: NOT_FOUND
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /orders:
     get:
       tags:
@@ -3463,9 +4227,25 @@ paths:
                     handover_location: Kantin Utama Kampus Siman
                     buyer_note: null
                     created_at: 2026-11-14T09:00:00.000Z
-                    items: []
+                    items:
+                      - id: oi-01
+                        product_id: prod-02
+                        product_variant_id: var-02a
+                        product_name: Es Teh Lemon Madu
+                        variant_label: Gelas Besar
+                        unit_price: 10000
+                        quantity: 4
+                        line_total: 40000
+                        has_reviewed: false
+                    latest_history:
+                      from_status: CREATED
+                      to_status: PENDING_MERCHANT_CONFIRMATION
+                      note: Pesanan dibuat oleh pembeli melalui checkout multi-toko COD
+                      created_at: 2026-11-14T09:00:00.000Z
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   "/orders/{id}":
     get:
       tags:
@@ -3502,12 +4282,80 @@ paths:
                     type: string
                   data:
                     $ref: "#/components/schemas/OrderDetail"
+              example:
+                success: true
+                message: Detail pesanan berhasil dimuat.
+                data:
+                  id: ord-20261114-01
+                  checkout_id: chk-20261114-01
+                  store:
+                    id: store-01
+                    name: Kantin Barokah UNIDA
+                    slug: kantin-barokah-unida
+                    pickup_location: Kantin Utama Kampus Siman
+                    delivery_available: true
+                    delivery_fee: 2000
+                  status: READY_FOR_PICKUP
+                  payment_method: COD
+                  payment_status: UNPAID
+                  delivery_method: PICKUP
+                  delivery_fee: 0
+                  subtotal: 40000
+                  discount_amount: 5000
+                  grand_total: 35000
+                  buyer_name: Budi Santoso
+                  buyer_phone: "081234567890"
+                  handover_location: Kantin Utama Kampus Siman
+                  buyer_note: Sambal dipisah ya
+                  created_at: 2026-11-14T09:00:00.000Z
+                  updated_at: 2026-11-14T09:15:00.000Z
+                  items:
+                    - id: oi-01
+                      product_id: prod-02
+                      product_variant_id: var-02a
+                      product_name: Es Teh Lemon Madu
+                      variant_label: Gelas Besar
+                      unit_price: 10000
+                      quantity: 4
+                      line_total: 40000
+                      review: null
+                  status_history:
+                    - from_status: CREATED
+                      to_status: PENDING_MERCHANT_CONFIRMATION
+                      note: Pesanan dibuat oleh pembeli melalui checkout multi-toko COD
+                      created_at: 2026-11-14T09:00:00.000Z
+                    - from_status: PENDING_MERCHANT_CONFIRMATION
+                      to_status: ACCEPTED
+                      note: Pesanan diterima oleh penjual dan sedang disiapkan
+                      created_at: 2026-11-14T09:05:00.000Z
+                    - from_status: ACCEPTED
+                      to_status: READY_FOR_PICKUP
+                      note: Barang pesanan telah siap diambil di lokasi gerai toko
+                      created_at: 2026-11-14T09:15:00.000Z
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "403":
-          $ref: "#/components/responses/ForbiddenError"
+          description: "Pengguna bukan pemilik pesanan, merchant terkait, maupun admin"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: "Akses ditolak: Anda tidak memiliki akses ke pesanan ini."
+                code: FORBIDDEN
         "404":
-          $ref: "#/components/responses/NotFoundError"
+          description: Pesanan tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Pesanan tidak ditemukan.
+                code: NOT_FOUND
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   "/orders/{id}/cancel":
     post:
       tags:
@@ -3534,6 +4382,8 @@ paths:
                 note:
                   type: string
                   example: Ingin ubah varian menu.
+            example:
+              note: Ingin ubah varian menu.
       responses:
         "200":
           description: Pesanan berhasil dibatalkan
@@ -3561,13 +4411,39 @@ paths:
                   order_id: ord-20261114-01
                   status: CANCELLED
         "400":
-          $ref: "#/components/responses/BadRequestError"
+          description: Pesanan sudah diproses dan tidak dapat dibatalkan oleh pembeli
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Pesanan tidak dapat dibatalkan karena telah diproses atau dikonfirmasi oleh penjual.
+                code: BAD_REQUEST
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "403":
-          $ref: "#/components/responses/ForbiddenError"
+          description: Hanya pembeli pemilik pesanan yang boleh membatalkan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Hanya pembeli pemesan yang dapat membatalkan pesanan ini.
+                code: FORBIDDEN
         "404":
-          $ref: "#/components/responses/NotFoundError"
+          description: Pesanan tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Pesanan tidak ditemukan.
+                code: NOT_FOUND
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   "/orders/{id}/confirm-received":
     post:
       tags:
@@ -3612,13 +4488,39 @@ paths:
                   status: RECEIVED_BY_BUYER
                   payment_status: UNPAID
         "400":
-          $ref: "#/components/responses/BadRequestError"
+          description: Status pesanan belum siap diambil atau sedang diantar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Pesanan dengan status PENDING_MERCHANT_CONFIRMATION tidak dapat dikonfirmasi penerimaannya.
+                code: BAD_REQUEST
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "403":
-          $ref: "#/components/responses/ForbiddenError"
+          description: Hanya pembeli pemilik pesanan yang dapat mengonfirmasi
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Hanya pembeli pemesan yang dapat mengonfirmasi serah terima pesanan.
+                code: FORBIDDEN
         "404":
-          $ref: "#/components/responses/NotFoundError"
+          description: Pesanan tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Pesanan tidak ditemukan.
+                code: NOT_FOUND
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /merchant/store:
     get:
       tags:
@@ -3647,10 +4549,35 @@ paths:
                     type: string
                   data:
                     $ref: "#/components/schemas/MerchantStoreDetail"
+              example:
+                success: true
+                message: Detail gerai toko berhasil dimuat.
+                data:
+                  id: store-01
+                  name: Kantin Barokah UNIDA
+                  slug: kantin-barokah-unida
+                  description: Menu harian mahasiswa dan dosen.
+                  logo_url: null
+                  pickup_location: Kantin Utama Kampus Siman
+                  delivery_available: true
+                  delivery_fee: 2000
+                  status: ACTIVE
+                  total_products: 9
+                  total_orders: 14
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "404":
-          $ref: "#/components/responses/NotFoundError"
+          description: Pengguna belum memiliki gerai toko
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Gerai toko belum didaftarkan.
+                code: NOT_FOUND
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     post:
       tags:
         - Merchant Operations
@@ -3664,6 +4591,12 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/CreateMerchantStoreRequest"
+            example:
+              name: Kedai Kopi Darussalam
+              description: Kopi susu gula aren dan camilan hangat kampus.
+              pickup_location: Selasar Gedung Terpadu Lt. 1
+              delivery_available: true
+              delivery_fee: 2000
       responses:
         "200":
           description: Gerai toko baru berhasil didaftarkan
@@ -3684,10 +4617,45 @@ paths:
                     type: string
                   data:
                     $ref: "#/components/schemas/StoreSummary"
+              example:
+                success: true
+                message: Gerai toko baru berhasil didaftarkan.
+                data:
+                  id: store-05
+                  name: Kedai Kopi Darussalam
+                  slug: kedai-kopi-darussalam
+                  description: Kopi susu gula aren dan camilan hangat kampus.
+                  logo_url: null
+                  pickup_location: Selasar Gedung Terpadu Lt. 1
+                  delivery_available: true
+                  delivery_fee: 2000
+                  status: ACTIVE
         "400":
-          $ref: "#/components/responses/BadRequestError"
+          description: Pengguna sudah memiliki toko atau data masukan tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              examples:
+                AlreadyHasStore:
+                  summary: 400 Already Has Store
+                  value:
+                    success: false
+                    message: Satu akun pengguna hanya dapat memiliki 1 gerai toko.
+                    code: BAD_REQUEST
+                ValidationError:
+                  summary: 400 Validation Error
+                  value:
+                    success: false
+                    message: Validasi data masukan tidak sesuai spesifikasi.
+                    code: VALIDATION_ERROR
+                    errors:
+                      - field: /name
+                        message: Expected string length >= 2
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     patch:
       tags:
         - Merchant Operations
@@ -3701,6 +4669,10 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/UpdateMerchantStoreRequest"
+            example:
+              pickup_location: Kantin Utama Kampus Siman Blok A
+              delivery_available: true
+              delivery_fee: 3000
       responses:
         "200":
           description: Profil gerai toko berhasil diperbarui
@@ -3721,10 +4693,35 @@ paths:
                     type: string
                   data:
                     $ref: "#/components/schemas/StoreSummary"
+              example:
+                success: true
+                message: Profil gerai toko berhasil diperbarui.
+                data:
+                  id: store-01
+                  name: Kantin Barokah UNIDA
+                  slug: kantin-barokah-unida
+                  description: Menu harian mahasiswa dan dosen.
+                  logo_url: null
+                  pickup_location: Kantin Utama Kampus Siman Blok A
+                  delivery_available: true
+                  delivery_fee: 3000
+                  status: ACTIVE
+        "400":
+          $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "404":
-          $ref: "#/components/responses/NotFoundError"
+          description: Gerai toko tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Gerai toko tidak ditemukan.
+                code: NOT_FOUND
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /merchant/products:
     get:
       tags:
@@ -3754,11 +4751,44 @@ paths:
                   data:
                     type: array
                     items:
-                      $ref: "#/components/schemas/ProductListItem"
+                      $ref: "#/components/schemas/MerchantProductItem"
+              example:
+                success: true
+                message: Katalog produk gerai toko berhasil dimuat.
+                data:
+                  - id: prod-01
+                    name: Nasi Ayam Geprek Sambal Matah
+                    slug: nasi-ayam-geprek-sambal-matah
+                    description: Ayam fillet crispy dengan sambal matah segar.
+                    status: PUBLISHED
+                    category:
+                      id: cat-01
+                      name: Makanan & Minuman
+                    images:
+                      - id: img-01
+                        image_url: https://cdn.example.com/products/prod-01.jpg
+                        sort_order: 0
+                    variants:
+                      - id: var-01a
+                        label: Level 1 (Sedang)
+                        sku: AGK-ORIG
+                        price: 13000
+                        stock_quantity: 25
+                        is_active: true
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "404":
-          $ref: "#/components/responses/NotFoundError"
+          description: Gerai toko tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Gerai toko tidak ditemukan.
+                code: NOT_FOUND
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     post:
       tags:
         - Merchant Operations
@@ -3772,6 +4802,19 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/CreateMerchantProductRequest"
+            example:
+              category_id: cat-01
+              name: Roti Bakar Coklat Keju
+              description: Roti tawar tebal dipanggang mentega dengan selai coklat dan keju parut.
+              status: PUBLISHED
+              variants:
+                - label: Porsi Reguler
+                  price: 12000
+                  stock_quantity: 20
+                  sku: RBK-01
+              images:
+                - image_url: https://cdn.example.com/products/roti.jpg
+                  sort_order: 0
       responses:
         "200":
           description: Produk baru berhasil ditambahkan
@@ -3801,10 +4844,30 @@ paths:
                         type: string
                       status:
                         $ref: "#/components/schemas/ProductStatus"
+              example:
+                success: true
+                message: Produk baru berhasil ditambahkan.
+                data:
+                  id: prod-25
+                  name: Roti Bakar Coklat Keju
+                  slug: roti-bakar-coklat-keju
+                  status: PUBLISHED
         "400":
           $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          description: Gerai toko tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Gerai toko tidak ditemukan.
+                code: NOT_FOUND
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   "/merchant/products/{id}":
     patch:
       tags:
@@ -3819,12 +4882,16 @@ paths:
           required: true
           schema:
             type: string
+          example: prod-01
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: "#/components/schemas/UpdateMerchantProductRequest"
+            example:
+              name: Nasi Ayam Geprek Sambal Matah Spesial
+              status: PUBLISHED
       responses:
         "200":
           description: Produk berhasil diperbarui
@@ -3845,10 +4912,36 @@ paths:
                     type: string
                   data:
                     type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      status:
+                        $ref: "#/components/schemas/ProductStatus"
+              example:
+                success: true
+                message: Produk berhasil diperbarui.
+                data:
+                  id: prod-01
+                  name: Nasi Ayam Geprek Sambal Matah Spesial
+                  status: PUBLISHED
+        "400":
+          $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "404":
-          $ref: "#/components/responses/NotFoundError"
+          description: Produk tidak ditemukan di gerai toko Anda
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Produk tidak ditemukan di gerai toko Anda.
+                code: NOT_FOUND
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     delete:
       tags:
         - Merchant Operations
@@ -3862,6 +4955,7 @@ paths:
           required: true
           schema:
             type: string
+          example: prod-01
       responses:
         "200":
           description: Produk berhasil dihapus atau diarsipkan
@@ -3882,10 +4976,39 @@ paths:
                     type: string
                   data:
                     type: object
+                    required:
+                      - success
+                      - message
+                    properties:
+                      success:
+                        type: boolean
+                        enum:
+                          - true
+                      message:
+                        type: string
+              examples:
+                PermanentDelete:
+                  summary: 200 Permanent Delete
+                  value:
+                    success: true
+                    message: Produk berhasil dihapus.
+                    data:
+                      success: true
+                      message: Produk berhasil dihapus.
+                SoftHiddenWithOrders:
+                  summary: 200 Archived as HIDDEN (Has Order History)
+                  value:
+                    success: true
+                    message: Produk disembunyikan karena memiliki riwayat transaksi.
+                    data:
+                      success: true
+                      message: Produk disembunyikan karena memiliki riwayat transaksi.
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "404":
           $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   "/merchant/products/{id}/variants":
     post:
       tags:
@@ -3900,12 +5023,18 @@ paths:
           required: true
           schema:
             type: string
+          example: prod-01
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: "#/components/schemas/CreateVariantRequest"
+            example:
+              label: Porsi Jumbo
+              price: 18000
+              stock_quantity: 15
+              sku: AGK-JMB
       responses:
         "200":
           description: Varian produk berhasil ditambahkan
@@ -3925,11 +5054,45 @@ paths:
                   message:
                     type: string
                   data:
-                    $ref: "#/components/schemas/ProductVariant"
+                    type: object
+                    required:
+                      - id
+                      - label
+                      - price
+                      - stock_quantity
+                    properties:
+                      id:
+                        type: string
+                      label:
+                        type: string
+                      price:
+                        type: number
+                      stock_quantity:
+                        type: integer
+              example:
+                success: true
+                message: Varian produk berhasil ditambahkan.
+                data:
+                  id: var-01c
+                  label: Porsi Jumbo
+                  price: 18000
+                  stock_quantity: 15
+        "400":
+          $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "404":
-          $ref: "#/components/responses/NotFoundError"
+          description: Produk tidak ditemukan di gerai Anda
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Produk tidak ditemukan di gerai Anda.
+                code: NOT_FOUND
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   "/merchant/variants/{id}":
     patch:
       tags:
@@ -3944,12 +5107,17 @@ paths:
           required: true
           schema:
             type: string
+          example: var-01a
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: "#/components/schemas/UpdateVariantRequest"
+            example:
+              price: 14000
+              stock_quantity: 30
+              is_active: true
       responses:
         "200":
           description: Varian berhasil diperbarui
@@ -3969,11 +5137,49 @@ paths:
                   message:
                     type: string
                   data:
-                    $ref: "#/components/schemas/ProductVariant"
+                    type: object
+                    required:
+                      - id
+                      - label
+                      - price
+                      - stock_quantity
+                      - is_active
+                    properties:
+                      id:
+                        type: string
+                      label:
+                        type: string
+                      price:
+                        type: number
+                      stock_quantity:
+                        type: integer
+                      is_active:
+                        type: boolean
+              example:
+                success: true
+                message: Varian berhasil diperbarui.
+                data:
+                  id: var-01a
+                  label: Level 1 (Sedang)
+                  price: 14000
+                  stock_quantity: 30
+                  is_active: true
+        "400":
+          $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "404":
-          $ref: "#/components/responses/NotFoundError"
+          description: Varian produk tidak ditemukan di gerai Anda
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Varian produk tidak ditemukan di gerai Anda.
+                code: NOT_FOUND
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /merchant/orders:
     get:
       tags:
@@ -4016,11 +5222,47 @@ paths:
                   data:
                     type: array
                     items:
-                      $ref: "#/components/schemas/OrderDetail"
+                      $ref: "#/components/schemas/MerchantOrderItem"
+              example:
+                success: true
+                message: Pesanan toko berhasil dimuat.
+                data:
+                  - id: ord-20261114-01
+                    checkout_id: chk-20261114-01
+                    status: PENDING_MERCHANT_CONFIRMATION
+                    payment_method: COD
+                    payment_status: UNPAID
+                    delivery_method: PICKUP
+                    delivery_fee: 0
+                    subtotal: 40000
+                    discount_amount: 5000
+                    grand_total: 35000
+                    buyer_name: Budi Santoso
+                    buyer_phone: "081234567890"
+                    handover_location: Kantin Utama Kampus Siman
+                    buyer_note: Sambal dipisah ya
+                    created_at: 2026-11-14T09:00:00.000Z
+                    items:
+                      - id: oi-01
+                        product_name: Es Teh Lemon Madu
+                        variant_label: Gelas Besar
+                        unit_price: 10000
+                        quantity: 4
+                        line_total: 40000
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "404":
-          $ref: "#/components/responses/NotFoundError"
+          description: Gerai toko tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Gerai toko tidak ditemukan.
+                code: NOT_FOUND
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   "/merchant/orders/{id}/accept":
     post:
       tags:
@@ -4035,6 +5277,7 @@ paths:
           required: true
           schema:
             type: string
+          example: ord-20261114-01
       responses:
         "200":
           description: Pesanan diterima
@@ -4062,11 +5305,29 @@ paths:
                   order_id: ord-20261114-01
                   status: ACCEPTED
         "400":
-          $ref: "#/components/responses/BadRequestError"
+          description: Status pesanan tidak lagi menunggu konfirmasi
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Pesanan dengan status ACCEPTED tidak dapat diterima ulang.
+                code: BAD_REQUEST
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "404":
-          $ref: "#/components/responses/NotFoundError"
+          description: Pesanan tidak ditemukan di gerai Anda
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Pesanan tidak ditemukan di gerai Anda.
+                code: NOT_FOUND
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   "/merchant/orders/{id}/reject":
     post:
       tags:
@@ -4081,12 +5342,15 @@ paths:
           required: true
           schema:
             type: string
+          example: ord-20261114-01
       requestBody:
         required: false
         content:
           application/json:
             schema:
               $ref: "#/components/schemas/RejectOrderRequest"
+            example:
+              reason: Stok bahan baku habis hari ini.
       responses:
         "200":
           description: Pesanan ditolak dan stok dikembalikan
@@ -4107,12 +5371,28 @@ paths:
                     type: string
                   data:
                     $ref: "#/components/schemas/OrderTransitionResult"
+              example:
+                success: true
+                message: Pesanan telah ditolak dan kuota stok dikembalikan.
+                data:
+                  order_id: ord-20261114-01
+                  status: REJECTED
         "400":
-          $ref: "#/components/responses/BadRequestError"
+          description: Status pesanan sudah diproses dan tidak bisa ditolak
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Pesanan dengan status ACCEPTED tidak dapat ditolak.
+                code: BAD_REQUEST
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "404":
           $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   "/merchant/orders/{id}/ready-for-pickup":
     post:
       tags:
@@ -4127,6 +5407,7 @@ paths:
           required: true
           schema:
             type: string
+          example: ord-20261114-01
       responses:
         "200":
           description: Status pesanan menjadi READY_FOR_PICKUP
@@ -4147,12 +5428,37 @@ paths:
                     type: string
                   data:
                     $ref: "#/components/schemas/OrderTransitionResult"
+              example:
+                success: true
+                message: Status pesanan diubah menjadi siap diambil.
+                data:
+                  order_id: ord-20261114-01
+                  status: READY_FOR_PICKUP
         "400":
-          $ref: "#/components/responses/BadRequestError"
+          description: Status pesanan bukan ACCEPTED atau metode penyerahan bukan PICKUP
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              examples:
+                InvalidStatus:
+                  summary: 400 Not Accepted Yet
+                  value:
+                    success: false
+                    message: Siap-ambil hanya dari status accepted.
+                    code: BAD_REQUEST
+                WrongDeliveryMethod:
+                  summary: 400 Delivery Order Cannot Use Ready For Pickup
+                  value:
+                    success: false
+                    message: Pesanan antar pakai out-for-delivery.
+                    code: BAD_REQUEST
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "404":
           $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   "/merchant/orders/{id}/out-for-delivery":
     post:
       tags:
@@ -4167,6 +5473,7 @@ paths:
           required: true
           schema:
             type: string
+          example: ord-20261114-02
       responses:
         "200":
           description: Status pesanan menjadi OUT_FOR_DELIVERY
@@ -4187,12 +5494,37 @@ paths:
                     type: string
                   data:
                     $ref: "#/components/schemas/OrderTransitionResult"
+              example:
+                success: true
+                message: Status pesanan diubah menjadi sedang diantar.
+                data:
+                  order_id: ord-20261114-02
+                  status: OUT_FOR_DELIVERY
         "400":
-          $ref: "#/components/responses/BadRequestError"
+          description: Status pesanan bukan ACCEPTED atau metode penyerahan bukan MERCHANT_DELIVERY
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              examples:
+                InvalidStatus:
+                  summary: 400 Not Accepted Yet
+                  value:
+                    success: false
+                    message: Antar hanya dari status accepted.
+                    code: BAD_REQUEST
+                WrongDeliveryMethod:
+                  summary: 400 Pickup Order Cannot Use Out For Delivery
+                  value:
+                    success: false
+                    message: Pesanan ambil-sendiri pakai ready-for-pickup.
+                    code: BAD_REQUEST
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "404":
           $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   "/merchant/orders/{id}/mark-paid":
     post:
       tags:
@@ -4208,6 +5540,7 @@ paths:
           required: true
           schema:
             type: string
+          example: ord-20261114-01
       responses:
         "200":
           description: Pembayaran COD ditandai lunas
@@ -4228,19 +5561,50 @@ paths:
                     type: string
                   data:
                     $ref: "#/components/schemas/OrderTransitionResult"
-              example:
-                success: true
-                message: Status pesanan diperbarui menjadi lunas.
-                data:
-                  order_id: ord-20261114-01
-                  status: COMPLETED
-                  payment_status: PAID
+              examples:
+                CompletedAfterBuyerReceived:
+                  summary: 200 Paid & Completed
+                  value:
+                    success: true
+                    message: Status pesanan diperbarui menjadi lunas.
+                    data:
+                      order_id: ord-20261114-01
+                      status: COMPLETED
+                      payment_status: PAID
+                PaidWhileInProgress:
+                  summary: 200 Paid Early (Still In Progress)
+                  value:
+                    success: true
+                    message: Status pesanan diperbarui menjadi lunas.
+                    data:
+                      order_id: ord-20261114-01
+                      status: READY_FOR_PICKUP
+                      payment_status: PAID
         "400":
-          $ref: "#/components/responses/BadRequestError"
+          description: Pembayaran sudah lunas atau pesanan sudah berada pada status final
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              examples:
+                AlreadyPaid:
+                  summary: 400 Already Paid
+                  value:
+                    success: false
+                    message: Sudah lunas.
+                    code: BAD_REQUEST
+                FinalOrder:
+                  summary: 400 Final Status Order
+                  value:
+                    success: false
+                    message: Pesanan sudah final.
+                    code: BAD_REQUEST
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "404":
           $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /wishlist:
     get:
       tags:
@@ -4272,8 +5636,30 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/WishlistItemResponse"
+              example:
+                success: true
+                message: Daftar wishlist berhasil dimuat.
+                data:
+                  - id: wl-01
+                    product:
+                      id: prod-01
+                      name: Nasi Ayam Geprek Sambal Matah
+                      slug: nasi-ayam-geprek-sambal-matah
+                      description: Ayam fillet crispy dengan sambal matah segar.
+                      status: PUBLISHED
+                      min_price: 13000
+                      max_price: 15000
+                      store:
+                        id: store-01
+                        name: Kantin Barokah UNIDA
+                        slug: kantin-barokah-unida
+                        pickup_location: Kantin Utama Kampus Siman
+                      image_url: https://cdn.example.com/products/prod-01.jpg
+                    created_at: 2026-11-14T08:00:00.000Z
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   "/wishlist/{productId}":
     post:
       tags:
@@ -4310,10 +5696,26 @@ paths:
                     type: string
                   data:
                     $ref: "#/components/schemas/WishlistAddResult"
+              example:
+                success: true
+                message: Produk berhasil ditambahkan ke wishlist.
+                data:
+                  id: wl-01
+                  product_id: prod-01
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "404":
-          $ref: "#/components/responses/NotFoundError"
+          description: Produk tidak ditemukan atau toko tidak aktif
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Produk tidak ditemukan atau tidak tersedia.
+                code: NOT_FOUND
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     delete:
       tags:
         - Wishlist
@@ -4349,8 +5751,15 @@ paths:
                     type: string
                   data:
                     $ref: "#/components/schemas/SuccessFlagResult"
+              example:
+                success: true
+                message: Produk berhasil dihapus dari wishlist.
+                data:
+                  success: true
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   "/order-items/{id}/review":
     post:
       tags:
@@ -4374,6 +5783,9 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/CreateReviewRequest"
+            example:
+              rating: 5
+              review_text: Pengantaran tepat waktu dan kemasan sangat rapi.
       responses:
         "200":
           description: Ulasan berhasil disimpan
@@ -4394,14 +5806,63 @@ paths:
                     type: string
                   data:
                     $ref: "#/components/schemas/CreateReviewResult"
+              example:
+                success: true
+                message: Ulasan berhasil disimpan. Terima kasih atas masukan Anda.
+                data:
+                  id: rev-01
+                  rating: 5
+                  review_text: Pengantaran tepat waktu dan kemasan sangat rapi.
+                  display_name: Budi Santoso
         "400":
-          $ref: "#/components/responses/BadRequestError"
+          description: "Pesanan belum COMPLETED, item sudah diulas, atau rating di luar 1-5"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              examples:
+                OrderNotCompleted:
+                  summary: 400 Order Not Completed
+                  value:
+                    success: false
+                    message: Ulasan hanya dapat diberikan setelah pesanan berstatus Selesai (COMPLETED).
+                    code: BAD_REQUEST
+                AlreadyReviewed:
+                  summary: 400 Already Reviewed
+                  value:
+                    success: false
+                    message: Item pesanan ini sudah pernah diulas sebelumnya.
+                    code: BAD_REQUEST
+                InvalidRating:
+                  summary: 400 Invalid Rating
+                  value:
+                    success: false
+                    message: Rating harus bernilai 1 hingga 5 bintang.
+                    code: VALIDATION_ERROR
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "403":
-          $ref: "#/components/responses/ForbiddenError"
+          description: Hanya pembeli pemesan yang dapat mengulas item ini
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Hanya pembeli pemesan yang dapat mengulas item ini.
+                code: FORBIDDEN
         "404":
-          $ref: "#/components/responses/NotFoundError"
+          description: Item pesanan tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Item pesanan tidak ditemukan.
+                code: NOT_FOUND
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /conversations:
     get:
       tags:
@@ -4434,8 +5895,32 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/ConversationSummary"
+              example:
+                success: true
+                message: Daftar obrolan berhasil dimuat.
+                data:
+                  - id: conv-01
+                    is_buyer_view: true
+                    unread_count: 1
+                    store:
+                      id: store-01
+                      name: Kantin Barokah UNIDA
+                      slug: kantin-barokah-unida
+                      logo_url: null
+                    buyer:
+                      id: user-buyer-1
+                      full_name: Budi Santoso
+                      avatar_url: /images/avatars/avatar-student-m1.svg
+                    latest_message:
+                      body: "Assalamu'alaikum, apakah ready hari ini?"
+                      sender_id: user-buyer-1
+                      is_read: false
+                      created_at: 2026-11-14T08:45:00.000Z
+                    updated_at: 2026-11-14T08:45:00.000Z
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     post:
       tags:
         - Wishlist
@@ -4450,6 +5935,8 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/StartConversationRequest"
+            example:
+              store_id: store-01
       responses:
         "200":
           description: Obrolan berhasil dimulai atau diambil
@@ -4470,12 +5957,48 @@ paths:
                     type: string
                   data:
                     $ref: "#/components/schemas/StartConversationResult"
+              example:
+                success: true
+                message: Obrolan berhasil dimulai.
+                data:
+                  id: conv-01
+                  store:
+                    id: store-01
+                    name: Kantin Barokah UNIDA
+                    slug: kantin-barokah-unida
         "400":
-          $ref: "#/components/responses/BadRequestError"
+          description: Pelanggaran aturan peserta obrolan (mis. merchant wajib sertakan buyer_id atau self-chat)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              examples:
+                SelfChatNotAllowed:
+                  summary: 400 Self Chat Not Allowed
+                  value:
+                    success: false
+                    message: Anda tidak dapat memulai obrolan dengan akun sendiri.
+                    code: BAD_REQUEST
+                MissingBuyerIdForMerchant:
+                  summary: 400 Merchant Requires buyer_id
+                  value:
+                    success: false
+                    message: ID pembeli wajib disertakan saat merchant memulai obrolan.
+                    code: BAD_REQUEST
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "404":
-          $ref: "#/components/responses/NotFoundError"
+          description: Gerai toko tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Gerai toko tidak ditemukan.
+                code: NOT_FOUND
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   "/conversations/{id}/read":
     post:
       tags:
@@ -4491,6 +6014,7 @@ paths:
           required: true
           schema:
             type: string
+          example: conv-01
       responses:
         "200":
           description: Pesan ditandai telah dibaca
@@ -4511,10 +6035,35 @@ paths:
                     type: string
                   data:
                     $ref: "#/components/schemas/SuccessFlagResult"
+              example:
+                success: true
+                message: Pesan ditandai telah dibaca.
+                data:
+                  success: true
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "403":
-          $ref: "#/components/responses/ForbiddenError"
+          description: Pengguna bukan peserta obrolan ini
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: "Akses ditolak: Anda bukan peserta obrolan ini."
+                code: FORBIDDEN
+        "404":
+          description: Obrolan tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Obrolan tidak ditemukan.
+                code: NOT_FOUND
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   "/conversations/{id}/messages":
     get:
       tags:
@@ -4530,6 +6079,7 @@ paths:
           required: true
           schema:
             type: string
+          example: conv-01
       responses:
         "200":
           description: Pesan obrolan berhasil dimuat
@@ -4552,12 +6102,40 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/ChatMessage"
+              example:
+                success: true
+                message: Pesan obrolan berhasil dimuat.
+                data:
+                  - id: msg-01
+                    sender_id: user-buyer-1
+                    is_me: true
+                    body: Pesanan atas nama Budi ya kak.
+                    is_read: true
+                    created_at: 2026-11-14T08:50:00.000Z
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "403":
-          $ref: "#/components/responses/ForbiddenError"
+          description: Pengguna bukan peserta obrolan ini
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: "Akses ditolak: Anda bukan peserta obrolan ini."
+                code: FORBIDDEN
         "404":
-          $ref: "#/components/responses/NotFoundError"
+          description: Obrolan tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Obrolan tidak ditemukan.
+                code: NOT_FOUND
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     post:
       tags:
         - Wishlist
@@ -4572,12 +6150,15 @@ paths:
           required: true
           schema:
             type: string
+          example: conv-01
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: "#/components/schemas/SendMessageRequest"
+            example:
+              body: Saya sudah di depan gedung terpadu.
       responses:
         "200":
           description: Pesan berhasil dikirim
@@ -4597,13 +6178,33 @@ paths:
                   message:
                     type: string
                   data:
-                    $ref: "#/components/schemas/ChatMessage"
+                    $ref: "#/components/schemas/SendMessageResult"
+              example:
+                success: true
+                message: Pesan berhasil dikirim.
+                data:
+                  id: msg-02
+                  body: Saya sudah di depan gedung terpadu.
+                  sender_id: user-buyer-1
+                  created_at: 2026-11-14T09:05:00.000Z
         "400":
-          $ref: "#/components/responses/BadRequestError"
+          description: Pesan kosong atau melebihi 2000 karakter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Pesan tidak boleh kosong dan maksimal 2000 karakter.
+                code: VALIDATION_ERROR
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "403":
           $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /admin/dashboard:
     get:
       tags:
@@ -4632,10 +6233,31 @@ paths:
                     type: string
                   data:
                     $ref: "#/components/schemas/AdminDashboardMetrics"
+              example:
+                success: true
+                message: Metrik dashboard admin berhasil dimuat.
+                data:
+                  total_revenue_cod: 450000
+                  total_orders: 18
+                  active_users: 12
+                  active_stores: 4
+                  total_products: 24
+                  active_vouchers: 2
+                  total_reviews: 9
+                  total_conversations: 5
+                  recent_orders:
+                    - id: ord-20261114-01
+                      store_name: Kantin Barokah UNIDA
+                      buyer_name: Budi Santoso
+                      grand_total: 35000
+                      status: COMPLETED
+                      created_at: 2026-11-14T09:00:00.000Z
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "403":
           $ref: "#/components/responses/ForbiddenError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /admin/users:
     get:
       tags:
@@ -4666,10 +6288,25 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/AdminUserItem"
+              example:
+                success: true
+                message: Daftar pengguna berhasil dimuat.
+                data:
+                  - id: user-buyer-1
+                    email: budi@kampus.ac.id
+                    full_name: Budi Santoso
+                    phone: "081234567890"
+                    default_location: Asrama Abu Bakar
+                    roles: []
+                    is_active: true
+                    created_at: 2026-11-01T08:00:00.000Z
+                    store: null
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "403":
           $ref: "#/components/responses/ForbiddenError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   "/admin/users/{id}/status":
     patch:
       tags:
@@ -4684,12 +6321,15 @@ paths:
           required: true
           schema:
             type: string
+          example: user-buyer-1
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: "#/components/schemas/UpdateUserStatusRequest"
+            example:
+              is_active: false
       responses:
         "200":
           description: Status pengguna berhasil diperbarui
@@ -4715,12 +6355,28 @@ paths:
                         type: string
                       is_active:
                         type: boolean
+              example:
+                success: true
+                message: Status pengguna berhasil diperbarui.
+                data:
+                  id: user-buyer-1
+                  is_active: false
         "400":
-          $ref: "#/components/responses/BadRequestError"
+          description: Admin mencoba menonaktifkan akun sendiri atau payload tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Administrator tidak dapat menonaktifkan akun sendiri.
+                code: BAD_REQUEST
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "403":
           $ref: "#/components/responses/ForbiddenError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   "/admin/users/{id}":
     delete:
       tags:
@@ -4735,6 +6391,7 @@ paths:
           required: true
           schema:
             type: string
+          example: user-buyer-1
       responses:
         "200":
           description: Pengguna berhasil dinonaktifkan dan dianonimisasi
@@ -4755,14 +6412,47 @@ paths:
                     type: string
                   data:
                     $ref: "#/components/schemas/MessageStatusResult"
+              example:
+                success: true
+                message: Akun budi@kampus.ac.id berhasil dinonaktifkan dan dianonimisasi.
+                data:
+                  ok: true
+                  message: Akun budi@kampus.ac.id berhasil dinonaktifkan dan dianonimisasi.
         "400":
-          $ref: "#/components/responses/BadRequestError"
+          description: "Pengguna masih memiliki pesanan COD aktif, merupakan akun admin, atau akun sendiri"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              examples:
+                HasActiveOrders:
+                  summary: 400 User Has Active Orders
+                  value:
+                    success: false
+                    message: "Gagal: Pengguna memiliki 1 pesanan COD aktif yang belum selesai."
+                    code: BAD_REQUEST
+                CannotDeleteAdmin:
+                  summary: 400 Cannot Delete Admin
+                  value:
+                    success: false
+                    message: Akun admin tidak dapat dihapus.
+                    code: BAD_REQUEST
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "403":
           $ref: "#/components/responses/ForbiddenError"
         "404":
-          $ref: "#/components/responses/NotFoundError"
+          description: Pengguna tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                success: false
+                message: Pengguna tidak ditemukan.
+                code: NOT_FOUND
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /admin/stores:
     get:
       tags:
@@ -4798,10 +6488,28 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/AdminStoreListItem"
+              example:
+                success: true
+                message: Daftar toko berhasil dimuat.
+                data:
+                  - id: store-01
+                    name: Kantin Barokah UNIDA
+                    slug: kantin-barokah-unida
+                    status: ACTIVE
+                    owner_name: Siti Aminah
+                    owner_email: siti@kantin.id
+                    pickup_location: Kantin Utama Kampus Siman
+                    delivery_available: true
+                    delivery_fee: 2000
+                    total_products: 9
+                    total_orders: 10
+                    created_at: 2026-11-01T08:00:00.000Z
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "403":
           $ref: "#/components/responses/ForbiddenError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   "/admin/stores/{id}/status":
     patch:
       tags:
@@ -4816,12 +6524,16 @@ paths:
           required: true
           schema:
             type: string
+          example: store-04
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: "#/components/schemas/UpdateStoreStatusRequest"
+            example:
+              status: SUSPENDED
+              note: Gerai ditangguhkan sementara karena laporan keterlambatan.
       responses:
         "200":
           description: Status gerai toko berhasil diperbarui
@@ -4847,10 +6559,22 @@ paths:
                         type: string
                       status:
                         $ref: "#/components/schemas/StoreStatus"
+              example:
+                success: true
+                message: Status gerai toko berhasil diperbarui.
+                data:
+                  id: store-04
+                  status: SUSPENDED
+        "400":
+          $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "403":
           $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /admin/products:
     get:
       tags:
@@ -4890,10 +6614,25 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/AdminProductItem"
+              example:
+                success: true
+                message: Daftar produk berhasil dimuat.
+                data:
+                  - id: prod-01
+                    name: Nasi Ayam Geprek Sambal Matah
+                    slug: nasi-ayam-geprek-sambal-matah
+                    status: PUBLISHED
+                    store_name: Kantin Barokah UNIDA
+                    category_name: Makanan & Minuman
+                    min_price: 13000
+                    total_stock: 40
+                    created_at: 2026-11-05T10:00:00.000Z
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "403":
           $ref: "#/components/responses/ForbiddenError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   "/admin/products/{id}/status":
     patch:
       tags:
@@ -4908,12 +6647,15 @@ paths:
           required: true
           schema:
             type: string
+          example: prod-01
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: "#/components/schemas/UpdateProductStatusRequest"
+            example:
+              status: SUSPENDED
       responses:
         "200":
           description: Status produk berhasil diperbarui
@@ -4939,10 +6681,22 @@ paths:
                         type: string
                       status:
                         $ref: "#/components/schemas/ProductStatus"
+              example:
+                success: true
+                message: Status produk berhasil diperbarui.
+                data:
+                  id: prod-01
+                  status: SUSPENDED
+        "400":
+          $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "403":
           $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /admin/orders:
     get:
       tags:
@@ -4978,10 +6732,28 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/AdminOrderItem"
+              example:
+                success: true
+                message: Daftar transaksi pesanan berhasil dimuat.
+                data:
+                  - id: ord-20261114-01
+                    checkout_id: chk-20261114-01
+                    store_name: Kantin Barokah UNIDA
+                    buyer_name: Budi Santoso
+                    buyer_phone: "081234567890"
+                    handover_location: Kantin Utama Kampus Siman
+                    delivery_method: PICKUP
+                    status: COMPLETED
+                    payment_status: PAID
+                    grand_total: 35000
+                    created_at: 2026-11-14T09:00:00.000Z
+                    item_count: 4
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "403":
           $ref: "#/components/responses/ForbiddenError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /admin/vouchers:
     get:
       tags:
@@ -5012,10 +6784,28 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/VoucherItem"
+              example:
+                success: true
+                message: Daftar voucher berhasil dimuat.
+                data:
+                  - id: v-1
+                    code: HEMAT5K
+                    description: Potongan 5rb min belanja 30rb
+                    discount_type: FIXED_AMOUNT
+                    discount_value: 5000
+                    minimum_subtotal: 30000
+                    maximum_discount: null
+                    starts_at: 2026-01-01T00:00:00.000Z
+                    ends_at: 2026-12-31T23:59:59.000Z
+                    usage_limit: 100
+                    used_count: 3
+                    is_active: true
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "403":
           $ref: "#/components/responses/ForbiddenError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     post:
       tags:
         - Admin Panel
@@ -5029,6 +6819,16 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/CreateVoucherRequest"
+            example:
+              code: MILADUNIDA
+              description: Diskon 10% spesial Milad UNIDA Gontor
+              discount_type: PERCENTAGE
+              discount_value: 10
+              minimum_subtotal: 25000
+              maximum_discount: 10000
+              starts_at: 2026-01-01T00:00:00.000Z
+              ends_at: 2026-12-31T23:59:59.000Z
+              usage_limit: 50
       responses:
         "200":
           description: Kupon voucher baru berhasil dibuat
@@ -5056,12 +6856,41 @@ paths:
                         type: string
                       discount_value:
                         type: number
+              example:
+                success: true
+                message: Kupon voucher baru berhasil dibuat.
+                data:
+                  id: v-3
+                  code: MILADUNIDA
+                  discount_value: 10
         "400":
-          $ref: "#/components/responses/BadRequestError"
+          description: Kode voucher sudah ada atau data masukan tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              examples:
+                DuplicateVoucherCode:
+                  summary: 400 Duplicate Voucher Code
+                  value:
+                    success: false
+                    message: Kode voucher MILADUNIDA sudah ada.
+                    code: BAD_REQUEST
+                ValidationError:
+                  summary: 400 Validation Error
+                  value:
+                    success: false
+                    message: Validasi data masukan tidak sesuai spesifikasi.
+                    code: VALIDATION_ERROR
+                    errors:
+                      - field: /code
+                        message: Expected string length >= 3
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "403":
           $ref: "#/components/responses/ForbiddenError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   "/admin/vouchers/{id}":
     patch:
       tags:
@@ -5076,12 +6905,16 @@ paths:
           required: true
           schema:
             type: string
+          example: v-1
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: "#/components/schemas/UpdateVoucherRequest"
+            example:
+              is_active: false
+              usage_limit: 100
       responses:
         "200":
           description: Kupon voucher berhasil diperbarui
@@ -5107,10 +6940,22 @@ paths:
                         type: string
                       is_active:
                         type: boolean
+              example:
+                success: true
+                message: Kupon voucher berhasil diperbarui.
+                data:
+                  id: v-1
+                  is_active: false
+        "400":
+          $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "403":
           $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /admin/audit-logs:
     get:
       tags:
@@ -5141,7 +6986,21 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/AdminAuditLogItem"
+              example:
+                success: true
+                message: Riwayat audit log berhasil dimuat.
+                data:
+                  - id: log-01
+                    admin_name: Administrator SOUQNA
+                    action: moderate_store
+                    target_type: store
+                    target_id: store-04
+                    metadata:
+                      status: SUSPENDED
+                    created_at: 2026-11-14T10:15:00.000Z
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "403":
           $ref: "#/components/responses/ForbiddenError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"

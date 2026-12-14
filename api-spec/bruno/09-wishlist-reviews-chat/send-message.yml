@@ -2,6 +2,8 @@ info:
   name: Send Message
   type: http
   seq: 9
+  tags:
+    - 09-wishlist-reviews-chat
 http:
   method: POST
   url: "{{apiBaseUrl}}/conversations/{{conversationId}}/messages"
@@ -11,12 +13,172 @@ http:
       token: "{{accessToken}}"
   body:
     type: json
-    data: "{\n  \"body\": \"Assalamualaikum, apakah produk ini ready hari ini?\"\n}"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+    data: |-
+      {
+        "body": "Assalamualaikum, apakah produk ini ready hari ini?"
+      }
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Pesan berhasil dikirim
+    request:
+      url: "{{apiBaseUrl}}/conversations/{{conversationId}}/messages"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "body": "Assalamualaikum, apakah produk ini ready hari ini?"
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Pesan berhasil dikirim.",
+            "data": {
+              "id": "msg-02",
+              "body": "Saya sudah di depan gedung terpadu.",
+              "sender_id": "user-buyer-1",
+              "created_at": "2026-11-14T09:05:00.000Z"
+            }
+          }
+  - name: 400 Response
+    description: Pesan kosong atau melebihi 2000 karakter
+    request:
+      url: "{{apiBaseUrl}}/conversations/{{conversationId}}/messages"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "body": "Assalamualaikum, apakah produk ini ready hari ini?"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Pesan tidak boleh kosong dan maksimal 2000 karakter.",
+            "code": "VALIDATION_ERROR"
+          }
+  - name: 401 Response
+    description: "Token tidak ada, tidak valid, atau sesi kedaluwarsa"
+    request:
+      url: "{{apiBaseUrl}}/conversations/{{conversationId}}/messages"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "body": "Assalamualaikum, apakah produk ini ready hari ini?"
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 403 Response
+    description: Hak akses tidak mencukupi atau melanggar kepemilikan data (anti-IDOR)
+    request:
+      url: "{{apiBaseUrl}}/conversations/{{conversationId}}/messages"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "body": "Assalamualaikum, apakah produk ini ready hari ini?"
+          }
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Akses ditolak: Anda tidak memiliki izin untuk operasi ini.",
+            "code": "FORBIDDEN"
+          }
+  - name: 404 Response
+    description: Resource tidak ditemukan atau tidak aktif
+    request:
+      url: "{{apiBaseUrl}}/conversations/{{conversationId}}/messages"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "body": "Assalamualaikum, apakah produk ini ready hari ini?"
+          }
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Data yang diminta tidak ditemukan.",
+            "code": "NOT_FOUND"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/conversations/{{conversationId}}/messages"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "body": "Assalamualaikum, apakah produk ini ready hari ini?"
+          }
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   assertions:
     - expression: res.status
@@ -25,4 +187,77 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Mengirim pesan teks baru (1-2000 karakter) dalam thread obrolan\n\n- **Endpoint:** `POST /api/v1/conversations/{id}/messages`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": {\n    \"id\": \"msg-01\",\n    \"sender_id\": \"user-buyer-1\",\n    \"is_me\": true,\n    \"body\": \"Pesanan atas nama Budi ya kak.\",\n    \"is_read\": true,\n    \"created_at\": \"2026-11-14T09:00:00.000Z\"\n  }\n}\n```\n\n### Contoh Response Error (`400`, berlaku pula untuk `400`, `401`, `403`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Validasi data masukan tidak sesuai spesifikasi.\",\n  \"code\": \"VALIDATION_ERROR\",\n  \"errors\": [\n    {\n      \"field\": \"email\",\n      \"message\": \"Format email tidak valid\"\n    }\n  ]\n}\n```"
+docs: |-
+  ## Mengirim pesan teks baru (1-2000 karakter) dalam thread obrolan
+
+  - **Endpoint:** `POST /api/v1/conversations/{id}/messages`
+  - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Pesan berhasil dikirim |
+  | `400` | `VALIDATION_ERROR` | Pesan kosong atau melebihi 2000 karakter |
+  | `401` | `UNAUTHORIZED` | Token tidak ada, tidak valid, atau sesi kedaluwarsa |
+  | `403` | `FORBIDDEN` | Hak akses tidak mencukupi atau melanggar kepemilikan data (anti-IDOR) |
+  | `404` | `NOT_FOUND` | Resource tidak ditemukan atau tidak aktif |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Pesan berhasil dikirim.",
+    "data": {
+      "id": "msg-02",
+      "body": "Saya sudah di depan gedung terpadu.",
+      "sender_id": "user-buyer-1",
+      "created_at": "2026-11-14T09:05:00.000Z"
+    }
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Pesan tidak boleh kosong dan maksimal 2000 karakter.",
+    "code": "VALIDATION_ERROR"
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`403 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Akses ditolak: Anda tidak memiliki izin untuk operasi ini.",
+    "code": "FORBIDDEN"
+  }
+  ```
+
+  ### Contoh Response Error (`404 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Data yang diminta tidak ditemukan.",
+    "code": "NOT_FOUND"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

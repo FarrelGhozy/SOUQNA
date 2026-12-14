@@ -2,6 +2,8 @@ info:
   name: Upload Image (Local / S3)
   type: http
   seq: 1
+  tags:
+    - 04-uploads
 http:
   method: POST
   url: "{{apiBaseUrl}}/uploads"
@@ -18,11 +20,186 @@ http:
       - name: file
         type: file
         value: ""
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Berkas berhasil diunggah ke storage aktif
+    request:
+      url: "{{apiBaseUrl}}/uploads"
+      method: POST
+      body:
+        type: multipart-form
+        data:
+          - name: folder
+            type: text
+            value: products
+          - name: file
+            type: file
+            value: ""
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Berkas berhasil diunggah.",
+            "data": {
+              "url": "https://cdn.example.com/souqna/products/abc123.webp",
+              "key": "products/abc123.webp",
+              "size": 245120,
+              "mime_type": "image/webp"
+            }
+          }
+  - name: 400 Response (Unsupported File Type)
+    description: 400 Unsupported File Type
+    request:
+      url: "{{apiBaseUrl}}/uploads"
+      method: POST
+      body:
+        type: multipart-form
+        data:
+          - name: folder
+            type: text
+            value: products
+          - name: file
+            type: file
+            value: ""
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Format berkas tidak didukung: image/gif. Format yang diperbolehkan: JPEG, PNG, WebP.",
+            "code": "VALIDATION_ERROR"
+          }
+  - name: 400 Response (File Too Large)
+    description: 400 File Too Large
+    request:
+      url: "{{apiBaseUrl}}/uploads"
+      method: POST
+      body:
+        type: multipart-form
+        data:
+          - name: folder
+            type: text
+            value: products
+          - name: file
+            type: file
+            value: ""
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Ukuran berkas melebihi batas maksimum untuk folder products (5 MB).",
+            "code": "VALIDATION_ERROR"
+          }
+  - name: 400 Response (Invalid Folder)
+    description: 400 Invalid Folder
+    request:
+      url: "{{apiBaseUrl}}/uploads"
+      method: POST
+      body:
+        type: multipart-form
+        data:
+          - name: folder
+            type: text
+            value: products
+          - name: file
+            type: file
+            value: ""
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Folder tujuan tidak valid. Pilihan: avatars, stores, products.",
+            "code": "VALIDATION_ERROR"
+          }
+  - name: 401 Response
+    description: "Token tidak ada, tidak valid, atau sesi kedaluwarsa"
+    request:
+      url: "{{apiBaseUrl}}/uploads"
+      method: POST
+      body:
+        type: multipart-form
+        data:
+          - name: folder
+            type: text
+            value: products
+          - name: file
+            type: file
+            value: ""
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/uploads"
+      method: POST
+      body:
+        type: multipart-form
+        data:
+          - name: folder
+            type: text
+            value: products
+          - name: file
+            type: file
+            value: ""
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   assertions:
     - expression: res.status
@@ -31,4 +208,79 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Mengunggah berkas gambar (avatars, stores, products)\n\n- **Endpoint:** `POST /api/v1/uploads`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\nMenerima multipart/form-data dengan format JPEG/PNG/WebP. Batas ukuran maks 2MB untuk avatars/stores dan 5MB untuk products.\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"Berkas berhasil diunggah.\",\n  \"data\": {\n    \"url\": \"https://cdn.example.com/souqna/products/abc123.webp\",\n    \"key\": \"products/abc123.webp\",\n    \"size\": 245120,\n    \"mime_type\": \"image/webp\"\n  }\n}\n```\n\n### Contoh Response Error (`400`, berlaku pula untuk `400`, `401`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Validasi data masukan tidak sesuai spesifikasi.\",\n  \"code\": \"VALIDATION_ERROR\",\n  \"errors\": [\n    {\n      \"field\": \"email\",\n      \"message\": \"Format email tidak valid\"\n    }\n  ]\n}\n```"
+docs: |-
+  ## Mengunggah berkas gambar (avatars, stores, products)
+
+  - **Endpoint:** `POST /api/v1/uploads`
+  - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
+
+  Menerima multipart/form-data dengan format JPEG/PNG/WebP. Batas ukuran maks 2MB untuk avatars/stores dan 5MB untuk products.
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Berkas berhasil diunggah ke storage aktif |
+  | `400` | `VALIDATION_ERROR` | 400 Unsupported File Type |
+  | `400` | `VALIDATION_ERROR` | 400 File Too Large |
+  | `400` | `VALIDATION_ERROR` | 400 Invalid Folder |
+  | `401` | `UNAUTHORIZED` | Token tidak ada, tidak valid, atau sesi kedaluwarsa |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Berkas berhasil diunggah.",
+    "data": {
+      "url": "https://cdn.example.com/souqna/products/abc123.webp",
+      "key": "products/abc123.webp",
+      "size": 245120,
+      "mime_type": "image/webp"
+    }
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Unsupported File Type)`)
+  ```json
+  {
+    "success": false,
+    "message": "Format berkas tidak didukung: image/gif. Format yang diperbolehkan: JPEG, PNG, WebP.",
+    "code": "VALIDATION_ERROR"
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (File Too Large)`)
+  ```json
+  {
+    "success": false,
+    "message": "Ukuran berkas melebihi batas maksimum untuk folder products (5 MB).",
+    "code": "VALIDATION_ERROR"
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Invalid Folder)`)
+  ```json
+  {
+    "success": false,
+    "message": "Folder tujuan tidak valid. Pilihan: avatars, stores, products.",
+    "code": "VALIDATION_ERROR"
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

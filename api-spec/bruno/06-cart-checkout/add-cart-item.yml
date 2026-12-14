@@ -2,6 +2,8 @@ info:
   name: Add Item to Cart
   type: http
   seq: 2
+  tags:
+    - 06-cart-checkout
 http:
   method: POST
   url: "{{apiBaseUrl}}/cart/items"
@@ -11,16 +13,213 @@ http:
       token: "{{accessToken}}"
   body:
     type: json
-    data: "{\n  \"product_variant_id\": \"{{variantId}}\",\n  \"quantity\": 1\n}"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+    data: |-
+      {
+        "product_variant_id": "{{variantId}}",
+        "quantity": 1
+      }
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Item berhasil ditambahkan ke keranjang
+    request:
+      url: "{{apiBaseUrl}}/cart/items"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "product_variant_id": "{{variantId}}",
+            "quantity": 1
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Item berhasil ditambahkan ke keranjang.",
+            "data": {
+              "id": "ci-01",
+              "userId": "user-buyer-1",
+              "productVariantId": "var-02a",
+              "quantity": 2
+            }
+          }
+  - name: 400 Response (Insufficient Stock)
+    description: 400 Insufficient Stock
+    request:
+      url: "{{apiBaseUrl}}/cart/items"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "product_variant_id": "{{variantId}}",
+            "quantity": 1
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Stok fisik tidak mencukupi (Tersisa: 2).",
+            "code": "INSUFFICIENT_STOCK"
+          }
+  - name: 400 Response (Store Inactive)
+    description: 400 Store Inactive
+    request:
+      url: "{{apiBaseUrl}}/cart/items"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "product_variant_id": "{{variantId}}",
+            "quantity": 1
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Gerai toko sedang tidak aktif menerima pesanan.",
+            "code": "BAD_REQUEST"
+          }
+  - name: 400 Response (Validation Error)
+    description: 400 Validation Error
+    request:
+      url: "{{apiBaseUrl}}/cart/items"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "product_variant_id": "{{variantId}}",
+            "quantity": 1
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Jumlah barang harus lebih dari 0.",
+            "code": "VALIDATION_ERROR"
+          }
+  - name: 401 Response
+    description: "Token tidak ada, tidak valid, atau sesi kedaluwarsa"
+    request:
+      url: "{{apiBaseUrl}}/cart/items"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "product_variant_id": "{{variantId}}",
+            "quantity": 1
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 404 Response
+    description: Varian produk tidak ditemukan atau tidak PUBLISHED
+    request:
+      url: "{{apiBaseUrl}}/cart/items"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "product_variant_id": "{{variantId}}",
+            "quantity": 1
+          }
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Varian produk tidak tersedia.",
+            "code": "NOT_FOUND"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/cart/items"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "product_variant_id": "{{variantId}}",
+            "quantity": 1
+          }
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   scripts:
     - type: after-response
-      code: "const id = res.body?.data?.id;\nif (res.status === 200 && id) {\n  bru.setEnvVar(\"cartItemId\", id);\n}"
+      code: |-
+        const id = res.body?.data?.id;
+        if (res.status === 200 && id) {
+          bru.setEnvVar("cartItemId", id);
+        }
   assertions:
     - expression: res.status
       operator: eq
@@ -28,4 +227,87 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Menambahkan varian produk ke keranjang belanja\n\n- **Endpoint:** `POST /api/v1/cart/items`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"Item berhasil ditambahkan ke keranjang.\",\n  \"data\": {\n    \"id\": \"ci-01\",\n    \"userId\": \"user-buyer-1\",\n    \"productVariantId\": \"var-02a\",\n    \"quantity\": 2\n  }\n}\n```\n\n### Contoh Response Error (`400`, berlaku pula untuk `400`, `401`, `404`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Validasi data masukan tidak sesuai spesifikasi.\",\n  \"code\": \"VALIDATION_ERROR\",\n  \"errors\": [\n    {\n      \"field\": \"email\",\n      \"message\": \"Format email tidak valid\"\n    }\n  ]\n}\n```"
+docs: |-
+  ## Menambahkan varian produk ke keranjang belanja
+
+  - **Endpoint:** `POST /api/v1/cart/items`
+  - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Item berhasil ditambahkan ke keranjang |
+  | `400` | `INSUFFICIENT_STOCK` | 400 Insufficient Stock |
+  | `400` | `BAD_REQUEST` | 400 Store Inactive |
+  | `400` | `VALIDATION_ERROR` | 400 Validation Error |
+  | `401` | `UNAUTHORIZED` | Token tidak ada, tidak valid, atau sesi kedaluwarsa |
+  | `404` | `NOT_FOUND` | Varian produk tidak ditemukan atau tidak PUBLISHED |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Item berhasil ditambahkan ke keranjang.",
+    "data": {
+      "id": "ci-01",
+      "userId": "user-buyer-1",
+      "productVariantId": "var-02a",
+      "quantity": 2
+    }
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Insufficient Stock)`)
+  ```json
+  {
+    "success": false,
+    "message": "Stok fisik tidak mencukupi (Tersisa: 2).",
+    "code": "INSUFFICIENT_STOCK"
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Store Inactive)`)
+  ```json
+  {
+    "success": false,
+    "message": "Gerai toko sedang tidak aktif menerima pesanan.",
+    "code": "BAD_REQUEST"
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Validation Error)`)
+  ```json
+  {
+    "success": false,
+    "message": "Jumlah barang harus lebih dari 0.",
+    "code": "VALIDATION_ERROR"
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`404 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Varian produk tidak tersedia.",
+    "code": "NOT_FOUND"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

@@ -48,13 +48,22 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ApiErrorResponse"
-          example:
-            success: false
-            message: "Validasi data masukan tidak sesuai spesifikasi."
-            code: "VALIDATION_ERROR"
-            errors:
-              - field: "email"
-                message: "Format email tidak valid"
+          examples:
+            ValidationError:
+              summary: "400 Validation Error"
+              value:
+                success: false
+                message: "Validasi data masukan tidak sesuai spesifikasi."
+                code: "VALIDATION_ERROR"
+                errors:
+                  - field: "email"
+                    message: "Format email tidak valid"
+            BusinessRuleError:
+              summary: "400 Business Rule Error"
+              value:
+                success: false
+                message: "Operasi melanggar aturan bisnis atau status saat ini tidak valid."
+                code: "BAD_REQUEST"
     UnauthorizedError:
       description: Token tidak ada, tidak valid, atau sesi kedaluwarsa
       content:
@@ -95,4 +104,24 @@ components:
             success: false
             message: "Email sudah terdaftar dalam sistem."
             code: "CONFLICT"
+    TooManyRequestsError:
+      description: Rate limit permintaan terlampaui
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
+          example:
+            success: false
+            message: "Terlalu banyak permintaan pemulihan kata sandi. Silakan coba 1 jam lagi."
+            code: "TOO_MANY_REQUESTS"
+    InternalServerError:
+      description: Kesalahan internal tak terduga pada server
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
+          example:
+            success: false
+            message: "Terjadi kesalahan internal pada server."
+            code: "INTERNAL_ERROR"
 paths: {}

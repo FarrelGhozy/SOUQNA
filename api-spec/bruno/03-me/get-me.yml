@@ -2,6 +2,8 @@ info:
   name: Get Current Profile
   type: http
   seq: 1
+  tags:
+    - 03-me
 http:
   method: GET
   url: "{{apiBaseUrl}}/me"
@@ -9,11 +11,113 @@ http:
     type: bearer
     bearer:
       token: "{{accessToken}}"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Profil pengguna aktif berhasil dimuat
+    request:
+      url: "{{apiBaseUrl}}/me"
+      method: GET
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Profil pengguna berhasil dimuat.",
+            "data": {
+              "id": "user-merchant-1",
+              "email": "siti@kantin.id",
+              "roles": [],
+              "has_store": true,
+              "store_id": "store-01",
+              "profile": {
+                "id": "prof-merchant-1",
+                "full_name": "Siti Aminah",
+                "phone": "081234560001",
+                "avatar_url": "/images/avatars/avatar-student-f1.svg",
+                "default_location": "Kantin Utama Kampus Siman"
+              },
+              "store": {
+                "id": "store-01",
+                "name": "Kantin Barokah UNIDA",
+                "slug": "kantin-barokah-unida",
+                "description": "Menu harian mahasiswa dan dosen.",
+                "logo_url": null,
+                "pickup_location": "Kantin Utama Kampus Siman",
+                "delivery_available": true,
+                "delivery_fee": 2000,
+                "status": "ACTIVE"
+              }
+            }
+          }
+  - name: 401 Response
+    description: "Token tidak ada, tidak valid, atau sesi kedaluwarsa"
+    request:
+      url: "{{apiBaseUrl}}/me"
+      method: GET
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 404 Response
+    description: Resource tidak ditemukan atau tidak aktif
+    request:
+      url: "{{apiBaseUrl}}/me"
+      method: GET
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Data yang diminta tidak ditemukan.",
+            "code": "NOT_FOUND"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/me"
+      method: GET
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   assertions:
     - expression: res.status
@@ -22,4 +126,76 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Mengambil profil akun yang sedang login\n\n- **Endpoint:** `GET /api/v1/me`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"Profil pengguna berhasil dimuat.\",\n  \"data\": {\n    \"id\": \"user-merchant-1\",\n    \"email\": \"siti@kantin.id\",\n    \"roles\": [],\n    \"has_store\": true,\n    \"store_id\": \"store-01\",\n    \"profile\": {\n      \"id\": \"prof-merchant-1\",\n      \"full_name\": \"Siti Aminah\",\n      \"phone\": \"081234560001\",\n      \"avatar_url\": \"/images/avatars/avatar-student-f1.svg\",\n      \"default_location\": \"Kantin Utama Kampus Siman\"\n    },\n    \"store\": {\n      \"id\": \"store-01\",\n      \"name\": \"Kantin Barokah UNIDA\",\n      \"slug\": \"kantin-barokah-unida\",\n      \"description\": \"Menu harian mahasiswa dan dosen.\",\n      \"logo_url\": null,\n      \"pickup_location\": \"Kantin Utama Kampus Siman\",\n      \"delivery_available\": true,\n      \"delivery_fee\": 2000,\n      \"status\": \"ACTIVE\"\n    }\n  }\n}\n```\n\n### Contoh Response Error (`401`, berlaku pula untuk `401`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.\",\n  \"code\": \"UNAUTHORIZED\"\n}\n```"
+docs: |-
+  ## Mengambil profil akun yang sedang login
+
+  - **Endpoint:** `GET /api/v1/me`
+  - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Profil pengguna aktif berhasil dimuat |
+  | `401` | `UNAUTHORIZED` | Token tidak ada, tidak valid, atau sesi kedaluwarsa |
+  | `404` | `NOT_FOUND` | Resource tidak ditemukan atau tidak aktif |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Profil pengguna berhasil dimuat.",
+    "data": {
+      "id": "user-merchant-1",
+      "email": "siti@kantin.id",
+      "roles": [],
+      "has_store": true,
+      "store_id": "store-01",
+      "profile": {
+        "id": "prof-merchant-1",
+        "full_name": "Siti Aminah",
+        "phone": "081234560001",
+        "avatar_url": "/images/avatars/avatar-student-f1.svg",
+        "default_location": "Kantin Utama Kampus Siman"
+      },
+      "store": {
+        "id": "store-01",
+        "name": "Kantin Barokah UNIDA",
+        "slug": "kantin-barokah-unida",
+        "description": "Menu harian mahasiswa dan dosen.",
+        "logo_url": null,
+        "pickup_location": "Kantin Utama Kampus Siman",
+        "delivery_available": true,
+        "delivery_fee": 2000,
+        "status": "ACTIVE"
+      }
+    }
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`404 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Data yang diminta tidak ditemukan.",
+    "code": "NOT_FOUND"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

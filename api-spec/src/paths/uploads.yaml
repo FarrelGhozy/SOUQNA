@@ -41,6 +41,31 @@
                 size: 245120
                 mime_type: "image/webp"
       "400":
-        $ref: "#/components/responses/BadRequestError"
+        description: Input unggahan tidak valid (folder/format/ukuran berkas)
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiErrorResponse"
+            examples:
+              UnsupportedMimeType:
+                summary: "400 Unsupported File Type"
+                value:
+                  success: false
+                  message: "Format berkas tidak didukung: image/gif. Format yang diperbolehkan: JPEG, PNG, WebP."
+                  code: "VALIDATION_ERROR"
+              FileTooLarge:
+                summary: "400 File Too Large"
+                value:
+                  success: false
+                  message: "Ukuran berkas melebihi batas maksimum untuk folder products (5 MB)."
+                  code: "VALIDATION_ERROR"
+              InvalidFolder:
+                summary: "400 Invalid Folder"
+                value:
+                  success: false
+                  message: "Folder tujuan tidak valid. Pilihan: avatars, stores, products."
+                  code: "VALIDATION_ERROR"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
+      "500":
+        $ref: "#/components/responses/InternalServerError"

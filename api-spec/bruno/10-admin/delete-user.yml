@@ -2,6 +2,8 @@ info:
   name: Delete / Anonymize User
   type: http
   seq: 4
+  tags:
+    - 10-admin
 http:
   method: DELETE
   url: "{{apiBaseUrl}}/admin/users/{{userId}}"
@@ -9,11 +11,149 @@ http:
     type: bearer
     bearer:
       token: "{{accessToken}}"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Pengguna berhasil dinonaktifkan dan dianonimisasi
+    request:
+      url: "{{apiBaseUrl}}/admin/users/{{userId}}"
+      method: DELETE
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Akun budi@kampus.ac.id berhasil dinonaktifkan dan dianonimisasi.",
+            "data": {
+              "ok": true,
+              "message": "Akun budi@kampus.ac.id berhasil dinonaktifkan dan dianonimisasi."
+            }
+          }
+  - name: 400 Response (User Has Active Orders)
+    description: 400 User Has Active Orders
+    request:
+      url: "{{apiBaseUrl}}/admin/users/{{userId}}"
+      method: DELETE
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Gagal: Pengguna memiliki 1 pesanan COD aktif yang belum selesai.",
+            "code": "BAD_REQUEST"
+          }
+  - name: 400 Response (Cannot Delete Admin)
+    description: 400 Cannot Delete Admin
+    request:
+      url: "{{apiBaseUrl}}/admin/users/{{userId}}"
+      method: DELETE
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Akun admin tidak dapat dihapus.",
+            "code": "BAD_REQUEST"
+          }
+  - name: 401 Response
+    description: "Token tidak ada, tidak valid, atau sesi kedaluwarsa"
+    request:
+      url: "{{apiBaseUrl}}/admin/users/{{userId}}"
+      method: DELETE
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 403 Response
+    description: Hak akses tidak mencukupi atau melanggar kepemilikan data (anti-IDOR)
+    request:
+      url: "{{apiBaseUrl}}/admin/users/{{userId}}"
+      method: DELETE
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Akses ditolak: Anda tidak memiliki izin untuk operasi ini.",
+            "code": "FORBIDDEN"
+          }
+  - name: 404 Response
+    description: Pengguna tidak ditemukan
+    request:
+      url: "{{apiBaseUrl}}/admin/users/{{userId}}"
+      method: DELETE
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Pengguna tidak ditemukan.",
+            "code": "NOT_FOUND"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/admin/users/{{userId}}"
+      method: DELETE
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   assertions:
     - expression: res.status
@@ -22,4 +162,85 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Menghapus, menonaktifkan & menganonimisasi akun pengguna (menolak jika ada order aktif)\n\n- **Endpoint:** `DELETE /api/v1/admin/users/{id}`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": {\n    \"ok\": true,\n    \"message\": \"Operasi berhasil.\",\n    \"debug_token\": \"\"\n  }\n}\n```\n\n### Contoh Response Error (`400`, berlaku pula untuk `400`, `401`, `403`, `404`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Validasi data masukan tidak sesuai spesifikasi.\",\n  \"code\": \"VALIDATION_ERROR\",\n  \"errors\": [\n    {\n      \"field\": \"email\",\n      \"message\": \"Format email tidak valid\"\n    }\n  ]\n}\n```"
+docs: |-
+  ## Menghapus, menonaktifkan & menganonimisasi akun pengguna (menolak jika ada order aktif)
+
+  - **Endpoint:** `DELETE /api/v1/admin/users/{id}`
+  - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Pengguna berhasil dinonaktifkan dan dianonimisasi |
+  | `400` | `BAD_REQUEST` | 400 User Has Active Orders |
+  | `400` | `BAD_REQUEST` | 400 Cannot Delete Admin |
+  | `401` | `UNAUTHORIZED` | Token tidak ada, tidak valid, atau sesi kedaluwarsa |
+  | `403` | `FORBIDDEN` | Hak akses tidak mencukupi atau melanggar kepemilikan data (anti-IDOR) |
+  | `404` | `NOT_FOUND` | Pengguna tidak ditemukan |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Akun budi@kampus.ac.id berhasil dinonaktifkan dan dianonimisasi.",
+    "data": {
+      "ok": true,
+      "message": "Akun budi@kampus.ac.id berhasil dinonaktifkan dan dianonimisasi."
+    }
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (User Has Active Orders)`)
+  ```json
+  {
+    "success": false,
+    "message": "Gagal: Pengguna memiliki 1 pesanan COD aktif yang belum selesai.",
+    "code": "BAD_REQUEST"
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Cannot Delete Admin)`)
+  ```json
+  {
+    "success": false,
+    "message": "Akun admin tidak dapat dihapus.",
+    "code": "BAD_REQUEST"
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`403 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Akses ditolak: Anda tidak memiliki izin untuk operasi ini.",
+    "code": "FORBIDDEN"
+  }
+  ```
+
+  ### Contoh Response Error (`404 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Pengguna tidak ditemukan.",
+    "code": "NOT_FOUND"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

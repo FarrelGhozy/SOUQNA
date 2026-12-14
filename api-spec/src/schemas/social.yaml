@@ -19,10 +19,11 @@ WishlistItemResponse:
         max_price: { type: number, example: 15000 }
         store:
           $ref: "#/components/schemas/StoreSummary"
-        image_url: { type: string, nullable: true }
+        image_url: { type: string, nullable: true, example: "https://cdn.example.com/products/prod-01.jpg" }
     created_at:
       type: string
       format: date-time
+      example: "2026-11-14T08:00:00.000Z"
 
 WishlistAddResult:
   type: object
@@ -54,7 +55,7 @@ CreateReviewResult:
   properties:
     id: { type: string, example: "rev-01" }
     rating: { type: integer, example: 5 }
-    review_text: { type: string, nullable: true }
+    review_text: { type: string, nullable: true, example: "Pengantaran tepat waktu dan kemasan sangat rapi." }
     display_name: { type: string, example: "Budi Santoso" }
 
 ConversationSummary:
@@ -72,7 +73,7 @@ ConversationSummary:
       properties:
         id: { type: string, example: "user-buyer-1" }
         full_name: { type: string, example: "Budi Santoso" }
-        avatar_url: { type: string, nullable: true }
+        avatar_url: { type: string, nullable: true, example: "/images/avatars/avatar-student-m1.svg" }
     latest_message:
       type: object
       required: [body, sender_id, is_read, created_at]
@@ -80,10 +81,11 @@ ConversationSummary:
         body: { type: string, example: "Assalamu'alaikum, apakah ready hari ini?" }
         sender_id: { type: string, example: "user-buyer-1" }
         is_read: { type: boolean, example: false }
-        created_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time, example: "2026-11-14T08:45:00.000Z" }
     updated_at:
       type: string
       format: date-time
+      example: "2026-11-14T08:45:00.000Z"
 
 StartConversationRequest:
   type: object
@@ -114,7 +116,16 @@ ChatMessage:
     is_me: { type: boolean, example: true }
     body: { type: string, example: "Pesanan atas nama Budi ya kak." }
     is_read: { type: boolean, example: true }
-    created_at: { type: string, format: date-time }
+    created_at: { type: string, format: date-time, example: "2026-11-14T08:50:00.000Z" }
+
+SendMessageResult:
+  type: object
+  required: [id, body, sender_id, created_at]
+  properties:
+    id: { type: string, example: "msg-02" }
+    body: { type: string, example: "Saya sudah di depan gedung terpadu." }
+    sender_id: { type: string, example: "user-buyer-1" }
+    created_at: { type: string, format: date-time, example: "2026-11-14T09:05:00.000Z" }
 
 SendMessageRequest:
   type: object

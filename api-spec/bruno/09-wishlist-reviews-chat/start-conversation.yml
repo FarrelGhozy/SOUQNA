@@ -2,6 +2,8 @@ info:
   name: Start Conversation
   type: http
   seq: 6
+  tags:
+    - 09-wishlist-reviews-chat
 http:
   method: POST
   url: "{{apiBaseUrl}}/conversations"
@@ -11,16 +13,182 @@ http:
       token: "{{accessToken}}"
   body:
     type: json
-    data: "{\n  \"store_id\": \"{{storeId}}\"\n}"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+    data: |-
+      {
+        "store_id": "{{storeId}}"
+      }
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Obrolan berhasil dimulai atau diambil
+    request:
+      url: "{{apiBaseUrl}}/conversations"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "store_id": "{{storeId}}"
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Obrolan berhasil dimulai.",
+            "data": {
+              "id": "conv-01",
+              "store": {
+                "id": "store-01",
+                "name": "Kantin Barokah UNIDA",
+                "slug": "kantin-barokah-unida"
+              }
+            }
+          }
+  - name: 400 Response (Self Chat Not Allowed)
+    description: 400 Self Chat Not Allowed
+    request:
+      url: "{{apiBaseUrl}}/conversations"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "store_id": "{{storeId}}"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Anda tidak dapat memulai obrolan dengan akun sendiri.",
+            "code": "BAD_REQUEST"
+          }
+  - name: 400 Response (Merchant Requires buyer_id)
+    description: 400 Merchant Requires buyer_id
+    request:
+      url: "{{apiBaseUrl}}/conversations"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "store_id": "{{storeId}}"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "ID pembeli wajib disertakan saat merchant memulai obrolan.",
+            "code": "BAD_REQUEST"
+          }
+  - name: 401 Response
+    description: "Token tidak ada, tidak valid, atau sesi kedaluwarsa"
+    request:
+      url: "{{apiBaseUrl}}/conversations"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "store_id": "{{storeId}}"
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 404 Response
+    description: Gerai toko tidak ditemukan
+    request:
+      url: "{{apiBaseUrl}}/conversations"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "store_id": "{{storeId}}"
+          }
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Gerai toko tidak ditemukan.",
+            "code": "NOT_FOUND"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/conversations"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "store_id": "{{storeId}}"
+          }
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   scripts:
     - type: after-response
-      code: "const id = res.body?.data?.id;\nif (res.status === 200 && id) {\n  bru.setEnvVar(\"conversationId\", id);\n}"
+      code: |-
+        const id = res.body?.data?.id;
+        if (res.status === 200 && id) {
+          bru.setEnvVar("conversationId", id);
+        }
   assertions:
     - expression: res.status
       operator: eq
@@ -28,4 +196,79 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Memulai atau mengambil thread obrolan antara pembeli dan gerai toko\n\n- **Endpoint:** `POST /api/v1/conversations`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": {\n    \"id\": \"conv-01\",\n    \"store\": {\n      \"id\": null,\n      \"name\": null,\n      \"slug\": null,\n      \"description\": null,\n      \"logo_url\": null,\n      \"pickup_location\": null,\n      \"delivery_available\": null,\n      \"delivery_fee\": null,\n      \"status\": null\n    }\n  }\n}\n```\n\n### Contoh Response Error (`400`, berlaku pula untuk `400`, `401`, `404`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Validasi data masukan tidak sesuai spesifikasi.\",\n  \"code\": \"VALIDATION_ERROR\",\n  \"errors\": [\n    {\n      \"field\": \"email\",\n      \"message\": \"Format email tidak valid\"\n    }\n  ]\n}\n```"
+docs: |-
+  ## Memulai atau mengambil thread obrolan antara pembeli dan gerai toko
+
+  - **Endpoint:** `POST /api/v1/conversations`
+  - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Obrolan berhasil dimulai atau diambil |
+  | `400` | `BAD_REQUEST` | 400 Self Chat Not Allowed |
+  | `400` | `BAD_REQUEST` | 400 Merchant Requires buyer_id |
+  | `401` | `UNAUTHORIZED` | Token tidak ada, tidak valid, atau sesi kedaluwarsa |
+  | `404` | `NOT_FOUND` | Gerai toko tidak ditemukan |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Obrolan berhasil dimulai.",
+    "data": {
+      "id": "conv-01",
+      "store": {
+        "id": "store-01",
+        "name": "Kantin Barokah UNIDA",
+        "slug": "kantin-barokah-unida"
+      }
+    }
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Self Chat Not Allowed)`)
+  ```json
+  {
+    "success": false,
+    "message": "Anda tidak dapat memulai obrolan dengan akun sendiri.",
+    "code": "BAD_REQUEST"
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Merchant Requires buyer_id)`)
+  ```json
+  {
+    "success": false,
+    "message": "ID pembeli wajib disertakan saat merchant memulai obrolan.",
+    "code": "BAD_REQUEST"
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`404 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Gerai toko tidak ditemukan.",
+    "code": "NOT_FOUND"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

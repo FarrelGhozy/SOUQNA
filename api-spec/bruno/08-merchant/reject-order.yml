@@ -2,6 +2,8 @@ info:
   name: Reject Order
   type: http
   seq: 12
+  tags:
+    - 08-merchant
 http:
   method: POST
   url: "{{apiBaseUrl}}/merchant/orders/{{orderId}}/reject"
@@ -11,12 +13,145 @@ http:
       token: "{{accessToken}}"
   body:
     type: json
-    data: "{\n  \"reason\": \"Stok bahan habis hari ini\"\n}"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+    data: |-
+      {
+        "reason": "Stok bahan habis hari ini"
+      }
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Pesanan ditolak dan stok dikembalikan
+    request:
+      url: "{{apiBaseUrl}}/merchant/orders/{{orderId}}/reject"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "reason": "Stok bahan habis hari ini"
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Pesanan telah ditolak dan kuota stok dikembalikan.",
+            "data": {
+              "order_id": "ord-20261114-01",
+              "status": "REJECTED"
+            }
+          }
+  - name: 400 Response
+    description: Status pesanan sudah diproses dan tidak bisa ditolak
+    request:
+      url: "{{apiBaseUrl}}/merchant/orders/{{orderId}}/reject"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "reason": "Stok bahan habis hari ini"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Pesanan dengan status ACCEPTED tidak dapat ditolak.",
+            "code": "BAD_REQUEST"
+          }
+  - name: 401 Response
+    description: "Token tidak ada, tidak valid, atau sesi kedaluwarsa"
+    request:
+      url: "{{apiBaseUrl}}/merchant/orders/{{orderId}}/reject"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "reason": "Stok bahan habis hari ini"
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 404 Response
+    description: Resource tidak ditemukan atau tidak aktif
+    request:
+      url: "{{apiBaseUrl}}/merchant/orders/{{orderId}}/reject"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "reason": "Stok bahan habis hari ini"
+          }
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Data yang diminta tidak ditemukan.",
+            "code": "NOT_FOUND"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/merchant/orders/{{orderId}}/reject"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "reason": "Stok bahan habis hari ini"
+          }
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   assertions:
     - expression: res.status
@@ -25,4 +160,65 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Menolak pesanan dan mengembalikan stok varian secara atomik\n\n- **Endpoint:** `POST /api/v1/merchant/orders/{id}/reject`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": {\n    \"order_id\": \"ord-20261114-01\",\n    \"status\": \"PENDING_MERCHANT_CONFIRMATION\",\n    \"payment_status\": \"UNPAID\"\n  }\n}\n```\n\n### Contoh Response Error (`400`, berlaku pula untuk `400`, `401`, `404`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Validasi data masukan tidak sesuai spesifikasi.\",\n  \"code\": \"VALIDATION_ERROR\",\n  \"errors\": [\n    {\n      \"field\": \"email\",\n      \"message\": \"Format email tidak valid\"\n    }\n  ]\n}\n```"
+docs: |-
+  ## Menolak pesanan dan mengembalikan stok varian secara atomik
+
+  - **Endpoint:** `POST /api/v1/merchant/orders/{id}/reject`
+  - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Pesanan ditolak dan stok dikembalikan |
+  | `400` | `BAD_REQUEST` | Status pesanan sudah diproses dan tidak bisa ditolak |
+  | `401` | `UNAUTHORIZED` | Token tidak ada, tidak valid, atau sesi kedaluwarsa |
+  | `404` | `NOT_FOUND` | Resource tidak ditemukan atau tidak aktif |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Pesanan telah ditolak dan kuota stok dikembalikan.",
+    "data": {
+      "order_id": "ord-20261114-01",
+      "status": "REJECTED"
+    }
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Pesanan dengan status ACCEPTED tidak dapat ditolak.",
+    "code": "BAD_REQUEST"
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`404 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Data yang diminta tidak ditemukan.",
+    "code": "NOT_FOUND"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

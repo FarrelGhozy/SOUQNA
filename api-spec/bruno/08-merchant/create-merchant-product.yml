@@ -2,6 +2,8 @@ info:
   name: Create Product
   type: http
   seq: 5
+  tags:
+    - 08-merchant
 http:
   method: POST
   url: "{{apiBaseUrl}}/merchant/products"
@@ -11,12 +13,255 @@ http:
       token: "{{accessToken}}"
   body:
     type: json
-    data: "{\n  \"category_id\": \"{{categoryId}}\",\n  \"name\": \"Es Teh Tarik Kampus\",\n  \"description\": \"Teh tarik segar ukuran cup besar\",\n  \"status\": \"PUBLISHED\",\n  \"variants\": [\n    {\n      \"label\": \"Cup Besar\",\n      \"price\": 7000,\n      \"stock_quantity\": 25,\n      \"sku\": \"ETT-L\"\n    }\n  ]\n}"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+    data: |-
+      {
+        "category_id": "{{categoryId}}",
+        "name": "Es Teh Tarik Kampus",
+        "description": "Teh tarik segar ukuran cup besar",
+        "status": "PUBLISHED",
+        "variants": [
+          {
+            "label": "Cup Besar",
+            "price": 7000,
+            "stock_quantity": 25,
+            "sku": "ETT-L"
+          }
+        ]
+      }
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Produk baru berhasil ditambahkan
+    request:
+      url: "{{apiBaseUrl}}/merchant/products"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "category_id": "{{categoryId}}",
+            "name": "Es Teh Tarik Kampus",
+            "description": "Teh tarik segar ukuran cup besar",
+            "status": "PUBLISHED",
+            "variants": [
+              {
+                "label": "Cup Besar",
+                "price": 7000,
+                "stock_quantity": 25,
+                "sku": "ETT-L"
+              }
+            ]
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Produk baru berhasil ditambahkan.",
+            "data": {
+              "id": "prod-25",
+              "name": "Roti Bakar Coklat Keju",
+              "slug": "roti-bakar-coklat-keju",
+              "status": "PUBLISHED"
+            }
+          }
+  - name: 400 Response (Validation Error)
+    description: 400 Validation Error
+    request:
+      url: "{{apiBaseUrl}}/merchant/products"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "category_id": "{{categoryId}}",
+            "name": "Es Teh Tarik Kampus",
+            "description": "Teh tarik segar ukuran cup besar",
+            "status": "PUBLISHED",
+            "variants": [
+              {
+                "label": "Cup Besar",
+                "price": 7000,
+                "stock_quantity": 25,
+                "sku": "ETT-L"
+              }
+            ]
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Validasi data masukan tidak sesuai spesifikasi.",
+            "code": "VALIDATION_ERROR",
+            "errors": [
+              {
+                "field": "email",
+                "message": "Format email tidak valid"
+              }
+            ]
+          }
+  - name: 400 Response (Business Rule Error)
+    description: 400 Business Rule Error
+    request:
+      url: "{{apiBaseUrl}}/merchant/products"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "category_id": "{{categoryId}}",
+            "name": "Es Teh Tarik Kampus",
+            "description": "Teh tarik segar ukuran cup besar",
+            "status": "PUBLISHED",
+            "variants": [
+              {
+                "label": "Cup Besar",
+                "price": 7000,
+                "stock_quantity": 25,
+                "sku": "ETT-L"
+              }
+            ]
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Operasi melanggar aturan bisnis atau status saat ini tidak valid.",
+            "code": "BAD_REQUEST"
+          }
+  - name: 401 Response
+    description: "Token tidak ada, tidak valid, atau sesi kedaluwarsa"
+    request:
+      url: "{{apiBaseUrl}}/merchant/products"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "category_id": "{{categoryId}}",
+            "name": "Es Teh Tarik Kampus",
+            "description": "Teh tarik segar ukuran cup besar",
+            "status": "PUBLISHED",
+            "variants": [
+              {
+                "label": "Cup Besar",
+                "price": 7000,
+                "stock_quantity": 25,
+                "sku": "ETT-L"
+              }
+            ]
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 404 Response
+    description: Gerai toko tidak ditemukan
+    request:
+      url: "{{apiBaseUrl}}/merchant/products"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "category_id": "{{categoryId}}",
+            "name": "Es Teh Tarik Kampus",
+            "description": "Teh tarik segar ukuran cup besar",
+            "status": "PUBLISHED",
+            "variants": [
+              {
+                "label": "Cup Besar",
+                "price": 7000,
+                "stock_quantity": 25,
+                "sku": "ETT-L"
+              }
+            ]
+          }
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Gerai toko tidak ditemukan.",
+            "code": "NOT_FOUND"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/merchant/products"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "category_id": "{{categoryId}}",
+            "name": "Es Teh Tarik Kampus",
+            "description": "Teh tarik segar ukuran cup besar",
+            "status": "PUBLISHED",
+            "variants": [
+              {
+                "label": "Cup Besar",
+                "price": 7000,
+                "stock_quantity": 25,
+                "sku": "ETT-L"
+              }
+            ]
+          }
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   assertions:
     - expression: res.status
@@ -25,4 +270,83 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Membuat produk baru beserta varian awal dan gambar\n\n- **Endpoint:** `POST /api/v1/merchant/products`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": {\n    \"id\": \"\",\n    \"name\": \"\",\n    \"slug\": \"\",\n    \"status\": \"PUBLISHED\"\n  }\n}\n```\n\n### Contoh Response Error (`400`, berlaku pula untuk `400`, `401`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Validasi data masukan tidak sesuai spesifikasi.\",\n  \"code\": \"VALIDATION_ERROR\",\n  \"errors\": [\n    {\n      \"field\": \"email\",\n      \"message\": \"Format email tidak valid\"\n    }\n  ]\n}\n```"
+docs: |-
+  ## Membuat produk baru beserta varian awal dan gambar
+
+  - **Endpoint:** `POST /api/v1/merchant/products`
+  - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Produk baru berhasil ditambahkan |
+  | `400` | `VALIDATION_ERROR` | 400 Validation Error |
+  | `400` | `BAD_REQUEST` | 400 Business Rule Error |
+  | `401` | `UNAUTHORIZED` | Token tidak ada, tidak valid, atau sesi kedaluwarsa |
+  | `404` | `NOT_FOUND` | Gerai toko tidak ditemukan |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Produk baru berhasil ditambahkan.",
+    "data": {
+      "id": "prod-25",
+      "name": "Roti Bakar Coklat Keju",
+      "slug": "roti-bakar-coklat-keju",
+      "status": "PUBLISHED"
+    }
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Validation Error)`)
+  ```json
+  {
+    "success": false,
+    "message": "Validasi data masukan tidak sesuai spesifikasi.",
+    "code": "VALIDATION_ERROR",
+    "errors": [
+      {
+        "field": "email",
+        "message": "Format email tidak valid"
+      }
+    ]
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Business Rule Error)`)
+  ```json
+  {
+    "success": false,
+    "message": "Operasi melanggar aturan bisnis atau status saat ini tidak valid.",
+    "code": "BAD_REQUEST"
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`404 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Gerai toko tidak ditemukan.",
+    "code": "NOT_FOUND"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

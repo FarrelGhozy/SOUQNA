@@ -2,14 +2,64 @@ info:
   name: List Categories
   type: http
   seq: 1
+  tags:
+    - 05-catalog
 http:
   method: GET
   url: "{{apiBaseUrl}}/categories"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Daftar kategori berhasil dimuat
+    request:
+      url: "{{apiBaseUrl}}/categories"
+      method: GET
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Daftar kategori berhasil dimuat.",
+            "data": [
+              {
+                "id": "cat-01",
+                "name": "Makanan & Minuman",
+                "slug": "makanan-minuman",
+                "description": "Kuliner hangat dan minuman segar civitas kampus",
+                "is_active": true
+              }
+            ]
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/categories"
+      method: GET
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   assertions:
     - expression: res.status
@@ -18,4 +68,40 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Daftar seluruh kategori aktif civitas\n\n- **Endpoint:** `GET /api/v1/categories`\n- **Autentikasi:** Publik (tanpa token)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"Daftar kategori berhasil dimuat.\",\n  \"data\": [\n    {\n      \"id\": \"cat-01\",\n      \"name\": \"Makanan & Minuman\",\n      \"slug\": \"makanan-minuman\",\n      \"description\": \"Kuliner hangat dan minuman segar civitas kampus\",\n      \"is_active\": true\n    }\n  ]\n}\n```"
+docs: |-
+  ## Daftar seluruh kategori aktif civitas
+
+  - **Endpoint:** `GET /api/v1/categories`
+  - **Autentikasi:** Publik (tanpa token)
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Daftar kategori berhasil dimuat |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Daftar kategori berhasil dimuat.",
+    "data": [
+      {
+        "id": "cat-01",
+        "name": "Makanan & Minuman",
+        "slug": "makanan-minuman",
+        "description": "Kuliner hangat dan minuman segar civitas kampus",
+        "is_active": true
+      }
+    ]
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

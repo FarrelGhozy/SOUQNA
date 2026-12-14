@@ -2,21 +2,207 @@ info:
   name: Register Civitas
   type: http
   seq: 1
+  tags:
+    - 02-auth
 http:
   method: POST
   url: "{{apiBaseUrl}}/auth/register"
   body:
     type: json
-    data: "{\n  \"email\": \"mahasiswa.baru@unida.gontor.ac.id\",\n  \"password\": \"password123\",\n  \"full_name\": \"Mahasiswa Baru\",\n  \"phone\": \"081234567899\",\n  \"default_location\": \"Asrama Al-Ghazali Lt. 2\"\n}"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+    data: |-
+      {
+        "email": "mahasiswa.baru@unida.gontor.ac.id",
+        "password": "password123",
+        "full_name": "Mahasiswa Baru",
+        "phone": "081234567899",
+        "default_location": "Asrama Al-Ghazali Lt. 2"
+      }
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Pendaftaran akun berhasil
+    request:
+      url: "{{apiBaseUrl}}/auth/register"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "email": "mahasiswa.baru@unida.gontor.ac.id",
+            "password": "password123",
+            "full_name": "Mahasiswa Baru",
+            "phone": "081234567899",
+            "default_location": "Asrama Al-Ghazali Lt. 2"
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Pendaftaran akun berhasil.",
+            "data": {
+              "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+              "refresh_token": "rt_a1b2c3d4e5f6...",
+              "user": {
+                "id": "user-new-01",
+                "email": "mahasiswa.baru@unida.gontor.ac.id",
+                "roles": [],
+                "has_store": false,
+                "store_id": null
+              },
+              "profile": {
+                "id": "prof-new-01",
+                "full_name": "Ahmad Fauzi",
+                "phone": "081234567899",
+                "avatar_url": null,
+                "default_location": "Asrama Umar bin Khattab"
+              }
+            }
+          }
+  - name: 400 Response (Validation Error)
+    description: 400 Validation Error
+    request:
+      url: "{{apiBaseUrl}}/auth/register"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "email": "mahasiswa.baru@unida.gontor.ac.id",
+            "password": "password123",
+            "full_name": "Mahasiswa Baru",
+            "phone": "081234567899",
+            "default_location": "Asrama Al-Ghazali Lt. 2"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Validasi data masukan tidak sesuai spesifikasi.",
+            "code": "VALIDATION_ERROR",
+            "errors": [
+              {
+                "field": "/email",
+                "message": "Expected string to match 'email' format"
+              }
+            ]
+          }
+  - name: 400 Response (Password Too Short)
+    description: 400 Password Too Short
+    request:
+      url: "{{apiBaseUrl}}/auth/register"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "email": "mahasiswa.baru@unida.gontor.ac.id",
+            "password": "password123",
+            "full_name": "Mahasiswa Baru",
+            "phone": "081234567899",
+            "default_location": "Asrama Al-Ghazali Lt. 2"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Kata sandi minimal 6 karakter.",
+            "code": "VALIDATION_ERROR"
+          }
+  - name: 409 Response
+    description: Konflik data (mis. email sudah terdaftar)
+    request:
+      url: "{{apiBaseUrl}}/auth/register"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "email": "mahasiswa.baru@unida.gontor.ac.id",
+            "password": "password123",
+            "full_name": "Mahasiswa Baru",
+            "phone": "081234567899",
+            "default_location": "Asrama Al-Ghazali Lt. 2"
+          }
+    response:
+      status: 409
+      statusText: Conflict
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Email sudah terdaftar dalam sistem.",
+            "code": "CONFLICT"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/auth/register"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "email": "mahasiswa.baru@unida.gontor.ac.id",
+            "password": "password123",
+            "full_name": "Mahasiswa Baru",
+            "phone": "081234567899",
+            "default_location": "Asrama Al-Ghazali Lt. 2"
+          }
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   scripts:
     - type: after-response
-      code: "const data = res.body?.data;\nif (res.status === 200 && data?.access_token) {\n  bru.setEnvVar(\"accessToken\", data.access_token);\n  if (data.refresh_token) {\n    bru.setEnvVar(\"refreshToken\", data.refresh_token);\n  }\n}"
+      code: |-
+        const data = res.body?.data;
+        if (res.status === 200 && data?.access_token) {
+          bru.setEnvVar("accessToken", data.access_token);
+          if (data.refresh_token) {
+            bru.setEnvVar("refreshToken", data.refresh_token);
+          }
+        }
   assertions:
     - expression: res.status
       operator: eq
@@ -24,4 +210,87 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Registrasi akun baru civitas kampus\n\n- **Endpoint:** `POST /api/v1/auth/register`\n- **Autentikasi:** Publik (tanpa token)\n\nMendaftarkan pengguna baru dengan email unik (normalisasi lowercase) dan hash Argon2id, lalu menerbitkan pasangan JWT access_token dan refresh_token.\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"Pendaftaran akun berhasil.\",\n  \"data\": {\n    \"access_token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n    \"refresh_token\": \"rt_a1b2c3d4e5f6...\",\n    \"user\": {\n      \"id\": \"user-new-01\",\n      \"email\": \"mahasiswa.baru@unida.gontor.ac.id\",\n      \"roles\": [],\n      \"has_store\": false,\n      \"store_id\": null\n    },\n    \"profile\": {\n      \"id\": \"prof-new-01\",\n      \"full_name\": \"Ahmad Fauzi\",\n      \"phone\": \"081234567899\",\n      \"avatar_url\": null,\n      \"default_location\": \"Asrama Umar bin Khattab\"\n    }\n  }\n}\n```\n\n### Contoh Response Error (`400`, berlaku pula untuk `400`, `409`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Validasi data masukan tidak sesuai spesifikasi.\",\n  \"code\": \"VALIDATION_ERROR\",\n  \"errors\": [\n    {\n      \"field\": \"email\",\n      \"message\": \"Format email tidak valid\"\n    }\n  ]\n}\n```"
+docs: |-
+  ## Registrasi akun baru civitas kampus
+
+  - **Endpoint:** `POST /api/v1/auth/register`
+  - **Autentikasi:** Publik (tanpa token)
+
+  Mendaftarkan pengguna baru dengan email unik (normalisasi lowercase) dan hash Argon2id, lalu menerbitkan pasangan JWT access_token dan refresh_token.
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Pendaftaran akun berhasil |
+  | `400` | `VALIDATION_ERROR` | 400 Validation Error |
+  | `400` | `VALIDATION_ERROR` | 400 Password Too Short |
+  | `409` | `CONFLICT` | Konflik data (mis. email sudah terdaftar) |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Pendaftaran akun berhasil.",
+    "data": {
+      "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+      "refresh_token": "rt_a1b2c3d4e5f6...",
+      "user": {
+        "id": "user-new-01",
+        "email": "mahasiswa.baru@unida.gontor.ac.id",
+        "roles": [],
+        "has_store": false,
+        "store_id": null
+      },
+      "profile": {
+        "id": "prof-new-01",
+        "full_name": "Ahmad Fauzi",
+        "phone": "081234567899",
+        "avatar_url": null,
+        "default_location": "Asrama Umar bin Khattab"
+      }
+    }
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Validation Error)`)
+  ```json
+  {
+    "success": false,
+    "message": "Validasi data masukan tidak sesuai spesifikasi.",
+    "code": "VALIDATION_ERROR",
+    "errors": [
+      {
+        "field": "/email",
+        "message": "Expected string to match 'email' format"
+      }
+    ]
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Password Too Short)`)
+  ```json
+  {
+    "success": false,
+    "message": "Kata sandi minimal 6 karakter.",
+    "code": "VALIDATION_ERROR"
+  }
+  ```
+
+  ### Contoh Response Error (`409 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Email sudah terdaftar dalam sistem.",
+    "code": "CONFLICT"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

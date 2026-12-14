@@ -15,13 +15,13 @@ AdminDashboardMetrics:
       items:
         type: object
         properties:
-          id: { type: string }
-          store_name: { type: string }
-          buyer_name: { type: string }
-          grand_total: { type: number }
+          id: { type: string, example: "ord-20261114-01" }
+          store_name: { type: string, example: "Kantin Barokah UNIDA" }
+          buyer_name: { type: string, example: "Budi Santoso" }
+          grand_total: { type: number, example: 35000 }
           status:
             $ref: "#/components/schemas/OrderStatus"
-          created_at: { type: string, format: date-time }
+          created_at: { type: string, format: date-time, example: "2026-11-14T09:00:00.000Z" }
 
 AdminUserItem:
   type: object
@@ -36,16 +36,18 @@ AdminUserItem:
       type: array
       items:
         $ref: "#/components/schemas/RoleType"
+      example: []
     is_active: { type: boolean, example: true }
-    created_at: { type: string, format: date-time }
+    created_at: { type: string, format: date-time, example: "2026-11-01T08:00:00.000Z" }
     store:
       type: object
       nullable: true
       properties:
-        id: { type: string }
-        name: { type: string }
+        id: { type: string, example: "store-01" }
+        name: { type: string, example: "Kantin Barokah UNIDA" }
         status:
           $ref: "#/components/schemas/StoreStatus"
+      example: null
 
 UpdateUserStatusRequest:
   type: object
@@ -71,7 +73,7 @@ AdminStoreListItem:
     delivery_fee: { type: number, example: 2000 }
     total_products: { type: integer, example: 9 }
     total_orders: { type: integer, example: 10 }
-    created_at: { type: string, format: date-time }
+    created_at: { type: string, format: date-time, example: "2026-11-01T08:00:00.000Z" }
 
 UpdateStoreStatusRequest:
   type: object
@@ -89,14 +91,14 @@ AdminProductItem:
   properties:
     id: { type: string, example: "prod-01" }
     name: { type: string, example: "Nasi Ayam Geprek Sambal Matah" }
-    slug: { type: string }
+    slug: { type: string, example: "nasi-ayam-geprek-sambal-matah" }
     status:
       $ref: "#/components/schemas/ProductStatus"
     store_name: { type: string, example: "Kantin Barokah UNIDA" }
     category_name: { type: string, example: "Makanan & Minuman" }
     min_price: { type: number, example: 13000 }
     total_stock: { type: integer, example: 40 }
-    created_at: { type: string, format: date-time }
+    created_at: { type: string, format: date-time, example: "2026-11-05T10:00:00.000Z" }
 
 UpdateProductStatusRequest:
   type: object
@@ -124,7 +126,7 @@ AdminOrderItem:
     payment_status:
       $ref: "#/components/schemas/PaymentStatus"
     grand_total: { type: number, example: 35000 }
-    created_at: { type: string, format: date-time }
+    created_at: { type: string, format: date-time, example: "2026-11-14T09:00:00.000Z" }
     item_count: { type: integer, example: 2 }
 
 VoucherItem:
@@ -139,8 +141,8 @@ VoucherItem:
     discount_value: { type: number, example: 5000 }
     minimum_subtotal: { type: number, example: 30000 }
     maximum_discount: { type: number, nullable: true, example: null }
-    starts_at: { type: string, format: date-time }
-    ends_at: { type: string, format: date-time }
+    starts_at: { type: string, format: date-time, example: "2026-01-01T00:00:00.000Z" }
+    ends_at: { type: string, format: date-time, example: "2026-12-31T23:59:59.000Z" }
     usage_limit: { type: integer, nullable: true, example: 100 }
     used_count: { type: integer, example: 3 }
     is_active: { type: boolean, example: true }
@@ -181,4 +183,4 @@ AdminAuditLogItem:
       nullable: true
       additionalProperties: true
       example: { status: "SUSPENDED" }
-    created_at: { type: string, format: date-time }
+    created_at: { type: string, format: date-time, example: "2026-11-14T10:15:00.000Z" }

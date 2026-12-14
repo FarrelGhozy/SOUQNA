@@ -1,7 +1,9 @@
 info:
-  name: List & Filter Products
+  name: "List & Filter Products"
   type: http
   seq: 2
+  tags:
+    - 05-catalog
 http:
   method: GET
   url: "{{apiBaseUrl}}/products"
@@ -36,11 +38,270 @@ http:
     - name: limit
       value: "12"
       type: query
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Daftar produk paginated berhasil dimuat
+    request:
+      url: "{{apiBaseUrl}}/products"
+      method: GET
+      params:
+        - name: q
+          value: ""
+          type: query
+          disabled: true
+        - name: category_id
+          value: "{{categoryId}}"
+          type: query
+          disabled: true
+        - name: store_id
+          value: "{{storeId}}"
+          type: query
+          disabled: true
+        - name: min_price
+          value: "5000"
+          type: query
+          disabled: true
+        - name: max_price
+          value: "50000"
+          type: query
+          disabled: true
+        - name: sort
+          value: latest
+          type: query
+          disabled: true
+        - name: page
+          value: "1"
+          type: query
+        - name: limit
+          value: "12"
+          type: query
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Daftar produk berhasil dimuat.",
+            "data": [
+              {
+                "id": "prod-01",
+                "name": "Nasi Ayam Geprek Sambal Matah",
+                "slug": "nasi-ayam-geprek-sambal-matah",
+                "description": "Ayam fillet crispy dengan sambal matah segar.",
+                "status": "PUBLISHED",
+                "min_price": 13000,
+                "max_price": 15000,
+                "total_stock": 40,
+                "rating": 4.8,
+                "review_count": 12,
+                "image_url": "https://cdn.example.com/products/prod-01.jpg",
+                "store": {
+                  "id": "store-01",
+                  "name": "Kantin Barokah UNIDA",
+                  "slug": "kantin-barokah-unida",
+                  "logo_url": null,
+                  "pickup_location": "Kantin Utama Kampus Siman"
+                },
+                "category": {
+                  "id": "cat-01",
+                  "name": "Makanan & Minuman",
+                  "slug": "makanan-minuman"
+                },
+                "images": [
+                  {
+                    "id": "img-01",
+                    "image_url": "https://cdn.example.com/products/prod-01.jpg",
+                    "sort_order": 0
+                  }
+                ],
+                "variants": [
+                  {
+                    "id": "var-01a",
+                    "sku": "AGK-01",
+                    "label": "Level 1",
+                    "price": 13000,
+                    "stock_quantity": 20,
+                    "options_json": {
+                      "level": "1"
+                    }
+                  }
+                ]
+              }
+            ],
+            "meta": {
+              "page": 1,
+              "limit": 12,
+              "total_items": 24,
+              "total_pages": 2
+            }
+          }
+  - name: 400 Response (Validation Error)
+    description: 400 Validation Error
+    request:
+      url: "{{apiBaseUrl}}/products"
+      method: GET
+      params:
+        - name: q
+          value: ""
+          type: query
+          disabled: true
+        - name: category_id
+          value: "{{categoryId}}"
+          type: query
+          disabled: true
+        - name: store_id
+          value: "{{storeId}}"
+          type: query
+          disabled: true
+        - name: min_price
+          value: "5000"
+          type: query
+          disabled: true
+        - name: max_price
+          value: "50000"
+          type: query
+          disabled: true
+        - name: sort
+          value: latest
+          type: query
+          disabled: true
+        - name: page
+          value: "1"
+          type: query
+        - name: limit
+          value: "12"
+          type: query
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Validasi data masukan tidak sesuai spesifikasi.",
+            "code": "VALIDATION_ERROR",
+            "errors": [
+              {
+                "field": "email",
+                "message": "Format email tidak valid"
+              }
+            ]
+          }
+  - name: 400 Response (Business Rule Error)
+    description: 400 Business Rule Error
+    request:
+      url: "{{apiBaseUrl}}/products"
+      method: GET
+      params:
+        - name: q
+          value: ""
+          type: query
+          disabled: true
+        - name: category_id
+          value: "{{categoryId}}"
+          type: query
+          disabled: true
+        - name: store_id
+          value: "{{storeId}}"
+          type: query
+          disabled: true
+        - name: min_price
+          value: "5000"
+          type: query
+          disabled: true
+        - name: max_price
+          value: "50000"
+          type: query
+          disabled: true
+        - name: sort
+          value: latest
+          type: query
+          disabled: true
+        - name: page
+          value: "1"
+          type: query
+        - name: limit
+          value: "12"
+          type: query
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Operasi melanggar aturan bisnis atau status saat ini tidak valid.",
+            "code": "BAD_REQUEST"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/products"
+      method: GET
+      params:
+        - name: q
+          value: ""
+          type: query
+          disabled: true
+        - name: category_id
+          value: "{{categoryId}}"
+          type: query
+          disabled: true
+        - name: store_id
+          value: "{{storeId}}"
+          type: query
+          disabled: true
+        - name: min_price
+          value: "5000"
+          type: query
+          disabled: true
+        - name: max_price
+          value: "50000"
+          type: query
+          disabled: true
+        - name: sort
+          value: latest
+          type: query
+          disabled: true
+        - name: page
+          value: "1"
+          type: query
+        - name: limit
+          value: "12"
+          type: query
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   assertions:
     - expression: res.status
@@ -49,4 +310,111 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Mencari, memfilter, menyortir & paginasi produk publik\n\n- **Endpoint:** `GET /api/v1/products`\n- **Autentikasi:** Publik (tanpa token)\n\nHanya mengembalikan produk berstatus PUBLISHED dari toko berstatus ACTIVE.\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"Daftar produk berhasil dimuat.\",\n  \"data\": [\n    {\n      \"id\": \"prod-01\",\n      \"name\": \"Nasi Ayam Geprek Sambal Matah\",\n      \"slug\": \"nasi-ayam-geprek-sambal-matah\",\n      \"description\": \"Ayam fillet crispy dengan sambal matah segar.\",\n      \"status\": \"PUBLISHED\",\n      \"min_price\": 13000,\n      \"max_price\": 15000,\n      \"total_stock\": 40,\n      \"rating\": 4.8,\n      \"review_count\": 12,\n      \"image_url\": \"https://cdn.example.com/products/prod-01.jpg\",\n      \"store\": {\n        \"id\": \"store-01\",\n        \"name\": \"Kantin Barokah UNIDA\",\n        \"slug\": \"kantin-barokah-unida\",\n        \"logo_url\": null,\n        \"pickup_location\": \"Kantin Utama Kampus Siman\"\n      },\n      \"category\": {\n        \"id\": \"cat-01\",\n        \"name\": \"Makanan & Minuman\",\n        \"slug\": \"makanan-minuman\"\n      },\n      \"images\": [\n        {\n          \"id\": \"img-01\",\n          \"image_url\": \"https://cdn.example.com/products/prod-01.jpg\",\n          \"sort_order\": 0\n        }\n      ],\n      \"variants\": [\n        {\n          \"id\": \"var-01a\",\n          \"sku\": \"AGK-01\",\n          \"label\": \"Level 1\",\n          \"price\": 13000,\n          \"stock_quantity\": 20,\n          \"options_json\": {\n            \"level\": \"1\"\n          }\n        }\n      ]\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"limit\": 12,\n    \"total_items\": 33,\n    \"total_pages\": 3\n  }\n}\n```"
+docs: |-
+  ## Mencari, memfilter, menyortir & paginasi produk publik
+
+  - **Endpoint:** `GET /api/v1/products`
+  - **Autentikasi:** Publik (tanpa token)
+
+  Hanya mengembalikan produk berstatus PUBLISHED dari toko berstatus ACTIVE.
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Daftar produk paginated berhasil dimuat |
+  | `400` | `VALIDATION_ERROR` | 400 Validation Error |
+  | `400` | `BAD_REQUEST` | 400 Business Rule Error |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Daftar produk berhasil dimuat.",
+    "data": [
+      {
+        "id": "prod-01",
+        "name": "Nasi Ayam Geprek Sambal Matah",
+        "slug": "nasi-ayam-geprek-sambal-matah",
+        "description": "Ayam fillet crispy dengan sambal matah segar.",
+        "status": "PUBLISHED",
+        "min_price": 13000,
+        "max_price": 15000,
+        "total_stock": 40,
+        "rating": 4.8,
+        "review_count": 12,
+        "image_url": "https://cdn.example.com/products/prod-01.jpg",
+        "store": {
+          "id": "store-01",
+          "name": "Kantin Barokah UNIDA",
+          "slug": "kantin-barokah-unida",
+          "logo_url": null,
+          "pickup_location": "Kantin Utama Kampus Siman"
+        },
+        "category": {
+          "id": "cat-01",
+          "name": "Makanan & Minuman",
+          "slug": "makanan-minuman"
+        },
+        "images": [
+          {
+            "id": "img-01",
+            "image_url": "https://cdn.example.com/products/prod-01.jpg",
+            "sort_order": 0
+          }
+        ],
+        "variants": [
+          {
+            "id": "var-01a",
+            "sku": "AGK-01",
+            "label": "Level 1",
+            "price": 13000,
+            "stock_quantity": 20,
+            "options_json": {
+              "level": "1"
+            }
+          }
+        ]
+      }
+    ],
+    "meta": {
+      "page": 1,
+      "limit": 12,
+      "total_items": 24,
+      "total_pages": 2
+    }
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Validation Error)`)
+  ```json
+  {
+    "success": false,
+    "message": "Validasi data masukan tidak sesuai spesifikasi.",
+    "code": "VALIDATION_ERROR",
+    "errors": [
+      {
+        "field": "email",
+        "message": "Format email tidak valid"
+      }
+    ]
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Business Rule Error)`)
+  ```json
+  {
+    "success": false,
+    "message": "Operasi melanggar aturan bisnis atau status saat ini tidak valid.",
+    "code": "BAD_REQUEST"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

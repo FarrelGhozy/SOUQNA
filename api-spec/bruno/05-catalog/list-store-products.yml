@@ -2,6 +2,8 @@ info:
   name: List Store Products
   type: http
   seq: 7
+  tags:
+    - 05-catalog
 http:
   method: GET
   url: "{{apiBaseUrl}}/stores/{{storeId}}/products"
@@ -16,11 +18,154 @@ http:
     - name: limit
       value: "12"
       type: query
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Produk toko berhasil dimuat
+    request:
+      url: "{{apiBaseUrl}}/stores/{{storeId}}/products"
+      method: GET
+      params:
+        - name: q
+          value: ""
+          type: query
+          disabled: true
+        - name: page
+          value: "1"
+          type: query
+        - name: limit
+          value: "12"
+          type: query
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Daftar produk gerai berhasil dimuat.",
+            "data": [
+              {
+                "id": "prod-01",
+                "name": "Nasi Ayam Geprek Sambal Matah",
+                "slug": "nasi-ayam-geprek-sambal-matah",
+                "description": "Ayam fillet crispy dengan sambal matah segar.",
+                "status": "PUBLISHED",
+                "min_price": 13000,
+                "max_price": 15000,
+                "total_stock": 40,
+                "rating": 4.8,
+                "review_count": 12,
+                "image_url": "https://cdn.example.com/products/prod-01.jpg",
+                "store": {
+                  "id": "store-01",
+                  "name": "Kantin Barokah UNIDA",
+                  "slug": "kantin-barokah-unida",
+                  "logo_url": null,
+                  "pickup_location": "Kantin Utama Kampus Siman"
+                },
+                "category": {
+                  "id": "cat-01",
+                  "name": "Makanan & Minuman",
+                  "slug": "makanan-minuman"
+                },
+                "images": [
+                  {
+                    "id": "img-01",
+                    "image_url": "https://cdn.example.com/products/prod-01.jpg",
+                    "sort_order": 0
+                  }
+                ],
+                "variants": [
+                  {
+                    "id": "var-01a",
+                    "sku": "AGK-ORIG",
+                    "label": "Level 1 (Sedang)",
+                    "price": 13000,
+                    "stock_quantity": 25,
+                    "options_json": {
+                      "level": "Sedang"
+                    }
+                  }
+                ]
+              }
+            ],
+            "meta": {
+              "page": 1,
+              "limit": 12,
+              "total_items": 9,
+              "total_pages": 1
+            }
+          }
+  - name: 404 Response
+    description: Gerai toko tidak ditemukan atau tidak aktif
+    request:
+      url: "{{apiBaseUrl}}/stores/{{storeId}}/products"
+      method: GET
+      params:
+        - name: q
+          value: ""
+          type: query
+          disabled: true
+        - name: page
+          value: "1"
+          type: query
+        - name: limit
+          value: "12"
+          type: query
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Gerai toko tidak ditemukan atau tidak aktif.",
+            "code": "NOT_FOUND"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/stores/{{storeId}}/products"
+      method: GET
+      params:
+        - name: q
+          value: ""
+          type: query
+          disabled: true
+        - name: page
+          value: "1"
+          type: query
+        - name: limit
+          value: "12"
+          type: query
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   assertions:
     - expression: res.status
@@ -29,4 +174,93 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Daftar produk yang dijual oleh gerai toko tertentu\n\n- **Endpoint:** `GET /api/v1/stores/{id}/products`\n- **Autentikasi:** Publik (tanpa token)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": [\n    {\n      \"id\": \"prod-01\",\n      \"name\": \"Nasi Ayam Geprek Sambal Matah\",\n      \"slug\": \"nasi-ayam-geprek-sambal-matah\",\n      \"description\": \"Ayam fillet crispy dengan sambal matah segar dan nasi hangat.\",\n      \"status\": null,\n      \"min_price\": 13000,\n      \"max_price\": 15000,\n      \"total_stock\": 40,\n      \"rating\": 4.8,\n      \"review_count\": 12,\n      \"image_url\": \"https://cdn.example.com/products/prod-01.jpg\",\n      \"store\": null,\n      \"category\": {\n        \"id\": null,\n        \"name\": null,\n        \"slug\": null\n      },\n      \"images\": [],\n      \"variants\": []\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"limit\": 12,\n    \"total_items\": 33,\n    \"total_pages\": 3\n  }\n}\n```"
+docs: |-
+  ## Daftar produk yang dijual oleh gerai toko tertentu
+
+  - **Endpoint:** `GET /api/v1/stores/{id}/products`
+  - **Autentikasi:** Publik (tanpa token)
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Produk toko berhasil dimuat |
+  | `404` | `NOT_FOUND` | Gerai toko tidak ditemukan atau tidak aktif |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Daftar produk gerai berhasil dimuat.",
+    "data": [
+      {
+        "id": "prod-01",
+        "name": "Nasi Ayam Geprek Sambal Matah",
+        "slug": "nasi-ayam-geprek-sambal-matah",
+        "description": "Ayam fillet crispy dengan sambal matah segar.",
+        "status": "PUBLISHED",
+        "min_price": 13000,
+        "max_price": 15000,
+        "total_stock": 40,
+        "rating": 4.8,
+        "review_count": 12,
+        "image_url": "https://cdn.example.com/products/prod-01.jpg",
+        "store": {
+          "id": "store-01",
+          "name": "Kantin Barokah UNIDA",
+          "slug": "kantin-barokah-unida",
+          "logo_url": null,
+          "pickup_location": "Kantin Utama Kampus Siman"
+        },
+        "category": {
+          "id": "cat-01",
+          "name": "Makanan & Minuman",
+          "slug": "makanan-minuman"
+        },
+        "images": [
+          {
+            "id": "img-01",
+            "image_url": "https://cdn.example.com/products/prod-01.jpg",
+            "sort_order": 0
+          }
+        ],
+        "variants": [
+          {
+            "id": "var-01a",
+            "sku": "AGK-ORIG",
+            "label": "Level 1 (Sedang)",
+            "price": 13000,
+            "stock_quantity": 25,
+            "options_json": {
+              "level": "Sedang"
+            }
+          }
+        ]
+      }
+    ],
+    "meta": {
+      "page": 1,
+      "limit": 12,
+      "total_items": 9,
+      "total_pages": 1
+    }
+  }
+  ```
+
+  ### Contoh Response Error (`404 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Gerai toko tidak ditemukan atau tidak aktif.",
+    "code": "NOT_FOUND"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

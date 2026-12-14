@@ -2,6 +2,8 @@ info:
   name: Create Voucher
   type: http
   seq: 11
+  tags:
+    - 10-admin
 http:
   method: POST
   url: "{{apiBaseUrl}}/admin/vouchers"
@@ -11,16 +13,241 @@ http:
       token: "{{accessToken}}"
   body:
     type: json
-    data: "{\n  \"code\": \"UNIDA10\",\n  \"description\": \"Diskon 10% khusus civitas UNIDA\",\n  \"discount_type\": \"PERCENTAGE\",\n  \"discount_value\": 10,\n  \"minimum_subtotal\": 15000,\n  \"maximum_discount\": 5000,\n  \"starts_at\": \"2026-01-01T00:00:00.000Z\",\n  \"ends_at\": \"2026-12-31T23:59:59.000Z\",\n  \"usage_limit\": 100\n}"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+    data: |-
+      {
+        "code": "UNIDA10",
+        "description": "Diskon 10% khusus civitas UNIDA",
+        "discount_type": "PERCENTAGE",
+        "discount_value": 10,
+        "minimum_subtotal": 15000,
+        "maximum_discount": 5000,
+        "starts_at": "2026-01-01T00:00:00.000Z",
+        "ends_at": "2026-12-31T23:59:59.000Z",
+        "usage_limit": 100
+      }
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Kupon voucher baru berhasil dibuat
+    request:
+      url: "{{apiBaseUrl}}/admin/vouchers"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "code": "UNIDA10",
+            "description": "Diskon 10% khusus civitas UNIDA",
+            "discount_type": "PERCENTAGE",
+            "discount_value": 10,
+            "minimum_subtotal": 15000,
+            "maximum_discount": 5000,
+            "starts_at": "2026-01-01T00:00:00.000Z",
+            "ends_at": "2026-12-31T23:59:59.000Z",
+            "usage_limit": 100
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Kupon voucher baru berhasil dibuat.",
+            "data": {
+              "id": "v-3",
+              "code": "MILADUNIDA",
+              "discount_value": 10
+            }
+          }
+  - name: 400 Response (Duplicate Voucher Code)
+    description: 400 Duplicate Voucher Code
+    request:
+      url: "{{apiBaseUrl}}/admin/vouchers"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "code": "UNIDA10",
+            "description": "Diskon 10% khusus civitas UNIDA",
+            "discount_type": "PERCENTAGE",
+            "discount_value": 10,
+            "minimum_subtotal": 15000,
+            "maximum_discount": 5000,
+            "starts_at": "2026-01-01T00:00:00.000Z",
+            "ends_at": "2026-12-31T23:59:59.000Z",
+            "usage_limit": 100
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Kode voucher MILADUNIDA sudah ada.",
+            "code": "BAD_REQUEST"
+          }
+  - name: 400 Response (Validation Error)
+    description: 400 Validation Error
+    request:
+      url: "{{apiBaseUrl}}/admin/vouchers"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "code": "UNIDA10",
+            "description": "Diskon 10% khusus civitas UNIDA",
+            "discount_type": "PERCENTAGE",
+            "discount_value": 10,
+            "minimum_subtotal": 15000,
+            "maximum_discount": 5000,
+            "starts_at": "2026-01-01T00:00:00.000Z",
+            "ends_at": "2026-12-31T23:59:59.000Z",
+            "usage_limit": 100
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Validasi data masukan tidak sesuai spesifikasi.",
+            "code": "VALIDATION_ERROR",
+            "errors": [
+              {
+                "field": "/code",
+                "message": "Expected string length >= 3"
+              }
+            ]
+          }
+  - name: 401 Response
+    description: "Token tidak ada, tidak valid, atau sesi kedaluwarsa"
+    request:
+      url: "{{apiBaseUrl}}/admin/vouchers"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "code": "UNIDA10",
+            "description": "Diskon 10% khusus civitas UNIDA",
+            "discount_type": "PERCENTAGE",
+            "discount_value": 10,
+            "minimum_subtotal": 15000,
+            "maximum_discount": 5000,
+            "starts_at": "2026-01-01T00:00:00.000Z",
+            "ends_at": "2026-12-31T23:59:59.000Z",
+            "usage_limit": 100
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 403 Response
+    description: Hak akses tidak mencukupi atau melanggar kepemilikan data (anti-IDOR)
+    request:
+      url: "{{apiBaseUrl}}/admin/vouchers"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "code": "UNIDA10",
+            "description": "Diskon 10% khusus civitas UNIDA",
+            "discount_type": "PERCENTAGE",
+            "discount_value": 10,
+            "minimum_subtotal": 15000,
+            "maximum_discount": 5000,
+            "starts_at": "2026-01-01T00:00:00.000Z",
+            "ends_at": "2026-12-31T23:59:59.000Z",
+            "usage_limit": 100
+          }
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Akses ditolak: Anda tidak memiliki izin untuk operasi ini.",
+            "code": "FORBIDDEN"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/admin/vouchers"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "code": "UNIDA10",
+            "description": "Diskon 10% khusus civitas UNIDA",
+            "discount_type": "PERCENTAGE",
+            "discount_value": 10,
+            "minimum_subtotal": 15000,
+            "maximum_discount": 5000,
+            "starts_at": "2026-01-01T00:00:00.000Z",
+            "ends_at": "2026-12-31T23:59:59.000Z",
+            "usage_limit": 100
+          }
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   scripts:
     - type: after-response
-      code: "const id = res.body?.data?.id;\nif (res.status === 200 && id) {\n  bru.setEnvVar(\"voucherId\", id);\n}"
+      code: |-
+        const id = res.body?.data?.id;
+        if (res.status === 200 && id) {
+          bru.setEnvVar("voucherId", id);
+        }
   assertions:
     - expression: res.status
       operator: eq
@@ -28,4 +255,82 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Membuat kupon voucher diskon baru\n\n- **Endpoint:** `POST /api/v1/admin/vouchers`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": {\n    \"id\": \"\",\n    \"code\": \"\",\n    \"discount_value\": 0\n  }\n}\n```\n\n### Contoh Response Error (`400`, berlaku pula untuk `400`, `401`, `403`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Validasi data masukan tidak sesuai spesifikasi.\",\n  \"code\": \"VALIDATION_ERROR\",\n  \"errors\": [\n    {\n      \"field\": \"email\",\n      \"message\": \"Format email tidak valid\"\n    }\n  ]\n}\n```"
+docs: |-
+  ## Membuat kupon voucher diskon baru
+
+  - **Endpoint:** `POST /api/v1/admin/vouchers`
+  - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Kupon voucher baru berhasil dibuat |
+  | `400` | `BAD_REQUEST` | 400 Duplicate Voucher Code |
+  | `400` | `VALIDATION_ERROR` | 400 Validation Error |
+  | `401` | `UNAUTHORIZED` | Token tidak ada, tidak valid, atau sesi kedaluwarsa |
+  | `403` | `FORBIDDEN` | Hak akses tidak mencukupi atau melanggar kepemilikan data (anti-IDOR) |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Kupon voucher baru berhasil dibuat.",
+    "data": {
+      "id": "v-3",
+      "code": "MILADUNIDA",
+      "discount_value": 10
+    }
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Duplicate Voucher Code)`)
+  ```json
+  {
+    "success": false,
+    "message": "Kode voucher MILADUNIDA sudah ada.",
+    "code": "BAD_REQUEST"
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Validation Error)`)
+  ```json
+  {
+    "success": false,
+    "message": "Validasi data masukan tidak sesuai spesifikasi.",
+    "code": "VALIDATION_ERROR",
+    "errors": [
+      {
+        "field": "/code",
+        "message": "Expected string length >= 3"
+      }
+    ]
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`403 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Akses ditolak: Anda tidak memiliki izin untuk operasi ini.",
+    "code": "FORBIDDEN"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

@@ -2,6 +2,8 @@ info:
   name: List Messages
   type: http
   seq: 8
+  tags:
+    - 09-wishlist-reviews-chat
 http:
   method: GET
   url: "{{apiBaseUrl}}/conversations/{{conversationId}}/messages"
@@ -9,11 +11,117 @@ http:
     type: bearer
     bearer:
       token: "{{accessToken}}"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Pesan obrolan berhasil dimuat
+    request:
+      url: "{{apiBaseUrl}}/conversations/{{conversationId}}/messages"
+      method: GET
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Pesan obrolan berhasil dimuat.",
+            "data": [
+              {
+                "id": "msg-01",
+                "sender_id": "user-buyer-1",
+                "is_me": true,
+                "body": "Pesanan atas nama Budi ya kak.",
+                "is_read": true,
+                "created_at": "2026-11-14T08:50:00.000Z"
+              }
+            ]
+          }
+  - name: 401 Response
+    description: "Token tidak ada, tidak valid, atau sesi kedaluwarsa"
+    request:
+      url: "{{apiBaseUrl}}/conversations/{{conversationId}}/messages"
+      method: GET
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 403 Response
+    description: Pengguna bukan peserta obrolan ini
+    request:
+      url: "{{apiBaseUrl}}/conversations/{{conversationId}}/messages"
+      method: GET
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Akses ditolak: Anda bukan peserta obrolan ini.",
+            "code": "FORBIDDEN"
+          }
+  - name: 404 Response
+    description: Obrolan tidak ditemukan
+    request:
+      url: "{{apiBaseUrl}}/conversations/{{conversationId}}/messages"
+      method: GET
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Obrolan tidak ditemukan.",
+            "code": "NOT_FOUND"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/conversations/{{conversationId}}/messages"
+      method: GET
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   assertions:
     - expression: res.status
@@ -22,4 +130,71 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Mengambil pesan dalam thread obrolan (maksimal 7 hari terakhir)\n\n- **Endpoint:** `GET /api/v1/conversations/{id}/messages`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": [\n    {\n      \"id\": \"msg-01\",\n      \"sender_id\": \"user-buyer-1\",\n      \"is_me\": true,\n      \"body\": \"Pesanan atas nama Budi ya kak.\",\n      \"is_read\": true,\n      \"created_at\": \"2026-11-14T09:00:00.000Z\"\n    }\n  ]\n}\n```\n\n### Contoh Response Error (`401`, berlaku pula untuk `401`, `403`, `404`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.\",\n  \"code\": \"UNAUTHORIZED\"\n}\n```"
+docs: |-
+  ## Mengambil pesan dalam thread obrolan (maksimal 7 hari terakhir)
+
+  - **Endpoint:** `GET /api/v1/conversations/{id}/messages`
+  - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Pesan obrolan berhasil dimuat |
+  | `401` | `UNAUTHORIZED` | Token tidak ada, tidak valid, atau sesi kedaluwarsa |
+  | `403` | `FORBIDDEN` | Pengguna bukan peserta obrolan ini |
+  | `404` | `NOT_FOUND` | Obrolan tidak ditemukan |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Pesan obrolan berhasil dimuat.",
+    "data": [
+      {
+        "id": "msg-01",
+        "sender_id": "user-buyer-1",
+        "is_me": true,
+        "body": "Pesanan atas nama Budi ya kak.",
+        "is_read": true,
+        "created_at": "2026-11-14T08:50:00.000Z"
+      }
+    ]
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`403 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Akses ditolak: Anda bukan peserta obrolan ini.",
+    "code": "FORBIDDEN"
+  }
+  ```
+
+  ### Contoh Response Error (`404 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Obrolan tidak ditemukan.",
+    "code": "NOT_FOUND"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

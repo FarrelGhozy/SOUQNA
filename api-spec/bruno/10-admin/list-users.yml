@@ -2,6 +2,8 @@ info:
   name: List Users
   type: http
   seq: 2
+  tags:
+    - 10-admin
 http:
   method: GET
   url: "{{apiBaseUrl}}/admin/users"
@@ -9,11 +11,101 @@ http:
     type: bearer
     bearer:
       token: "{{accessToken}}"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Daftar pengguna berhasil dimuat
+    request:
+      url: "{{apiBaseUrl}}/admin/users"
+      method: GET
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Daftar pengguna berhasil dimuat.",
+            "data": [
+              {
+                "id": "user-buyer-1",
+                "email": "budi@kampus.ac.id",
+                "full_name": "Budi Santoso",
+                "phone": "081234567890",
+                "default_location": "Asrama Abu Bakar",
+                "roles": [],
+                "is_active": true,
+                "created_at": "2026-11-01T08:00:00.000Z",
+                "store": null
+              }
+            ]
+          }
+  - name: 401 Response
+    description: "Token tidak ada, tidak valid, atau sesi kedaluwarsa"
+    request:
+      url: "{{apiBaseUrl}}/admin/users"
+      method: GET
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 403 Response
+    description: Hak akses tidak mencukupi atau melanggar kepemilikan data (anti-IDOR)
+    request:
+      url: "{{apiBaseUrl}}/admin/users"
+      method: GET
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Akses ditolak: Anda tidak memiliki izin untuk operasi ini.",
+            "code": "FORBIDDEN"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/admin/users"
+      method: GET
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   assertions:
     - expression: res.status
@@ -22,4 +114,64 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Daftar seluruh pengguna civitas kampus\n\n- **Endpoint:** `GET /api/v1/admin/users`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": [\n    {\n      \"id\": \"user-buyer-1\",\n      \"email\": \"budi@kampus.ac.id\",\n      \"full_name\": \"Budi Santoso\",\n      \"phone\": \"081234567890\",\n      \"default_location\": \"Asrama Abu Bakar\",\n      \"roles\": [],\n      \"is_active\": true,\n      \"created_at\": \"2026-11-14T09:00:00.000Z\",\n      \"store\": {\n        \"id\": null,\n        \"name\": null,\n        \"status\": null\n      }\n    }\n  ]\n}\n```\n\n### Contoh Response Error (`401`, berlaku pula untuk `401`, `403`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.\",\n  \"code\": \"UNAUTHORIZED\"\n}\n```"
+docs: |-
+  ## Daftar seluruh pengguna civitas kampus
+
+  - **Endpoint:** `GET /api/v1/admin/users`
+  - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Daftar pengguna berhasil dimuat |
+  | `401` | `UNAUTHORIZED` | Token tidak ada, tidak valid, atau sesi kedaluwarsa |
+  | `403` | `FORBIDDEN` | Hak akses tidak mencukupi atau melanggar kepemilikan data (anti-IDOR) |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Daftar pengguna berhasil dimuat.",
+    "data": [
+      {
+        "id": "user-buyer-1",
+        "email": "budi@kampus.ac.id",
+        "full_name": "Budi Santoso",
+        "phone": "081234567890",
+        "default_location": "Asrama Abu Bakar",
+        "roles": [],
+        "is_active": true,
+        "created_at": "2026-11-01T08:00:00.000Z",
+        "store": null
+      }
+    ]
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`403 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Akses ditolak: Anda tidak memiliki izin untuk operasi ini.",
+    "code": "FORBIDDEN"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

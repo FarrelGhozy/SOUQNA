@@ -2,14 +2,58 @@ info:
   name: Health Check
   type: http
   seq: 1
+  tags:
+    - 01-health
 http:
   method: GET
   url: "{{baseUrl}}/health"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Server aktif
+    request:
+      url: "{{baseUrl}}/health"
+      method: GET
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "status": "ok",
+            "app": "SOUQNA Backend",
+            "runtime": "Bun",
+            "framework": "Elysia.js",
+            "timestamp": "2026-11-14T09:00:00.000Z"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{baseUrl}}/health"
+      method: GET
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   assertions:
     - expression: res.status
@@ -18,4 +62,36 @@ runtime:
     - expression: res.body.status
       operator: eq
       value: ok
-docs: "## Pemeriksaan kesehatan server API\n\n- **Endpoint:** `GET /health`\n- **Autentikasi:** Publik (tanpa token)\n\nMemverifikasi server Elysia berjalan normal tanpa membutuhkan autentikasi.\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"status\": \"ok\",\n  \"app\": \"SOUQNA Backend\",\n  \"runtime\": \"Bun\",\n  \"framework\": \"Elysia.js\",\n  \"timestamp\": \"2026-11-14T09:00:00.000Z\"\n}\n```"
+docs: |-
+  ## Pemeriksaan kesehatan server API
+
+  - **Endpoint:** `GET /health`
+  - **Autentikasi:** Publik (tanpa token)
+
+  Memverifikasi server Elysia berjalan normal tanpa membutuhkan autentikasi.
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Server aktif |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "status": "ok",
+    "app": "SOUQNA Backend",
+    "runtime": "Bun",
+    "framework": "Elysia.js",
+    "timestamp": "2026-11-14T09:00:00.000Z"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

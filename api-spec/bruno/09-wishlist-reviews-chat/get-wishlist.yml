@@ -2,6 +2,8 @@ info:
   name: Get Wishlist
   type: http
   seq: 1
+  tags:
+    - 09-wishlist-reviews-chat
 http:
   method: GET
   url: "{{apiBaseUrl}}/wishlist"
@@ -9,11 +11,91 @@ http:
     type: bearer
     bearer:
       token: "{{accessToken}}"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Daftar wishlist berhasil dimuat
+    request:
+      url: "{{apiBaseUrl}}/wishlist"
+      method: GET
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Daftar wishlist berhasil dimuat.",
+            "data": [
+              {
+                "id": "wl-01",
+                "product": {
+                  "id": "prod-01",
+                  "name": "Nasi Ayam Geprek Sambal Matah",
+                  "slug": "nasi-ayam-geprek-sambal-matah",
+                  "description": "Ayam fillet crispy dengan sambal matah segar.",
+                  "status": "PUBLISHED",
+                  "min_price": 13000,
+                  "max_price": 15000,
+                  "store": {
+                    "id": "store-01",
+                    "name": "Kantin Barokah UNIDA",
+                    "slug": "kantin-barokah-unida",
+                    "pickup_location": "Kantin Utama Kampus Siman"
+                  },
+                  "image_url": "https://cdn.example.com/products/prod-01.jpg"
+                },
+                "created_at": "2026-11-14T08:00:00.000Z"
+              }
+            ]
+          }
+  - name: 401 Response
+    description: "Token tidak ada, tidak valid, atau sesi kedaluwarsa"
+    request:
+      url: "{{apiBaseUrl}}/wishlist"
+      method: GET
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/wishlist"
+      method: GET
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   assertions:
     - expression: res.status
@@ -22,4 +104,63 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Mengambil daftar produk wishlist pengguna aktif\n\n- **Endpoint:** `GET /api/v1/wishlist`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": [\n    {\n      \"id\": \"wl-01\",\n      \"product\": {\n        \"id\": null,\n        \"name\": null,\n        \"slug\": null,\n        \"description\": null,\n        \"status\": null,\n        \"min_price\": null,\n        \"max_price\": null,\n        \"store\": null,\n        \"image_url\": null\n      },\n      \"created_at\": \"2026-11-14T09:00:00.000Z\"\n    }\n  ]\n}\n```\n\n### Contoh Response Error (`401`, berlaku pula untuk `401`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.\",\n  \"code\": \"UNAUTHORIZED\"\n}\n```"
+docs: |-
+  ## Mengambil daftar produk wishlist pengguna aktif
+
+  - **Endpoint:** `GET /api/v1/wishlist`
+  - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Daftar wishlist berhasil dimuat |
+  | `401` | `UNAUTHORIZED` | Token tidak ada, tidak valid, atau sesi kedaluwarsa |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Daftar wishlist berhasil dimuat.",
+    "data": [
+      {
+        "id": "wl-01",
+        "product": {
+          "id": "prod-01",
+          "name": "Nasi Ayam Geprek Sambal Matah",
+          "slug": "nasi-ayam-geprek-sambal-matah",
+          "description": "Ayam fillet crispy dengan sambal matah segar.",
+          "status": "PUBLISHED",
+          "min_price": 13000,
+          "max_price": 15000,
+          "store": {
+            "id": "store-01",
+            "name": "Kantin Barokah UNIDA",
+            "slug": "kantin-barokah-unida",
+            "pickup_location": "Kantin Utama Kampus Siman"
+          },
+          "image_url": "https://cdn.example.com/products/prod-01.jpg"
+        },
+        "created_at": "2026-11-14T08:00:00.000Z"
+      }
+    ]
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

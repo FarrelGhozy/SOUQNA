@@ -2,14 +2,69 @@ info:
   name: List Stores
   type: http
   seq: 5
+  tags:
+    - 05-catalog
 http:
   method: GET
   url: "{{apiBaseUrl}}/stores"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Daftar gerai toko berhasil dimuat
+    request:
+      url: "{{apiBaseUrl}}/stores"
+      method: GET
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Daftar gerai toko berhasil dimuat.",
+            "data": [
+              {
+                "id": "store-01",
+                "name": "Kantin Barokah UNIDA",
+                "slug": "kantin-barokah-unida",
+                "description": "Menu harian mahasiswa dan dosen.",
+                "logo_url": null,
+                "pickup_location": "Kantin Utama Kampus Siman",
+                "delivery_available": true,
+                "delivery_fee": 2000,
+                "status": "ACTIVE",
+                "product_count": 9
+              }
+            ]
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/stores"
+      method: GET
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   assertions:
     - expression: res.status
@@ -18,4 +73,45 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Daftar seluruh gerai toko aktif di kampus\n\n- **Endpoint:** `GET /api/v1/stores`\n- **Autentikasi:** Publik (tanpa token)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"Daftar gerai toko berhasil dimuat.\",\n  \"data\": [\n    {\n      \"id\": \"store-01\",\n      \"name\": \"Kantin Barokah UNIDA\",\n      \"slug\": \"kantin-barokah-unida\",\n      \"description\": \"Menu harian mahasiswa dan dosen.\",\n      \"logo_url\": null,\n      \"pickup_location\": \"Kantin Utama Kampus Siman\",\n      \"delivery_available\": true,\n      \"delivery_fee\": 2000,\n      \"status\": \"ACTIVE\",\n      \"product_count\": 9\n    }\n  ]\n}\n```"
+docs: |-
+  ## Daftar seluruh gerai toko aktif di kampus
+
+  - **Endpoint:** `GET /api/v1/stores`
+  - **Autentikasi:** Publik (tanpa token)
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Daftar gerai toko berhasil dimuat |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Daftar gerai toko berhasil dimuat.",
+    "data": [
+      {
+        "id": "store-01",
+        "name": "Kantin Barokah UNIDA",
+        "slug": "kantin-barokah-unida",
+        "description": "Menu harian mahasiswa dan dosen.",
+        "logo_url": null,
+        "pickup_location": "Kantin Utama Kampus Siman",
+        "delivery_available": true,
+        "delivery_fee": 2000,
+        "status": "ACTIVE",
+        "product_count": 9
+      }
+    ]
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

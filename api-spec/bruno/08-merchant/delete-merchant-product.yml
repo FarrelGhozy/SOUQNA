@@ -2,6 +2,8 @@ info:
   name: Delete / Hide Product
   type: http
   seq: 7
+  tags:
+    - 08-merchant
 http:
   method: DELETE
   url: "{{apiBaseUrl}}/merchant/products/{{productId}}"
@@ -9,11 +11,114 @@ http:
     type: bearer
     bearer:
       token: "{{accessToken}}"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response (Permanent Delete)
+    description: 200 Permanent Delete
+    request:
+      url: "{{apiBaseUrl}}/merchant/products/{{productId}}"
+      method: DELETE
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Produk berhasil dihapus.",
+            "data": {
+              "success": true,
+              "message": "Produk berhasil dihapus."
+            }
+          }
+  - name: 200 Response (Archived as HIDDEN (Has Order History))
+    description: 200 Archived as HIDDEN (Has Order History)
+    request:
+      url: "{{apiBaseUrl}}/merchant/products/{{productId}}"
+      method: DELETE
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Produk disembunyikan karena memiliki riwayat transaksi.",
+            "data": {
+              "success": true,
+              "message": "Produk disembunyikan karena memiliki riwayat transaksi."
+            }
+          }
+  - name: 401 Response
+    description: "Token tidak ada, tidak valid, atau sesi kedaluwarsa"
+    request:
+      url: "{{apiBaseUrl}}/merchant/products/{{productId}}"
+      method: DELETE
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 404 Response
+    description: Resource tidak ditemukan atau tidak aktif
+    request:
+      url: "{{apiBaseUrl}}/merchant/products/{{productId}}"
+      method: DELETE
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Data yang diminta tidak ditemukan.",
+            "code": "NOT_FOUND"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/merchant/products/{{productId}}"
+      method: DELETE
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   assertions:
     - expression: res.status
@@ -22,4 +127,68 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Menghapus atau mengarsipkan produk (HIDDEN jika sudah ada order)\n\n- **Endpoint:** `DELETE /api/v1/merchant/products/{id}`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": {}\n}\n```\n\n### Contoh Response Error (`401`, berlaku pula untuk `401`, `404`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.\",\n  \"code\": \"UNAUTHORIZED\"\n}\n```"
+docs: |-
+  ## Menghapus atau mengarsipkan produk (HIDDEN jika sudah ada order)
+
+  - **Endpoint:** `DELETE /api/v1/merchant/products/{id}`
+  - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | 200 Permanent Delete |
+  | `200` | — (`success`) | 200 Archived as HIDDEN (Has Order History) |
+  | `401` | `UNAUTHORIZED` | Token tidak ada, tidak valid, atau sesi kedaluwarsa |
+  | `404` | `NOT_FOUND` | Resource tidak ditemukan atau tidak aktif |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response (Permanent Delete)`)
+  ```json
+  {
+    "success": true,
+    "message": "Produk berhasil dihapus.",
+    "data": {
+      "success": true,
+      "message": "Produk berhasil dihapus."
+    }
+  }
+  ```
+
+  ### Contoh Response Sukses (`200 Response (Archived as HIDDEN (Has Order History))`)
+  ```json
+  {
+    "success": true,
+    "message": "Produk disembunyikan karena memiliki riwayat transaksi.",
+    "data": {
+      "success": true,
+      "message": "Produk disembunyikan karena memiliki riwayat transaksi."
+    }
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`404 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Data yang diminta tidak ditemukan.",
+    "code": "NOT_FOUND"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

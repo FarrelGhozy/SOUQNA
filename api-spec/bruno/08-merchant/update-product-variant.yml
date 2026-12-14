@@ -2,6 +2,8 @@ info:
   name: Update Product Variant
   type: http
   seq: 9
+  tags:
+    - 08-merchant
 http:
   method: PATCH
   url: "{{apiBaseUrl}}/merchant/variants/{{variantId}}"
@@ -11,12 +13,193 @@ http:
       token: "{{accessToken}}"
   body:
     type: json
-    data: "{\n  \"price\": 12000,\n  \"stock_quantity\": 20,\n  \"is_active\": true\n}"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+    data: |-
+      {
+        "price": 12000,
+        "stock_quantity": 20,
+        "is_active": true
+      }
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Varian berhasil diperbarui
+    request:
+      url: "{{apiBaseUrl}}/merchant/variants/{{variantId}}"
+      method: PATCH
+      body:
+        type: json
+        data: |-
+          {
+            "price": 12000,
+            "stock_quantity": 20,
+            "is_active": true
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Varian berhasil diperbarui.",
+            "data": {
+              "id": "var-01a",
+              "label": "Level 1 (Sedang)",
+              "price": 14000,
+              "stock_quantity": 30,
+              "is_active": true
+            }
+          }
+  - name: 400 Response (Validation Error)
+    description: 400 Validation Error
+    request:
+      url: "{{apiBaseUrl}}/merchant/variants/{{variantId}}"
+      method: PATCH
+      body:
+        type: json
+        data: |-
+          {
+            "price": 12000,
+            "stock_quantity": 20,
+            "is_active": true
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Validasi data masukan tidak sesuai spesifikasi.",
+            "code": "VALIDATION_ERROR",
+            "errors": [
+              {
+                "field": "email",
+                "message": "Format email tidak valid"
+              }
+            ]
+          }
+  - name: 400 Response (Business Rule Error)
+    description: 400 Business Rule Error
+    request:
+      url: "{{apiBaseUrl}}/merchant/variants/{{variantId}}"
+      method: PATCH
+      body:
+        type: json
+        data: |-
+          {
+            "price": 12000,
+            "stock_quantity": 20,
+            "is_active": true
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Operasi melanggar aturan bisnis atau status saat ini tidak valid.",
+            "code": "BAD_REQUEST"
+          }
+  - name: 401 Response
+    description: "Token tidak ada, tidak valid, atau sesi kedaluwarsa"
+    request:
+      url: "{{apiBaseUrl}}/merchant/variants/{{variantId}}"
+      method: PATCH
+      body:
+        type: json
+        data: |-
+          {
+            "price": 12000,
+            "stock_quantity": 20,
+            "is_active": true
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 404 Response
+    description: Varian produk tidak ditemukan di gerai Anda
+    request:
+      url: "{{apiBaseUrl}}/merchant/variants/{{variantId}}"
+      method: PATCH
+      body:
+        type: json
+        data: |-
+          {
+            "price": 12000,
+            "stock_quantity": 20,
+            "is_active": true
+          }
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Varian produk tidak ditemukan di gerai Anda.",
+            "code": "NOT_FOUND"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/merchant/variants/{{variantId}}"
+      method: PATCH
+      body:
+        type: json
+        data: |-
+          {
+            "price": 12000,
+            "stock_quantity": 20,
+            "is_active": true
+          }
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   assertions:
     - expression: res.status
@@ -25,4 +208,84 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Mengubah harga satuan, label, status aktif, atau stok fisik varian\n\n- **Endpoint:** `PATCH /api/v1/merchant/variants/{id}`\n- **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"\",\n  \"data\": {\n    \"id\": \"var-01a\",\n    \"sku\": \"AGK-ORIG\",\n    \"label\": \"Level 1 (Sedang)\",\n    \"price\": 13000,\n    \"stock_quantity\": 25,\n    \"options_json\": {\n      \"level\": \"Sedang\"\n    }\n  }\n}\n```\n\n### Contoh Response Error (`401`, berlaku pula untuk `401`, `404`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.\",\n  \"code\": \"UNAUTHORIZED\"\n}\n```"
+docs: |-
+  ## Mengubah harga satuan, label, status aktif, atau stok fisik varian
+
+  - **Endpoint:** `PATCH /api/v1/merchant/variants/{id}`
+  - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Varian berhasil diperbarui |
+  | `400` | `VALIDATION_ERROR` | 400 Validation Error |
+  | `400` | `BAD_REQUEST` | 400 Business Rule Error |
+  | `401` | `UNAUTHORIZED` | Token tidak ada, tidak valid, atau sesi kedaluwarsa |
+  | `404` | `NOT_FOUND` | Varian produk tidak ditemukan di gerai Anda |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Varian berhasil diperbarui.",
+    "data": {
+      "id": "var-01a",
+      "label": "Level 1 (Sedang)",
+      "price": 14000,
+      "stock_quantity": 30,
+      "is_active": true
+    }
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Validation Error)`)
+  ```json
+  {
+    "success": false,
+    "message": "Validasi data masukan tidak sesuai spesifikasi.",
+    "code": "VALIDATION_ERROR",
+    "errors": [
+      {
+        "field": "email",
+        "message": "Format email tidak valid"
+      }
+    ]
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Business Rule Error)`)
+  ```json
+  {
+    "success": false,
+    "message": "Operasi melanggar aturan bisnis atau status saat ini tidak valid.",
+    "code": "BAD_REQUEST"
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`404 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Varian produk tidak ditemukan di gerai Anda.",
+    "code": "NOT_FOUND"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

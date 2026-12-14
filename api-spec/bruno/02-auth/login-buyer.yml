@@ -2,21 +2,215 @@ info:
   name: Login (Buyer)
   type: http
   seq: 2
+  tags:
+    - 02-auth
 http:
   method: POST
   url: "{{apiBaseUrl}}/auth/login"
   body:
     type: json
-    data: "{\n  \"email\": \"{{buyerEmail}}\",\n  \"password\": \"{{defaultPassword}}\"\n}"
-  settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+    data: |-
+      {
+        "email": "{{buyerEmail}}",
+        "password": "{{defaultPassword}}"
+      }
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Login berhasil
+    request:
+      url: "{{apiBaseUrl}}/auth/login"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "email": "{{buyerEmail}}",
+            "password": "{{defaultPassword}}"
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Berhasil masuk.",
+            "data": {
+              "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+              "refresh_token": "rt_9a8f7c6b5e4d...",
+              "user": {
+                "id": "user-buyer-1",
+                "email": "budi@kampus.ac.id",
+                "roles": [],
+                "has_store": false,
+                "store_id": null
+              },
+              "profile": {
+                "id": "prof-buyer-1",
+                "full_name": "Budi Santoso",
+                "phone": "081234567890",
+                "avatar_url": "/images/avatars/avatar-student-m1.svg",
+                "default_location": "Asrama Abu Bakar, UNIDA Siman"
+              }
+            }
+          }
+  - name: 400 Response (Validation Error)
+    description: 400 Validation Error
+    request:
+      url: "{{apiBaseUrl}}/auth/login"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "email": "{{buyerEmail}}",
+            "password": "{{defaultPassword}}"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Validasi data masukan tidak sesuai spesifikasi.",
+            "code": "VALIDATION_ERROR",
+            "errors": [
+              {
+                "field": "email",
+                "message": "Format email tidak valid"
+              }
+            ]
+          }
+  - name: 400 Response (Business Rule Error)
+    description: 400 Business Rule Error
+    request:
+      url: "{{apiBaseUrl}}/auth/login"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "email": "{{buyerEmail}}",
+            "password": "{{defaultPassword}}"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Operasi melanggar aturan bisnis atau status saat ini tidak valid.",
+            "code": "BAD_REQUEST"
+          }
+  - name: 401 Response
+    description: Email atau kata sandi salah
+    request:
+      url: "{{apiBaseUrl}}/auth/login"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "email": "{{buyerEmail}}",
+            "password": "{{defaultPassword}}"
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Email atau kata sandi tidak cocok.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 403 Response
+    description: Akun dinonaktifkan oleh admin
+    request:
+      url: "{{apiBaseUrl}}/auth/login"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "email": "{{buyerEmail}}",
+            "password": "{{defaultPassword}}"
+          }
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Akun Anda dinonaktifkan oleh Administrator kampus.",
+            "code": "FORBIDDEN"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/auth/login"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "email": "{{buyerEmail}}",
+            "password": "{{defaultPassword}}"
+          }
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
 runtime:
   scripts:
     - type: after-response
-      code: "const data = res.body?.data;\nif (res.status === 200 && data?.access_token) {\n  bru.setEnvVar(\"accessToken\", data.access_token);\n  if (data.refresh_token) {\n    bru.setEnvVar(\"refreshToken\", data.refresh_token);\n  }\n}"
+      code: |-
+        const data = res.body?.data;
+        if (res.status === 200 && data?.access_token) {
+          bru.setEnvVar("accessToken", data.access_token);
+          if (data.refresh_token) {
+            bru.setEnvVar("refreshToken", data.refresh_token);
+          }
+        }
   assertions:
     - expression: res.status
       operator: eq
@@ -24,4 +218,97 @@ runtime:
     - expression: res.body.success
       operator: eq
       value: true
-docs: "## Masuk akun civitas dengan email & kata sandi\n\n- **Endpoint:** `POST /api/v1/auth/login`\n- **Autentikasi:** Publik (tanpa token)\n\nMemverifikasi kredensial email + password. Mengembalikan access_token JWT dan refresh_token (berlaku 30 hari).\n\n### Contoh Response Sukses (`200`)\n```json\n{\n  \"success\": true,\n  \"message\": \"Berhasil masuk.\",\n  \"data\": {\n    \"access_token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n    \"refresh_token\": \"rt_9a8f7c6b5e4d...\",\n    \"user\": {\n      \"id\": \"user-buyer-1\",\n      \"email\": \"budi@kampus.ac.id\",\n      \"roles\": [],\n      \"has_store\": false,\n      \"store_id\": null\n    },\n    \"profile\": {\n      \"id\": \"prof-buyer-1\",\n      \"full_name\": \"Budi Santoso\",\n      \"phone\": \"081234567890\",\n      \"avatar_url\": \"/images/avatars/avatar-student-m1.svg\",\n      \"default_location\": \"Asrama Abu Bakar, UNIDA Siman\"\n    }\n  }\n}\n```\n\n### Contoh Response Error (`401`, berlaku pula untuk `401`, `403`)\n```json\n{\n  \"success\": false,\n  \"message\": \"Email atau kata sandi tidak cocok.\",\n  \"code\": \"UNAUTHORIZED\"\n}\n```"
+docs: |-
+  ## Masuk akun civitas dengan email & kata sandi
+
+  - **Endpoint:** `POST /api/v1/auth/login`
+  - **Autentikasi:** Publik (tanpa token)
+
+  Memverifikasi kredensial email + password. Mengembalikan access_token JWT dan refresh_token (berlaku 30 hari).
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Login berhasil |
+  | `400` | `VALIDATION_ERROR` | 400 Validation Error |
+  | `400` | `BAD_REQUEST` | 400 Business Rule Error |
+  | `401` | `UNAUTHORIZED` | Email atau kata sandi salah |
+  | `403` | `FORBIDDEN` | Akun dinonaktifkan oleh admin |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Berhasil masuk.",
+    "data": {
+      "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+      "refresh_token": "rt_9a8f7c6b5e4d...",
+      "user": {
+        "id": "user-buyer-1",
+        "email": "budi@kampus.ac.id",
+        "roles": [],
+        "has_store": false,
+        "store_id": null
+      },
+      "profile": {
+        "id": "prof-buyer-1",
+        "full_name": "Budi Santoso",
+        "phone": "081234567890",
+        "avatar_url": "/images/avatars/avatar-student-m1.svg",
+        "default_location": "Asrama Abu Bakar, UNIDA Siman"
+      }
+    }
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Validation Error)`)
+  ```json
+  {
+    "success": false,
+    "message": "Validasi data masukan tidak sesuai spesifikasi.",
+    "code": "VALIDATION_ERROR",
+    "errors": [
+      {
+        "field": "email",
+        "message": "Format email tidak valid"
+      }
+    ]
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Business Rule Error)`)
+  ```json
+  {
+    "success": false,
+    "message": "Operasi melanggar aturan bisnis atau status saat ini tidak valid.",
+    "code": "BAD_REQUEST"
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Email atau kata sandi tidak cocok.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`403 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Akun Anda dinonaktifkan oleh Administrator kampus.",
+    "code": "FORBIDDEN"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

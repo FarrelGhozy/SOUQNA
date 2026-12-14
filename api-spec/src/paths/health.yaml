@@ -27,3 +27,5 @@
               runtime: "Bun"
               framework: "Elysia.js"
               timestamp: "2026-11-14T09:00:00.000Z"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
