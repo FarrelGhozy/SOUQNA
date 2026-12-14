@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../lib/api-client.js';
-import type { Category } from '../types/index.js';
-import { Skeleton } from '../components/ui/Skeleton.js';
-import { Alert } from '../components/ui/Alert.js';
-import { EmptyState } from '../components/ui/EmptyState.js';
+import { Alert } from '../../components/ui/Alert.js';
+import { Breadcrumb } from '../../components/ui/Breadcrumb.js';
+import { EmptyState } from '../../components/ui/EmptyState.js';
+import { Skeleton } from '../../components/ui/Skeleton.js';
+import { catalogService } from '../../services/catalog.service.js';
+import type { Category } from '../../types/index.js';
 
 export function CategoryListPage() {
   const [cats, setCats] = useState<Category[]>([]);
@@ -12,28 +13,31 @@ export function CategoryListPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    (async () => {
-      try {
-        setLoading(true);
+    let active = true;
+    void catalogService
+      .getCategories()
+      .then((res) => {
+        if (!active) return;
+        setCats(res);
         setError(null);
-        setCats(await api.getCategories());
-      } catch {
-        setError('Gagal memuat daftar kategori.');
-      } finally {
-        setLoading(false);
-      }
-    })();
+      })
+      .catch(() => {
+        if (active) setError('Gagal memuat daftar kategori.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
-      {/* Header */}
+    <div className="page-stack">
       <div>
-        <nav aria-label="Breadcrumb" style={{ fontSize: '13px', color: 'var(--muted)', display: 'flex', gap: 8, marginBottom: 'var(--space-2)' }}>
-          <Link to="/">Beranda</Link>
-          <span>/</span>
-          <span style={{ color: 'var(--unida-text)', fontWeight: 600 }}>Semua Kategori</span>
-        </nav>
+        <div style={{ marginBottom: 'var(--space-2)' }}>
+          <Breadcrumb items={[{ label: 'Beranda', to: '/' }, { label: 'Semua Kategori' }]} />
+        </div>
         <h1 style={{ fontSize: '24px', margin: 0 }}>Kategori Produk</h1>
         <p style={{ color: 'var(--muted)', fontSize: '14px', marginTop: 4 }}>
           Jelajahi berbagai kebutuhan kampus UNIDA Gontor berdasarkan kategori
@@ -71,9 +75,7 @@ export function CategoryListPage() {
                 gap: 'var(--space-2)',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <h2 style={{ fontSize: '18px', color: 'var(--unida-navy)', margin: 0 }}>{c.name}</h2>
-              </div>
+              <h2 style={{ fontSize: '18px', color: 'var(--unida-navy)', margin: 0 }}>{c.name}</h2>
               <p style={{ color: 'var(--muted)', fontSize: '13px', margin: 0, lineHeight: 1.5 }}>
                 {c.description || 'Lihat semua penawaran di kategori ini.'}
               </p>

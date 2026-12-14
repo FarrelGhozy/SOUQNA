@@ -1,24 +1,25 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api } from '../lib/api-client.js';
-import { formatIDR } from '../lib/format.js';
-import { currentSession } from '../lib/mock-auth.js';
-import type { Product, Store } from '../types/index.js';
-import { ProductCard } from '../components/ProductCard.js';
-import { ProductCardSkeleton, Skeleton } from '../components/ui/Skeleton.js';
-import { Button } from '../components/ui/Button.js';
-import { Badge } from '../components/ui/Badge.js';
-import { Alert } from '../components/ui/Alert.js';
-import { EmptyState } from '../components/ui/EmptyState.js';
-import { useToast } from '../components/ui/ToastContext.js';
-import { ChatIcon } from '../components/ui/Icons.js';
-import { useChat } from '../components/chat/ChatContext.js';
+import { Link, useParams } from 'react-router-dom';
+import { Alert } from '../../components/ui/Alert.js';
+import { Badge } from '../../components/ui/Badge.js';
+import { Breadcrumb } from '../../components/ui/Breadcrumb.js';
+import { Button } from '../../components/ui/Button.js';
+import { EmptyState } from '../../components/ui/EmptyState.js';
+import { ChatIcon } from '../../components/ui/Icons.js';
+import { ProductCardSkeleton, Skeleton } from '../../components/ui/Skeleton.js';
+import { ProductCard } from '../../features/catalog/components/index.js';
+import { catalogService } from '../../services/catalog.service.js';
+import { useAuthStore } from '../../stores/useAuthStore.js';
+import { useChatStore } from '../../stores/useChatStore.js';
+import { useToast } from '../../stores/useUIStore.js';
+import type { Product, Store } from '../../types/index.js';
+import { formatIDR } from '../../utils/format.js';
 
 export function StoreDetailPage() {
   const { storeId } = useParams();
-  const nav = useNavigate();
+  const user = useAuthStore((s) => s.user);
+  const openChat = useChatStore((s) => s.openChat);
   const toast = useToast();
-  const { openChat } = useChat();
 
   const [store, setStore] = useState<Store | null>(null);
   const [prods, setProds] = useState<Product[]>([]);
@@ -27,28 +28,36 @@ export function StoreDetailPage() {
 
   useEffect(() => {
     if (!storeId) return;
-    (async () => {
+    let active = true;
+
+    void (async () => {
       try {
-        setLoading(true);
-        setError(null);
-        const s = await api.getStore(storeId);
+        const s = await catalogService.getStore(storeId);
+        if (!active) return;
         if (!s) {
           setError('Toko tidak ditemukan.');
+          setStore(null);
           return;
         }
         setStore(s);
-        setProds(await api.getStoreProducts(s.id));
+        setError(null);
+        const products = await catalogService.getStoreProducts(s.id);
+        if (active) setProds(products);
       } catch {
-        setError('Gagal memuat profil toko. Coba lagi.');
+        if (active) setError('Gagal memuat profil toko. Coba lagi.');
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     })();
+
+    return () => {
+      active = false;
+    };
   }, [storeId]);
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+      <div className="page-stack">
         <Skeleton height={140} borderRadius="var(--radius-lg)" />
         <div className="grid-products">
           {[1, 2, 3, 4].map((i) => (
@@ -75,10 +84,10 @@ export function StoreDetailPage() {
   }
 
   const off = store.status !== 'active';
+  const isOwner = Boolean(user && store.owner_id === user.id);
 
   const handleChat = async () => {
-    const me = currentSession();
-    if (me && store.owner_id === me.id) {
+    if (isOwner) {
       toast.info('Ini adalah toko milikmu sendiri.');
       return;
     }
@@ -90,40 +99,13 @@ export function StoreDetailPage() {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
-      {/* Breadcrumb */}
-      <nav aria-label="Breadcrumb" style={{ fontSize: '13px', color: 'var(--muted)', display: 'flex', gap: 8 }}>
-        <Link to="/">Beranda</Link>
-        <span>/</span>
-        <span style={{ color: 'var(--unida-text)', fontWeight: 600 }}>{store.name}</span>
-      </nav>
+    <div className="page-stack">
+      <Breadcrumb items={[{ label: 'Beranda', to: '/' }, { label: store.name }]} />
 
-      {/* Store Header Card */}
-      <div
-        className="card"
-        style={{
-          padding: 'var(--space-6)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 'var(--space-4)',
-        }}
-      >
+      <div className="card" style={{ padding: 'var(--space-6)', display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-4)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
-            <div
-              style={{
-                width: 64,
-                height: 64,
-                borderRadius: '50%',
-                background: 'var(--unida-navy)',
-                color: 'var(--unida-gold)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '28px',
-                fontWeight: 800,
-              }}
-            >
+            <div className="store-avatar-circle" style={{ width: 64, height: 64, fontSize: '28px' }}>
               {store.name.charAt(0).toUpperCase()}
             </div>
             <div>
@@ -141,14 +123,14 @@ export function StoreDetailPage() {
             </div>
           </div>
 
-          {Boolean(currentSession() && store.owner_id === currentSession()?.id) ? (
+          {isOwner ? (
             <Link to="/merchant/orders">
               <Button variant="secondary" size="md">
                 Ini tokomu - Kelola Pesanan
               </Button>
             </Link>
           ) : (
-            <Button variant="primary" size="md" onClick={handleChat}>
+            <Button variant="primary" size="md" onClick={() => void handleChat()}>
               <ChatIcon size={16} />
               <span>Chat Penjual</span>
             </Button>
@@ -161,7 +143,6 @@ export function StoreDetailPage() {
           </Alert>
         )}
 
-        {/* Store Logistics Info */}
         <div
           style={{
             display: 'flex',
@@ -187,10 +168,9 @@ export function StoreDetailPage() {
         </div>
       </div>
 
-      {/* Store Products */}
       <div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-4)' }}>
-          <h2 style={{ fontSize: '20px' }}>
+        <div className="section-header-row">
+          <h2 style={{ fontSize: '20px', margin: 0 }}>
             Katalog Produk Toko ({prods.length})
           </h2>
         </div>
@@ -203,7 +183,7 @@ export function StoreDetailPage() {
         ) : (
           <div className="grid-products">
             {prods.map((p) => (
-              <ProductCard key={p.id} p={p} storeName={store?.name} />
+              <ProductCard key={p.id} p={p} storeName={store.name} />
             ))}
           </div>
         )}

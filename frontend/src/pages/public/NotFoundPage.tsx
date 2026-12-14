@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Button } from '../components/ui/Button.js';
+import { Button } from '../../components/ui/Button.js';
 
 export function NotFoundPage() {
   return (

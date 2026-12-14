@@ -9,7 +9,7 @@
     "browser": true,
     "es2022": true
   },
-  "ignorePatterns": ["dist", "node_modules", "public"],
+  "ignorePatterns": ["dist/**", "node_modules/**", "/public/**"],
   "rules": {
     "no-alert": "warn",
     "no-unused-vars": "warn",

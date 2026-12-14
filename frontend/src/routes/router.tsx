@@ -11,11 +11,11 @@ import { FloatingChatWidget } from '../components/chat/FloatingChatWidget.js';
 import { useAuthStore } from '../stores/useAuthStore.js';
 import { useCartStore } from '../stores/useCartStore.js';
 import { registerChatAuthRequiredHandler } from '../stores/useChatStore.js';
-import { HomePage } from '../pages/HomePage.js';
-import { SearchPage } from '../pages/SearchPage.js';
-import { ProductDetailPage } from '../pages/ProductDetailPage.js';
-import { StoreDetailPage } from '../pages/StoreDetailPage.js';
-import { CategoryListPage } from '../pages/CategoryListPage.js';
+import { HomePage } from '../pages/public/HomePage.js';
+import { SearchPage } from '../pages/public/SearchPage.js';
+import { ProductDetailPage } from '../pages/public/ProductDetailPage.js';
+import { StoreDetailPage } from '../pages/public/StoreDetailPage.js';
+import { CategoryListPage } from '../pages/public/CategoryListPage.js';
 import { LoginPage } from '../pages/LoginPage.js';
 import { RegisterPage } from '../pages/RegisterPage.js';
 import { ResetPasswordPage } from '../pages/ResetPasswordPage.js';
@@ -28,7 +28,7 @@ import { OrderDetailPage } from '../pages/OrderDetailPage.js';
 import { BecomeMerchantPage } from '../pages/BecomeMerchantPage.js';
 import { WishlistPage } from '../pages/WishlistPage.js';
 import { ChatPage } from '../pages/ChatPage.js';
-import { NotFoundPage } from '../pages/NotFoundPage.js';
+import { NotFoundPage } from '../pages/public/NotFoundPage.js';
 import { RequireAdmin, RequireAuth, RequireMerchant } from './guards.js';
 
 const MerchantDashboardPage = lazy(() =>
