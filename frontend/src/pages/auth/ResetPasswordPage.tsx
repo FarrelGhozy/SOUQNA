@@ -1,32 +1,29 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { api } from '../lib/api-client.js';
-import { Button } from '../components/ui/Button.js';
-import { Input } from '../components/ui/Input.js';
-import { Alert } from '../components/ui/Alert.js';
-import { useToast } from '../components/ui/ToastContext.js';
+import { Alert } from '../../components/ui/Alert.js';
+import { Button } from '../../components/ui/Button.js';
+import { Input } from '../../components/ui/Input.js';
+import { authService } from '../../services/auth.service.js';
+import { useToast } from '../../stores/useUIStore.js';
 
 export function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
-  const tokenParam = searchParams.get('token') || '';
+  const tokenParam = searchParams.get('token') ?? '';
+
   const [email, setEmail] = useState('');
-  const [token, setToken] = useState(tokenParam);
+  const [debugToken, setDebugToken] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [step, setStep] = useState<'request' | 'reset'>(tokenParam ? 'reset' : 'request');
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const toast = useToast();
-  const nav = useNavigate();
 
-  useEffect(() => {
-    if (tokenParam) {
-      setToken(tokenParam);
-      setStep('reset');
-    }
-  }, [tokenParam]);
+  const toast = useToast();
+  const navigate = useNavigate();
+
+  const effectiveToken = debugToken || tokenParam;
+  const step: 'request' | 'reset' = effectiveToken ? 'reset' : 'request';
 
   const handleRequestLink = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,11 +35,12 @@ export function ResetPasswordPage() {
     setErr(null);
     setInfoMessage(null);
     try {
-      const res = await api.forgotPassword(email.trim());
+      const res = await authService.forgotPassword(email.trim());
       if (res.debug_token) {
-        setToken(res.debug_token);
-        setStep('reset');
-        setInfoMessage('Mode Demo: Tautan pemulihan dibuat secara simulasi. Silakan masukkan kata sandi baru Anda di bawah.');
+        setDebugToken(res.debug_token);
+        setInfoMessage(
+          'Mode Demo: Tautan pemulihan dibuat secara simulasi. Silakan masukkan kata sandi baru Anda di bawah.'
+        );
       } else {
         setInfoMessage(res.message);
       }
@@ -67,7 +65,7 @@ export function ResetPasswordPage() {
     setLoading(true);
     setErr(null);
     try {
-      const res = await api.resetPassword(token || 'demo-reset', newPassword);
+      const res = await authService.resetPassword(effectiveToken || 'demo-reset', newPassword);
       setSuccess(true);
       toast.success(res.message);
     } catch (ex) {
@@ -99,12 +97,15 @@ export function ResetPasswordPage() {
               Kata sandi akun Anda telah berhasil diperbarui. Silakan kembali ke halaman masuk untuk melanjutkan.
             </p>
           </Alert>
-          <Button variant="primary" size="lg" onClick={() => nav('/login')}>
+          <Button variant="primary" size="lg" onClick={() => navigate('/login')}>
             Kembali ke Halaman Masuk
           </Button>
         </div>
       ) : step === 'request' ? (
-        <form onSubmit={handleRequestLink} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+        <form
+          onSubmit={(e) => void handleRequestLink(e)}
+          style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}
+        >
           <Input
             label="Alamat Email Kampus"
             type="email"
@@ -115,12 +116,21 @@ export function ResetPasswordPage() {
             required
           />
 
-          <Button type="submit" variant="primary" size="lg" loading={loading} style={{ width: '100%', marginTop: 'var(--space-2)' }}>
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            loading={loading}
+            style={{ width: '100%', marginTop: 'var(--space-2)' }}
+          >
             Kirim Tautan Pemulihan
           </Button>
         </form>
       ) : (
-        <form onSubmit={handleResetPassword} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+        <form
+          onSubmit={(e) => void handleResetPassword(e)}
+          style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}
+        >
           <Input
             label="Kata Sandi Baru"
             type="password"
@@ -138,7 +148,13 @@ export function ResetPasswordPage() {
             required
           />
 
-          <Button type="submit" variant="primary" size="lg" loading={loading} style={{ width: '100%', marginTop: 'var(--space-2)' }}>
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            loading={loading}
+            style={{ width: '100%', marginTop: 'var(--space-2)' }}
+          >
             Simpan Kata Sandi Baru
           </Button>
         </form>

@@ -1,15 +1,17 @@
 import { useState } from 'react';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { api } from '../lib/api-client.js';
-import { Button } from '../components/ui/Button.js';
-import { Input } from '../components/ui/Input.js';
-import { Alert } from '../components/ui/Alert.js';
-import { Badge } from '../components/ui/Badge.js';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Alert } from '../../components/ui/Alert.js';
+import { Badge } from '../../components/ui/Badge.js';
+import { Button } from '../../components/ui/Button.js';
+import { Input } from '../../components/ui/Input.js';
+import { useAuthStore } from '../../stores/useAuthStore.js';
 
 export function RegisterPage() {
-  const nav = useNavigate();
-  const loc = useLocation();
-  const from = (loc.state as { from?: string } | null)?.from ?? '/';
+  const navigate = useNavigate();
+  const location = useLocation();
+  const register = useAuthStore((s) => s.register);
+
+  const from = (location.state as { from?: string } | null)?.from ?? '/';
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -38,8 +40,8 @@ export function RegisterPage() {
     try {
       setLoading(true);
       setErr(null);
-      await api.register(name.trim(), email.trim(), password);
-      nav(from, { replace: true });
+      await register(name.trim(), email.trim(), password);
+      navigate(from, { replace: true });
     } catch (ex) {
       setErr(ex instanceof Error ? ex.message : 'Gagal melakukan pendaftaran.');
     } finally {
@@ -62,7 +64,10 @@ export function RegisterPage() {
 
       {err && <Alert variant="danger">{err}</Alert>}
 
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+      <form
+        onSubmit={(e) => void handleSubmit(e)}
+        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}
+      >
         <Input
           label="Nama Lengkap"
           placeholder="Cth: Ahmad Fauzi"
@@ -99,7 +104,13 @@ export function RegisterPage() {
           required
         />
 
-        <Button type="submit" variant="primary" size="lg" loading={loading} style={{ width: '100%', marginTop: 'var(--space-2)' }}>
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          loading={loading}
+          style={{ width: '100%', marginTop: 'var(--space-2)' }}
+        >
           Daftar Akun
         </Button>
       </form>

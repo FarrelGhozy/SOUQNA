@@ -1,17 +1,21 @@
 import { useState } from 'react';
-import { useLocation, useNavigate, Link } from 'react-router-dom';
-import { loginAs } from '../lib/mock-auth.js';
-import { api } from '../lib/api-client.js';
-import { Button } from '../components/ui/Button.js';
-import { Input } from '../components/ui/Input.js';
-import { Alert } from '../components/ui/Alert.js';
-import { Badge } from '../components/ui/Badge.js';
-import { GoogleIcon } from '../components/ui/Icons.js';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Alert } from '../../components/ui/Alert.js';
+import { Badge } from '../../components/ui/Badge.js';
+import { Button } from '../../components/ui/Button.js';
+import { GoogleIcon } from '../../components/ui/Icons.js';
+import { Input } from '../../components/ui/Input.js';
+import { DemoRoleSwitcher } from '../../features/auth/components/DemoRoleSwitcher.js';
+import { useAuthStore } from '../../stores/useAuthStore.js';
+import type { MockUser } from '../../types/index.js';
 
 export function LoginPage() {
-  const nav = useNavigate();
-  const loc = useLocation();
-  const from = (loc.state as { from?: string } | null)?.from ?? '/';
+  const navigate = useNavigate();
+  const location = useLocation();
+  const login = useAuthStore((s) => s.login);
+  const loginAs = useAuthStore((s) => s.loginAs);
+
+  const from = (location.state as { from?: string } | null)?.from ?? '/';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [err, setErr] = useState<string | null>(null);
@@ -31,23 +35,23 @@ export function LoginPage() {
     try {
       setLoading(true);
       setErr(null);
-      await api.login(email.trim(), password);
-      nav(from, { replace: true });
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Email atau kata sandi tidak cocok.');
+      await login(email.trim(), password);
+      navigate(from, { replace: true });
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : 'Email atau kata sandi tidak cocok.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleDemoSwitch = (fn: () => void) => {
+  const handleDemoSwitch = (role: MockUser['role']) => {
     try {
       setLoading(true);
       setErr(null);
-      fn();
-      nav(from, { replace: true });
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Gagal masuk akun demo.');
+      loginAs(role);
+      navigate(from, { replace: true });
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : 'Gagal masuk akun demo.');
     } finally {
       setLoading(false);
     }
@@ -65,7 +69,7 @@ export function LoginPage() {
       {err && <Alert variant="danger">{err}</Alert>}
 
       <form
-        onSubmit={handleSubmit}
+        onSubmit={(e) => void handleSubmit(e)}
         style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}
       >
         <Input
@@ -87,19 +91,23 @@ export function LoginPage() {
           required
         />
 
-        <Button type="submit" variant="primary" size="lg" loading={loading} style={{ width: '100%', marginTop: 'var(--space-2)' }}>
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          loading={loading}
+          style={{ width: '100%', marginTop: 'var(--space-2)' }}
+        >
           Masuk
         </Button>
       </form>
 
-      {/* Divider atau */}
       <div style={{ display: 'flex', alignItems: 'center', margin: 'var(--space-1) 0', gap: 'var(--space-3)' }}>
         <div style={{ flex: 1, height: '1px', background: 'var(--border)' }} />
         <span style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 500 }}>atau</span>
         <div style={{ flex: 1, height: '1px', background: 'var(--border)' }} />
       </div>
 
-      {/* Tombol Masuk dengan Google (Segera Hadir) */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
         <Button
           type="button"
@@ -108,15 +116,11 @@ export function LoginPage() {
           disabled
           style={{
             width: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
             gap: '10px',
             background: 'var(--surface)',
             borderColor: 'var(--border)',
             color: 'var(--muted)',
             fontWeight: 600,
-            cursor: 'not-allowed',
             opacity: 0.85,
           }}
           title="Integrasi SSO Google UNIDA Gontor segera hadir"
@@ -132,7 +136,16 @@ export function LoginPage() {
         </span>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px', color: 'var(--muted)', marginTop: 'var(--space-1)' }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          fontSize: '13px',
+          color: 'var(--muted)',
+          marginTop: 'var(--space-1)',
+        }}
+      >
         <Link to="/reset-password" style={{ color: 'var(--unida-blue)' }}>
           Lupa kata sandi?
         </Link>
@@ -144,47 +157,7 @@ export function LoginPage() {
         </div>
       </div>
 
-      {/* Quick Account Switcher */}
-      <div
-        style={{
-          marginTop: 'var(--space-4)',
-          paddingTop: 'var(--space-4)',
-          borderTop: '1px solid var(--border)',
-        }}
-      >
-        <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--unida-navy)', marginBottom: 'var(--space-2)' }}>
-          Pilih Akun Demo Tersimpan:
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => handleDemoSwitch(() => loginAs('buyer'))}
-            title="Masuk sebagai Pembeli (Budi Santoso)"
-          >
-            Pembeli
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => handleDemoSwitch(() => loginAs('merchant'))}
-            title="Masuk sebagai Penjual (Kantin Sehat & Halal UNIDA)"
-          >
-            Merchant
-          </Button>
-          <Button
-            type="button"
-            variant="gold"
-            size="sm"
-            onClick={() => handleDemoSwitch(() => loginAs('admin'))}
-            title="Masuk sebagai Pengelola (Admin)"
-          >
-            Admin
-          </Button>
-        </div>
-      </div>
+      <DemoRoleSwitcher disabled={loading} onSelectRole={handleDemoSwitch} />
 
       <div style={{ textAlign: 'center', marginTop: 'var(--space-2)' }}>
         <Link to="/" style={{ fontSize: '13px', color: 'var(--muted)' }}>
