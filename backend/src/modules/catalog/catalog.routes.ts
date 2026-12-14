@@ -1,9 +1,13 @@
-import { Elysia, t } from 'elysia';
-import { catalogService } from './catalog.service.js';
+import { Elysia } from 'elysia';
 import { ok, okPage } from '../../utils/response.js';
+import {
+  catalogIdParamSchema,
+  catalogProductQuerySchema,
+  catalogStoreProductsSchema,
+} from './catalog.schema.js';
+import { catalogService, parseProductSort } from './catalog.service.js';
 
 export const catalogRoutes = new Elysia()
-  // 1. Categories
   .get(
     '/categories',
     async () => {
@@ -17,8 +21,6 @@ export const catalogRoutes = new Elysia()
       },
     }
   )
-
-  // 2. Products
   .get(
     '/products',
     async ({ query }) => {
@@ -28,23 +30,14 @@ export const catalogRoutes = new Elysia()
         storeId: query.store_id,
         minPrice: query.min_price ? Number(query.min_price) : undefined,
         maxPrice: query.max_price ? Number(query.max_price) : undefined,
-        sort: query.sort as any,
+        sort: parseProductSort(query.sort),
         page: query.page ? Number(query.page) : 1,
         limit: query.limit ? Number(query.limit) : 12,
       });
       return okPage(result.items, result.meta, 'Daftar produk berhasil dimuat.');
     },
     {
-      query: t.Object({
-        q: t.Optional(t.String()),
-        category_id: t.Optional(t.String()),
-        store_id: t.Optional(t.String()),
-        min_price: t.Optional(t.String()),
-        max_price: t.Optional(t.String()),
-        sort: t.Optional(t.String()),
-        page: t.Optional(t.String()),
-        limit: t.Optional(t.String()),
-      }),
+      ...catalogProductQuerySchema,
       detail: {
         tags: ['Catalog & Products'],
         summary: 'Mencari & memfilter produk publik',
@@ -58,9 +51,7 @@ export const catalogRoutes = new Elysia()
       return ok(data, 'Detail produk berhasil dimuat.');
     },
     {
-      params: t.Object({
-        id: t.String(),
-      }),
+      ...catalogIdParamSchema,
       detail: {
         tags: ['Catalog & Products'],
         summary: 'Detail lengkap produk berdasarkan ID atau slug',
@@ -74,17 +65,13 @@ export const catalogRoutes = new Elysia()
       return ok(data, 'Ulasan produk berhasil dimuat.');
     },
     {
-      params: t.Object({
-        id: t.String(),
-      }),
+      ...catalogIdParamSchema,
       detail: {
         tags: ['Catalog & Products'],
         summary: 'Daftar ulasan terverifikasi suatu produk',
       },
     }
   )
-
-  // 3. Stores
   .get(
     '/stores',
     async () => {
@@ -105,9 +92,7 @@ export const catalogRoutes = new Elysia()
       return ok(data, 'Profil gerai toko berhasil dimuat.');
     },
     {
-      params: t.Object({
-        id: t.String(),
-      }),
+      ...catalogIdParamSchema,
       detail: {
         tags: ['Stores & Merchants'],
         summary: 'Detail profil gerai toko',
@@ -123,25 +108,14 @@ export const catalogRoutes = new Elysia()
         categoryId: query.category_id,
         minPrice: query.min_price ? Number(query.min_price) : undefined,
         maxPrice: query.max_price ? Number(query.max_price) : undefined,
-        sort: query.sort as any,
+        sort: parseProductSort(query.sort),
         page: query.page ? Number(query.page) : 1,
         limit: query.limit ? Number(query.limit) : 12,
       });
       return okPage(result.items, result.meta, 'Produk toko berhasil dimuat.');
     },
     {
-      params: t.Object({
-        id: t.String(),
-      }),
-      query: t.Object({
-        q: t.Optional(t.String()),
-        category_id: t.Optional(t.String()),
-        min_price: t.Optional(t.String()),
-        max_price: t.Optional(t.String()),
-        sort: t.Optional(t.String()),
-        page: t.Optional(t.String()),
-        limit: t.Optional(t.String()),
-      }),
+      ...catalogStoreProductsSchema,
       detail: {
         tags: ['Stores & Merchants'],
         summary: 'Daftar produk yang dijual oleh toko tertentu',

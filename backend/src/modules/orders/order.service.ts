@@ -1,49 +1,27 @@
-import { OrderStatus, PaymentStatus } from '@prisma/client';
-import { prisma } from '../../config/db.js';
-import { AppError } from '../../utils/response.js';
+import { OrderStatus, PaymentStatus, type Prisma } from '@prisma/client';
+import { Errors } from '../../lib/errors.js';
+import { orderRepository } from './order.repository.js';
+
+const ORDER_STATUS_GROUP_MAP: Record<string, OrderStatus[]> = {
+  pending: [OrderStatus.PENDING_MERCHANT_CONFIRMATION],
+  accepted: [OrderStatus.ACCEPTED],
+  ready: [OrderStatus.READY_FOR_PICKUP, OrderStatus.OUT_FOR_DELIVERY],
+  completed: [OrderStatus.COMPLETED],
+  cancelled: [OrderStatus.CANCELLED, OrderStatus.REJECTED],
+};
 
 export class OrderService {
   async getBuyerOrders(buyerId: string, statusFilter?: string) {
-    const where: any = { buyerId };
+    const where: Prisma.OrderWhereInput = { buyerId };
 
     if (statusFilter && statusFilter !== 'all') {
-      const mapping: Record<string, OrderStatus[]> = {
-        pending: [OrderStatus.PENDING_MERCHANT_CONFIRMATION],
-        accepted: [OrderStatus.ACCEPTED],
-        ready: [OrderStatus.READY_FOR_PICKUP, OrderStatus.OUT_FOR_DELIVERY],
-        completed: [OrderStatus.COMPLETED],
-        cancelled: [OrderStatus.CANCELLED, OrderStatus.REJECTED],
-      };
-      if (mapping[statusFilter]) {
-        where.status = { in: mapping[statusFilter] };
+      const mappedStatuses = ORDER_STATUS_GROUP_MAP[statusFilter];
+      if (mappedStatuses) {
+        where.status = { in: mappedStatuses };
       }
     }
 
-    const orders = await prisma.order.findMany({
-      where,
-      orderBy: { createdAt: 'desc' },
-      include: {
-        store: {
-          select: {
-            id: true,
-            name: true,
-            slug: true,
-            pickupLocation: true,
-          },
-        },
-        items: {
-          include: {
-            review: {
-              select: { id: true, rating: true },
-            },
-          },
-        },
-        statusHistory: {
-          orderBy: { createdAt: 'desc' },
-          take: 1,
-        },
-      },
-    });
+    const orders = await orderRepository.findBuyerOrders(where);
 
     return orders.map((o) => ({
       id: o.id,
@@ -88,30 +66,16 @@ export class OrderService {
   }
 
   async getBuyerOrderDetail(orderId: string, userId: string, isAdmin = false) {
-    const order = await prisma.order.findUnique({
-      where: { id: orderId },
-      include: {
-        store: true,
-        items: {
-          include: {
-            review: true,
-          },
-        },
-        statusHistory: {
-          orderBy: { createdAt: 'asc' },
-        },
-      },
-    });
-
+    const order = await orderRepository.findOrderDetailById(orderId);
     if (!order) {
-      throw new AppError(404, 'NOT_FOUND', 'Pesanan tidak ditemukan.');
+      throw Errors.notFound('Pesanan tidak ditemukan.');
     }
 
     const isStoreOwner = order.store.ownerId === userId;
     const isBuyer = order.buyerId === userId;
 
     if (!isBuyer && !isStoreOwner && !isAdmin) {
-      throw new AppError(403, 'FORBIDDEN', 'Akses ditolak: Anda tidak memiliki akses ke pesanan ini.');
+      throw Errors.forbidden('Akses ditolak: Anda tidak memiliki akses ke pesanan ini.');
     }
 
     return {
@@ -166,30 +130,22 @@ export class OrderService {
   }
 
   async cancelOrder(orderId: string, buyerId: string, note?: string) {
-    const order = await prisma.order.findUnique({
-      where: { id: orderId },
-      include: { items: true },
-    });
-
+    const order = await orderRepository.findOrderWithItems(orderId);
     if (!order) {
-      throw new AppError(404, 'NOT_FOUND', 'Pesanan tidak ditemukan.');
+      throw Errors.notFound('Pesanan tidak ditemukan.');
     }
 
     if (order.buyerId !== buyerId) {
-      throw new AppError(403, 'FORBIDDEN', 'Hanya pembeli pemesan yang dapat membatalkan pesanan ini.');
+      throw Errors.forbidden('Hanya pembeli pemesan yang dapat membatalkan pesanan ini.');
     }
 
     if (order.status !== OrderStatus.PENDING_MERCHANT_CONFIRMATION) {
-      throw new AppError(
-        400,
-        'BAD_REQUEST',
+      throw Errors.badRequest(
         'Pesanan tidak dapat dibatalkan karena telah diproses atau dikonfirmasi oleh penjual.'
       );
     }
 
-    // Run transaction: update status, record history, restore variant stock
-    const updated = await prisma.$transaction(async (tx) => {
-      // 1. Restore stock
+    const updated = await orderRepository.runTransaction(async (tx) => {
       for (const item of order.items) {
         if (item.productVariantId) {
           await tx.productVariant.update({
@@ -203,7 +159,6 @@ export class OrderService {
         }
       }
 
-      // 2. Update order status
       const ord = await tx.order.update({
         where: { id: orderId },
         data: {
@@ -211,7 +166,6 @@ export class OrderService {
         },
       });
 
-      // 3. Record status history
       await tx.orderStatusHistory.create({
         data: {
           orderId,
@@ -232,16 +186,15 @@ export class OrderService {
   }
 
   async confirmReceived(orderId: string, buyerId: string) {
-    const order = await prisma.order.findUnique({
-      where: { id: orderId },
-    });
-
+    const order = await orderRepository.findOrderById(orderId);
     if (!order) {
-      throw new AppError(404, 'NOT_FOUND', 'Pesanan tidak ditemukan.');
+      throw Errors.notFound('Pesanan tidak ditemukan.');
     }
 
     if (order.buyerId !== buyerId) {
-      throw new AppError(403, 'FORBIDDEN', 'Hanya pembeli pemesan yang dapat mengonfirmasi serah terima pesanan.');
+      throw Errors.forbidden(
+        'Hanya pembeli pemesan yang dapat mengonfirmasi serah terima pesanan.'
+      );
     }
 
     const allowableStatuses: OrderStatus[] = [
@@ -250,18 +203,17 @@ export class OrderService {
     ];
 
     if (!allowableStatuses.includes(order.status)) {
-      throw new AppError(
-        400,
-        'BAD_REQUEST',
+      throw Errors.badRequest(
         `Pesanan dengan status ${order.status} tidak dapat dikonfirmasi penerimaannya.`
       );
     }
 
-    const nextStatus = order.paymentStatus === PaymentStatus.PAID
-      ? OrderStatus.COMPLETED
-      : OrderStatus.RECEIVED_BY_BUYER;
+    const nextStatus =
+      order.paymentStatus === PaymentStatus.PAID
+        ? OrderStatus.COMPLETED
+        : OrderStatus.RECEIVED_BY_BUYER;
 
-    const updated = await prisma.$transaction(async (tx) => {
+    const updated = await orderRepository.runTransaction(async (tx) => {
       const ord = await tx.order.update({
         where: { id: orderId },
         data: {
@@ -275,9 +227,10 @@ export class OrderService {
           fromStatus: order.status,
           toStatus: nextStatus,
           changedBy: buyerId,
-          note: nextStatus === OrderStatus.COMPLETED
-            ? 'Barang diterima oleh pembeli di titik temu COD, pesanan selesai dan pembayaran tunai lunas.'
-            : 'Barang telah diterima oleh pembeli di titik temu COD, menunggu konfirmasi pelunasan tunai dari penjual.',
+          note:
+            nextStatus === OrderStatus.COMPLETED
+              ? 'Barang diterima oleh pembeli di titik temu COD, pesanan selesai dan pembayaran tunai lunas.'
+              : 'Barang telah diterima oleh pembeli di titik temu COD, menunggu konfirmasi pelunasan tunai dari penjual.',
         },
       });
 

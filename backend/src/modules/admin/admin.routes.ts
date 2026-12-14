@@ -1,17 +1,33 @@
-import { Elysia, t } from 'elysia';
+import { Elysia } from 'elysia';
 import { authContext, requireAdmin } from '../../middlewares/auth.middleware.js';
-import { adminService } from './admin.service.js';
 import { ok } from '../../utils/response.js';
+import { adminDashboardService } from './admin-dashboard.service.js';
+import {
+  adminModerationService,
+  parseOrderStatusFilter,
+  parseProductStatusFilter,
+  parseStoreStatusFilter,
+} from './admin-moderation.service.js';
+import { adminVoucherService } from './admin-voucher.service.js';
+import {
+  adminCreateVoucherSchema,
+  adminOrderListSchema,
+  adminProductListSchema,
+  adminSetProductStatusSchema,
+  adminSetStoreStatusSchema,
+  adminSetUserStatusSchema,
+  adminStoreListSchema,
+  adminUpdateVoucherSchema,
+  adminUserIdParamSchema,
+} from './admin.schema.js';
 
 export const adminRoutes = new Elysia({ prefix: '/admin' })
   .use(authContext)
-
-  // 1. Dashboard
   .get(
     '/dashboard',
     async ({ user }) => {
       requireAdmin(user);
-      const data = await adminService.getDashboardMetrics();
+      const data = await adminDashboardService.getDashboardMetrics();
       return ok(data, 'Metrik dashboard admin berhasil dimuat.');
     },
     {
@@ -21,13 +37,11 @@ export const adminRoutes = new Elysia({ prefix: '/admin' })
       },
     }
   )
-
-  // 2. Users Moderation
   .get(
     '/users',
     async ({ user }) => {
       requireAdmin(user);
-      const data = await adminService.getUsers();
+      const data = await adminModerationService.getUsers();
       return ok(data, 'Daftar pengguna berhasil dimuat.');
     },
     {
@@ -41,16 +55,15 @@ export const adminRoutes = new Elysia({ prefix: '/admin' })
     '/users/:id/status',
     async ({ user, params, body }) => {
       const authed = requireAdmin(user);
-      const result = await adminService.setUserStatus(authed.id, params.id, body.is_active);
+      const result = await adminModerationService.setUserStatus(
+        authed.id,
+        params.id,
+        body.is_active
+      );
       return ok(result, 'Status pengguna berhasil diperbarui.');
     },
     {
-      params: t.Object({
-        id: t.String(),
-      }),
-      body: t.Object({
-        is_active: t.Boolean(),
-      }),
+      ...adminSetUserStatusSchema,
       detail: {
         tags: ['Admin Panel'],
         summary: 'Mengaktifkan atau menonaktifkan akun pengguna',
@@ -61,32 +74,26 @@ export const adminRoutes = new Elysia({ prefix: '/admin' })
     '/users/:id',
     async ({ user, params }) => {
       const authed = requireAdmin(user);
-      const result = await adminService.deleteUser(authed.id, params.id);
+      const result = await adminModerationService.deleteUser(authed.id, params.id);
       return ok(result, result.message);
     },
     {
-      params: t.Object({
-        id: t.String(),
-      }),
+      ...adminUserIdParamSchema,
       detail: {
         tags: ['Admin Panel'],
         summary: 'Menghapus, menonaktifkan dan menganonimisasi akun pengguna civitas',
       },
     }
   )
-
-  // 3. Stores Moderation
   .get(
     '/stores',
     async ({ user, query }) => {
       requireAdmin(user);
-      const data = await adminService.getStores(query.status as any);
+      const data = await adminModerationService.getStores(parseStoreStatusFilter(query.status));
       return ok(data, 'Daftar toko berhasil dimuat.');
     },
     {
-      query: t.Object({
-        status: t.Optional(t.String()),
-      }),
+      ...adminStoreListSchema,
       detail: {
         tags: ['Admin Panel'],
         summary: 'Daftar seluruh gerai toko civitas dengan filter status',
@@ -97,42 +104,34 @@ export const adminRoutes = new Elysia({ prefix: '/admin' })
     '/stores/:id/status',
     async ({ user, params, body }) => {
       const authed = requireAdmin(user);
-      const result = await adminService.setStoreStatus(
+      const result = await adminModerationService.setStoreStatus(
         authed.id,
         params.id,
-        body.status as any,
+        body.status,
         body.note
       );
       return ok(result, 'Status gerai toko berhasil diperbarui.');
     },
     {
-      params: t.Object({
-        id: t.String(),
-      }),
-      body: t.Object({
-        status: t.Union([t.Literal('ACTIVE'), t.Literal('INACTIVE'), t.Literal('SUSPENDED')]),
-        note: t.Optional(t.String()),
-      }),
+      ...adminSetStoreStatusSchema,
       detail: {
         tags: ['Admin Panel'],
         summary: 'Memoderasi status gerai toko disertai audit log',
       },
     }
   )
-
-  // 4. Products Moderation
   .get(
     '/products',
     async ({ user, query }) => {
       requireAdmin(user);
-      const data = await adminService.getProducts(query.status as any, query.q);
+      const data = await adminModerationService.getProducts(
+        parseProductStatusFilter(query.status),
+        query.q
+      );
       return ok(data, 'Daftar produk berhasil dimuat.');
     },
     {
-      query: t.Object({
-        status: t.Optional(t.String()),
-        q: t.Optional(t.String()),
-      }),
+      ...adminProductListSchema,
       detail: {
         tags: ['Admin Panel'],
         summary: 'Daftar seluruh produk dengan filter pencarian dan moderasi',
@@ -143,48 +142,41 @@ export const adminRoutes = new Elysia({ prefix: '/admin' })
     '/products/:id/status',
     async ({ user, params, body }) => {
       const authed = requireAdmin(user);
-      const result = await adminService.setProductStatus(authed.id, params.id, body.status as any);
+      const result = await adminModerationService.setProductStatus(
+        authed.id,
+        params.id,
+        body.status
+      );
       return ok(result, 'Status produk berhasil diperbarui.');
     },
     {
-      params: t.Object({
-        id: t.String(),
-      }),
-      body: t.Object({
-        status: t.Union([t.Literal('PUBLISHED'), t.Literal('SUSPENDED'), t.Literal('HIDDEN')]),
-      }),
+      ...adminSetProductStatusSchema,
       detail: {
         tags: ['Admin Panel'],
         summary: 'Memoderasi status produk pasar kampus',
       },
     }
   )
-
-  // 5. Orders Audit
   .get(
     '/orders',
     async ({ user, query }) => {
       requireAdmin(user);
-      const data = await adminService.getOrders(query.status as any);
+      const data = await adminModerationService.getOrders(parseOrderStatusFilter(query.status));
       return ok(data, 'Daftar transaksi pesanan berhasil dimuat.');
     },
     {
-      query: t.Object({
-        status: t.Optional(t.String()),
-      }),
+      ...adminOrderListSchema,
       detail: {
         tags: ['Admin Panel'],
         summary: 'Audit transaksi COD kampus secara menyeluruh',
       },
     }
   )
-
-  // 6. Vouchers
   .get(
     '/vouchers',
     async ({ user }) => {
       requireAdmin(user);
-      const data = await adminService.getVouchers();
+      const data = await adminVoucherService.getVouchers();
       return ok(data, 'Daftar voucher berhasil dimuat.');
     },
     {
@@ -198,10 +190,10 @@ export const adminRoutes = new Elysia({ prefix: '/admin' })
     '/vouchers',
     async ({ user, body }) => {
       const authed = requireAdmin(user);
-      const result = await adminService.createVoucher(authed.id, {
+      const result = await adminVoucherService.createVoucher(authed.id, {
         code: body.code,
         description: body.description,
-        discountType: body.discount_type as any,
+        discountType: body.discount_type,
         discountValue: body.discount_value,
         minimumSubtotal: body.minimum_subtotal,
         maximumDiscount: body.maximum_discount,
@@ -212,17 +204,7 @@ export const adminRoutes = new Elysia({ prefix: '/admin' })
       return ok(result, 'Kupon voucher baru berhasil dibuat.');
     },
     {
-      body: t.Object({
-        code: t.String({ minLength: 3 }),
-        description: t.String(),
-        discount_type: t.Union([t.Literal('PERCENTAGE'), t.Literal('FIXED_AMOUNT')]),
-        discount_value: t.Number({ minimum: 1 }),
-        minimum_subtotal: t.Optional(t.Number({ minimum: 0 })),
-        maximum_discount: t.Optional(t.Number({ minimum: 0 })),
-        starts_at: t.String(),
-        ends_at: t.String(),
-        usage_limit: t.Optional(t.Number({ minimum: 1 })),
-      }),
+      ...adminCreateVoucherSchema,
       detail: {
         tags: ['Admin Panel'],
         summary: 'Membuat kupon voucher diskon baru',
@@ -233,7 +215,7 @@ export const adminRoutes = new Elysia({ prefix: '/admin' })
     '/vouchers/:id',
     async ({ user, params, body }) => {
       const authed = requireAdmin(user);
-      const result = await adminService.updateVoucher(authed.id, params.id, {
+      const result = await adminVoucherService.updateVoucher(authed.id, params.id, {
         isActive: body.is_active,
         usageLimit: body.usage_limit,
         description: body.description,
@@ -241,27 +223,18 @@ export const adminRoutes = new Elysia({ prefix: '/admin' })
       return ok(result, 'Kupon voucher berhasil diperbarui.');
     },
     {
-      params: t.Object({
-        id: t.String(),
-      }),
-      body: t.Object({
-        is_active: t.Optional(t.Boolean()),
-        usage_limit: t.Optional(t.Number({ minimum: 0 })),
-        description: t.Optional(t.String()),
-      }),
+      ...adminUpdateVoucherSchema,
       detail: {
         tags: ['Admin Panel'],
         summary: 'Mengubah status atau kuota pemakaian voucher',
       },
     }
   )
-
-  // 7. Audit Logs
   .get(
     '/audit-logs',
     async ({ user }) => {
       requireAdmin(user);
-      const data = await adminService.getAuditLogs();
+      const data = await adminDashboardService.getAuditLogs();
       return ok(data, 'Riwayat audit log berhasil dimuat.');
     },
     {

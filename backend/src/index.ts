@@ -1,7 +1,7 @@
 import { app } from './app.js';
 import { checkDatabaseConnection } from './config/db.js';
 import { env } from './config/env.js';
-import { extraService } from './modules/extra/extra.service.js';
+import { chatService } from './modules/chat/chat.service.js';
 
 console.log('🚀 SOUQNA Backend initializing...');
 
@@ -17,7 +17,7 @@ console.log('✅ Database connected successfully via Prisma');
 const ONE_HOUR_MS = 60 * 60 * 1000;
 setInterval(async () => {
   try {
-    const deletedCount = await extraService.purgeOldMessages();
+    const deletedCount = await chatService.purgeOldMessages();
     if (deletedCount > 0) {
       console.log(`🧹 [Chat Purge Job] Purged ${deletedCount} chat messages older than 7 days.`);
     }

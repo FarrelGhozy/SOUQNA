@@ -9,10 +9,13 @@ import { errorMiddleware } from './middlewares/error.middleware.js';
 import { meRoutes } from './modules/users/me.routes.js';
 import { uploadRoutes } from './modules/upload/upload.routes.js';
 import { catalogRoutes } from './modules/catalog/catalog.routes.js';
-import { cartCheckoutRoutes } from './modules/order/cart-checkout.routes.js';
-import { orderRoutes } from './modules/order/order.routes.js';
+import { cartRoutes } from './modules/cart/cart.routes.js';
+import { checkoutRoutes } from './modules/checkout/checkout.routes.js';
+import { orderRoutes } from './modules/orders/order.routes.js';
 import { merchantRoutes } from './modules/merchant/merchant.routes.js';
-import { extraRoutes } from './modules/extra/extra.routes.js';
+import { wishlistRoutes } from './modules/wishlist/wishlist.routes.js';
+import { reviewsRoutes } from './modules/reviews/reviews.routes.js';
+import { chatRoutes } from './modules/chat/chat.routes.js';
 import { adminRoutes } from './modules/admin/admin.routes.js';
 
 interface OpenApiOperation {
@@ -134,9 +137,12 @@ export const app = new Elysia()
       .use(meRoutes)
       .use(uploadRoutes)
       .use(catalogRoutes)
-      .use(cartCheckoutRoutes)
+      .use(cartRoutes)
+      .use(checkoutRoutes)
       .use(orderRoutes)
       .use(merchantRoutes)
-      .use(extraRoutes)
+      .use(wishlistRoutes)
+      .use(reviewsRoutes)
+      .use(chatRoutes)
       .use(adminRoutes)
   );

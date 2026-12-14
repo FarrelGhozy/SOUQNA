@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeAll } from 'bun:test';
 import { app } from '../../src/app.js';
 import { prisma } from '../../src/config/db.js';
-import { extraService } from '../../src/modules/extra/extra.service.js';
+import { chatService } from '../../src/modules/chat/chat.service.js';
 import { signInTestUser, signUpTestUser } from '../helpers/auth.js';
 
 describe('Integration Test: Chat Messaging & 7-Day Auto-Purge API', () => {
@@ -134,7 +134,7 @@ describe('Integration Test: Chat Messaging & 7-Day Auto-Purge API', () => {
     expect(bodies).not.toContain('Pesan kedaluwarsa 8 hari lalu');
 
     // 3. Jalankan scheduler job purge
-    const purgedCount = await extraService.purgeOldMessages();
+    const purgedCount = await chatService.purgeOldMessages();
     expect(purgedCount).toBeGreaterThanOrEqual(1);
 
     // 4. Pastikan pesan benar-benar terhapus permanen dari database

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { round100 } from '../../src/modules/order/cart-checkout.service.js';
+import { round100 } from '../../src/modules/checkout/checkout.pricing.js';
 
 describe('Unit Test: Voucher & Rounding Logic', () => {
   describe('round100() helper', () => {

@@ -1,7 +1,8 @@
-import { Elysia, t } from 'elysia';
+import { Elysia } from 'elysia';
 import { authContext, requireAuth } from '../../middlewares/auth.middleware.js';
-import { orderService } from './order.service.js';
 import { ok } from '../../utils/response.js';
+import { cancelOrderSchema, orderIdParamSchema, orderListQuerySchema } from './order.schema.js';
+import { orderService } from './order.service.js';
 
 export const orderRoutes = new Elysia({ prefix: '/orders' })
   .use(authContext)
@@ -13,9 +14,7 @@ export const orderRoutes = new Elysia({ prefix: '/orders' })
       return ok(data, 'Riwayat pesanan berhasil dimuat.');
     },
     {
-      query: t.Object({
-        status: t.Optional(t.String()),
-      }),
+      ...orderListQuerySchema,
       detail: {
         tags: ['Orders & COD'],
         summary: 'Mengambil riwayat pesanan milik pembeli yang login',
@@ -31,9 +30,7 @@ export const orderRoutes = new Elysia({ prefix: '/orders' })
       return ok(data, 'Detail pesanan berhasil dimuat.');
     },
     {
-      params: t.Object({
-        id: t.String(),
-      }),
+      ...orderIdParamSchema,
       detail: {
         tags: ['Orders & COD'],
         summary: 'Mengambil detail lengkap pesanan',
@@ -48,14 +45,7 @@ export const orderRoutes = new Elysia({ prefix: '/orders' })
       return ok(result, 'Pesanan berhasil dibatalkan.');
     },
     {
-      params: t.Object({
-        id: t.String(),
-      }),
-      body: t.Optional(
-        t.Object({
-          note: t.Optional(t.String()),
-        })
-      ),
+      ...cancelOrderSchema,
       detail: {
         tags: ['Orders & COD'],
         summary: 'Membatalkan pesanan (hanya jika masih pending konfirmasi)',
@@ -70,9 +60,7 @@ export const orderRoutes = new Elysia({ prefix: '/orders' })
       return ok(result, 'Pesanan telah selesai dan lunas tunai.');
     },
     {
-      params: t.Object({
-        id: t.String(),
-      }),
+      ...orderIdParamSchema,
       detail: {
         tags: ['Orders & COD'],
         summary: 'Konfirmasi serah terima barang COD dan pelunasan pembayaran tunai',

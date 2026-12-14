@@ -1,5 +1,12 @@
-import { prisma } from '../../config/db.js';
-import { AppError } from '../../utils/response.js';
+import type { Prisma } from '@prisma/client';
+import { Errors } from '../../lib/errors.js';
+import {
+  catalogRepository,
+  type CatalogProductDetailRecord,
+  type CatalogProductListRecord,
+} from './catalog.repository.js';
+
+export type ProductSortOption = 'latest' | 'price_asc' | 'price_desc' | 'rating';
 
 export interface ProductQueryFilters {
   q?: string;
@@ -7,17 +14,139 @@ export interface ProductQueryFilters {
   storeId?: string;
   minPrice?: number;
   maxPrice?: number;
-  sort?: 'latest' | 'price_asc' | 'price_desc' | 'rating';
+  sort?: ProductSortOption;
   page?: number;
   limit?: number;
 }
 
+export function parseProductSort(sort?: string): ProductSortOption | undefined {
+  if (sort === 'latest' || sort === 'price_asc' || sort === 'price_desc' || sort === 'rating') {
+    return sort;
+  }
+  return undefined;
+}
+
+function parseVariantOptionsJson(raw: string | null): Record<string, unknown> | null {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+function computeProductAggregates(
+  ratings: number[],
+  variants: Array<{ price: Prisma.Decimal | number; stockQuantity: number }>
+) {
+  const avgRating =
+    ratings.length > 0 ? ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length : 0;
+  const minPrice = variants.length > 0 ? Math.min(...variants.map((v) => Number(v.price))) : 0;
+  const maxPrice = variants.length > 0 ? Math.max(...variants.map((v) => Number(v.price))) : 0;
+  const totalStock = variants.reduce((sum, v) => sum + v.stockQuantity, 0);
+
+  return {
+    min_price: minPrice,
+    max_price: maxPrice,
+    total_stock: totalStock,
+    rating: Math.round(avgRating * 10) / 10,
+    review_count: ratings.length,
+  };
+}
+
+function mapProductImages(images: Array<{ id: string; imageUrl: string; sortOrder: number }>) {
+  return images.map((img) => ({
+    id: img.id,
+    image_url: img.imageUrl,
+    sort_order: img.sortOrder,
+  }));
+}
+
+function mapProductVariants(
+  variants: Array<{
+    id: string;
+    sku: string | null;
+    label: string;
+    price: Prisma.Decimal | number;
+    stockQuantity: number;
+    optionsJson: string | null;
+  }>
+) {
+  return variants.map((v) => ({
+    id: v.id,
+    sku: v.sku,
+    label: v.label,
+    price: Number(v.price),
+    stock_quantity: v.stockQuantity,
+    options_json: parseVariantOptionsJson(v.optionsJson),
+  }));
+}
+
+function mapCatalogProductSummary(p: CatalogProductListRecord) {
+  const ratings = p.reviews.map((r) => r.rating);
+  const aggregates = computeProductAggregates(ratings, p.variants);
+
+  return {
+    id: p.id,
+    name: p.name,
+    slug: p.slug,
+    description: p.description,
+    status: p.status,
+    ...aggregates,
+    image_url: p.images[0]?.imageUrl || '',
+    store: {
+      id: p.store.id,
+      name: p.store.name,
+      slug: p.store.slug,
+      logo_url: p.store.logoUrl,
+      pickup_location: p.store.pickupLocation,
+    },
+    category: {
+      id: p.category.id,
+      name: p.category.name,
+      slug: p.category.slug,
+    },
+    images: mapProductImages(p.images),
+    variants: mapProductVariants(p.variants),
+  };
+}
+
+function mapCatalogProductDetail(product: CatalogProductDetailRecord) {
+  const ratings = product.reviews.map((r) => r.rating);
+  const aggregates = computeProductAggregates(ratings, product.variants);
+
+  return {
+    id: product.id,
+    name: product.name,
+    slug: product.slug,
+    description: product.description,
+    status: product.status,
+    ...aggregates,
+    image_url: product.images[0]?.imageUrl || '',
+    store: {
+      id: product.store.id,
+      name: product.store.name,
+      slug: product.store.slug,
+      description: product.store.description,
+      logo_url: product.store.logoUrl,
+      pickup_location: product.store.pickupLocation,
+      delivery_available: product.store.deliveryAvailable,
+      delivery_fee: Number(product.store.deliveryFee),
+      status: product.store.status,
+    },
+    category: {
+      id: product.category.id,
+      name: product.category.name,
+      slug: product.category.slug,
+    },
+    images: mapProductImages(product.images),
+    variants: mapProductVariants(product.variants),
+  };
+}
+
 export class CatalogService {
   async getCategories() {
-    const categories = await prisma.category.findMany({
-      where: { isActive: true },
-      orderBy: { name: 'asc' },
-    });
+    const categories = await catalogRepository.findActiveCategories();
 
     return categories.map((c) => ({
       id: c.id,
@@ -33,7 +162,7 @@ export class CatalogService {
     const limit = Math.min(50, Math.max(1, filters.limit || 12));
     const skip = (page - 1) * limit;
 
-    const where: any = {
+    const where: Prisma.ProductWhereInput = {
       status: 'PUBLISHED',
       store: {
         status: 'ACTIVE',
@@ -57,11 +186,14 @@ export class CatalogService {
       where.storeId = filters.storeId;
     }
 
-    // Filter price based on variants
     if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
-      const priceFilter: any = {};
-      if (filters.minPrice !== undefined) priceFilter.gte = filters.minPrice;
-      if (filters.maxPrice !== undefined) priceFilter.lte = filters.maxPrice;
+      const priceFilter: Prisma.DecimalFilter<'ProductVariant'> = {};
+      if (filters.minPrice !== undefined && !Number.isNaN(filters.minPrice)) {
+        priceFilter.gte = filters.minPrice;
+      }
+      if (filters.maxPrice !== undefined && !Number.isNaN(filters.maxPrice)) {
+        priceFilter.lte = filters.maxPrice;
+      }
 
       where.variants = {
         some: {
@@ -71,136 +203,17 @@ export class CatalogService {
       };
     }
 
-    const isCustomSort = filters.sort === 'price_asc' || filters.sort === 'price_desc' || filters.sort === 'rating';
+    const isCustomSort =
+      filters.sort === 'price_asc' || filters.sort === 'price_desc' || filters.sort === 'rating';
 
     let totalItems = 0;
-    let products: any[] = [];
+    let items: ReturnType<typeof mapCatalogProductSummary>[];
 
     if (isCustomSort) {
-      products = await prisma.product.findMany({
-        where,
-        include: {
-          store: {
-            select: {
-              id: true,
-              name: true,
-              slug: true,
-              logoUrl: true,
-              pickupLocation: true,
-            },
-          },
-          category: {
-            select: {
-              id: true,
-              name: true,
-              slug: true,
-            },
-          },
-          images: {
-            orderBy: { sortOrder: 'asc' },
-          },
-          variants: {
-            where: { isActive: true },
-            orderBy: { price: 'asc' },
-          },
-          reviews: {
-            select: { rating: true },
-          },
-        },
-      });
+      const products = await catalogRepository.findAllPublishedProducts(where);
       totalItems = products.length;
-    } else {
-      const orderBy: any = { createdAt: 'desc' };
-      const [count, list] = await Promise.all([
-        prisma.product.count({ where }),
-        prisma.product.findMany({
-          where,
-          skip,
-          take: limit,
-          orderBy,
-          include: {
-            store: {
-              select: {
-                id: true,
-                name: true,
-                slug: true,
-                logoUrl: true,
-                pickupLocation: true,
-              },
-            },
-            category: {
-              select: {
-                id: true,
-                name: true,
-                slug: true,
-              },
-            },
-            images: {
-              orderBy: { sortOrder: 'asc' },
-            },
-            variants: {
-              where: { isActive: true },
-              orderBy: { price: 'asc' },
-            },
-            reviews: {
-              select: { rating: true },
-            },
-          },
-        }),
-      ]);
-      totalItems = count;
-      products = list;
-    }
+      items = products.map(mapCatalogProductSummary);
 
-    const formatted = products.map((p) => {
-      const ratings = p.reviews.map((r: any) => r.rating);
-      const avgRating = ratings.length > 0 ? ratings.reduce((a: number, b: number) => a + b, 0) / ratings.length : 0;
-      const minPrice = p.variants.length > 0 ? Math.min(...p.variants.map((v: any) => Number(v.price))) : 0;
-      const maxPrice = p.variants.length > 0 ? Math.max(...p.variants.map((v: any) => Number(v.price))) : 0;
-      const totalStock = p.variants.reduce((acc: number, v: any) => acc + v.stockQuantity, 0);
-
-      return {
-        id: p.id,
-        name: p.name,
-        slug: p.slug,
-        description: p.description,
-        status: p.status,
-        min_price: minPrice,
-        max_price: maxPrice,
-        total_stock: totalStock,
-        rating: Math.round(avgRating * 10) / 10,
-        review_count: ratings.length,
-        image_url: p.images[0]?.imageUrl || '',
-        store: {
-          id: p.store.id,
-          name: p.store.name,
-          slug: p.store.slug,
-          logo_url: p.store.logoUrl,
-          pickup_location: p.store.pickupLocation,
-        },
-        category: {
-          id: p.category.id,
-          name: p.category.name,
-          slug: p.category.slug,
-        },
-        images: p.images.map((img: any) => ({
-          id: img.id,
-          image_url: img.imageUrl,
-          sort_order: img.sortOrder,
-        })),
-        variants: p.variants.map((v: any) => ({
-          id: v.id,
-          sku: v.sku,
-          label: v.label,
-          price: Number(v.price),
-          stock_quantity: v.stockQuantity,
-          options_json: v.optionsJson ? JSON.parse(v.optionsJson) : null,
-        })),
-      };
-    });
-
-    let items = formatted;
-    if (isCustomSort) {
       if (filters.sort === 'price_asc') {
         items.sort((a, b) => a.min_price - b.min_price);
       } else if (filters.sort === 'price_desc') {
@@ -209,6 +222,10 @@ export class CatalogService {
         items.sort((a, b) => b.rating - a.rating);
       }
       items = items.slice(skip, skip + limit);
+    } else {
+      const paginated = await catalogRepository.findPaginatedPublishedProducts(where, skip, limit);
+      totalItems = paginated.totalItems;
+      items = paginated.items.map(mapCatalogProductSummary);
     }
 
     const totalPages = Math.ceil(totalItems / limit) || 1;
@@ -225,118 +242,16 @@ export class CatalogService {
   }
 
   async getProductById(idOrSlug: string) {
-    const product = await prisma.product.findFirst({
-      where: {
-        OR: [{ id: idOrSlug }, { slug: idOrSlug }],
-      },
-      include: {
-        store: {
-          select: {
-            id: true,
-            name: true,
-            slug: true,
-            description: true,
-            logoUrl: true,
-            pickupLocation: true,
-            deliveryAvailable: true,
-            deliveryFee: true,
-            status: true,
-          },
-        },
-        category: {
-          select: {
-            id: true,
-            name: true,
-            slug: true,
-          },
-        },
-        images: {
-          orderBy: { sortOrder: 'asc' },
-        },
-        variants: {
-          where: { isActive: true },
-          orderBy: { price: 'asc' },
-        },
-        reviews: {
-          select: {
-            id: true,
-            rating: true,
-            reviewText: true,
-            displayNameSnapshot: true,
-            createdAt: true,
-          },
-        },
-      },
-    });
-
+    const product = await catalogRepository.findProductByIdOrSlug(idOrSlug);
     if (!product || product.status !== 'PUBLISHED' || product.store.status !== 'ACTIVE') {
-      throw new AppError(404, 'NOT_FOUND', 'Produk tidak ditemukan atau tidak tersedia.');
+      throw Errors.notFound('Produk tidak ditemukan atau tidak tersedia.');
     }
 
-    const ratings = product.reviews.map((r) => r.rating);
-    const avgRating = ratings.length > 0 ? ratings.reduce((a, b) => a + b, 0) / ratings.length : 0;
-    const minPrice =
-      product.variants.length > 0 ? Math.min(...product.variants.map((v) => Number(v.price))) : 0;
-    const maxPrice =
-      product.variants.length > 0 ? Math.max(...product.variants.map((v) => Number(v.price))) : 0;
-    const totalStock = product.variants.reduce((acc, v) => acc + v.stockQuantity, 0);
-
-    return {
-      id: product.id,
-      name: product.name,
-      slug: product.slug,
-      description: product.description,
-      status: product.status,
-      min_price: minPrice,
-      max_price: maxPrice,
-      total_stock: totalStock,
-      rating: Math.round(avgRating * 10) / 10,
-      review_count: ratings.length,
-      image_url: product.images[0]?.imageUrl || '',
-      store: {
-        id: product.store.id,
-        name: product.store.name,
-        slug: product.store.slug,
-        description: product.store.description,
-        logo_url: product.store.logoUrl,
-        pickup_location: product.store.pickupLocation,
-        delivery_available: product.store.deliveryAvailable,
-        delivery_fee: Number(product.store.deliveryFee),
-        status: product.store.status,
-      },
-      category: {
-        id: product.category.id,
-        name: product.category.name,
-        slug: product.category.slug,
-      },
-      images: product.images.map((img) => ({
-        id: img.id,
-        image_url: img.imageUrl,
-        sort_order: img.sortOrder,
-      })),
-      variants: product.variants.map((v) => ({
-        id: v.id,
-        sku: v.sku,
-        label: v.label,
-        price: Number(v.price),
-        stock_quantity: v.stockQuantity,
-        options_json: v.optionsJson ? JSON.parse(v.optionsJson) : null,
-      })),
-    };
+    return mapCatalogProductDetail(product);
   }
 
   async getProductReviews(productId: string) {
-    const reviews = await prisma.review.findMany({
-      where: { productId },
-      orderBy: { createdAt: 'desc' },
-      select: {
-        id: true,
-        rating: true,
-        reviewText: true,
-        displayNameSnapshot: true,
-        createdAt: true,
-      },
-    });
+    const reviews = await catalogRepository.findProductReviews(productId);
 
     return reviews.map((r) => ({
       id: r.id,
@@ -348,19 +263,7 @@ export class CatalogService {
   }
 
   async getStores() {
-    const stores = await prisma.store.findMany({
-      where: { status: 'ACTIVE' },
-      include: {
-        _count: {
-          select: {
-            products: {
-              where: { status: 'PUBLISHED' },
-            },
-          },
-        },
-      },
-      orderBy: { name: 'asc' },
-    });
+    const stores = await catalogRepository.findActiveStores();
 
     return stores.map((s) => ({
       id: s.id,
@@ -377,23 +280,9 @@ export class CatalogService {
   }
 
   async getStoreById(idOrSlug: string) {
-    const store = await prisma.store.findFirst({
-      where: {
-        OR: [{ id: idOrSlug }, { slug: idOrSlug }],
-      },
-      include: {
-        _count: {
-          select: {
-            products: {
-              where: { status: 'PUBLISHED' },
-            },
-          },
-        },
-      },
-    });
-
+    const store = await catalogRepository.findStoreByIdOrSlug(idOrSlug);
     if (!store || store.status !== 'ACTIVE') {
-      throw new AppError(404, 'NOT_FOUND', 'Gerai toko tidak ditemukan atau tidak aktif.');
+      throw Errors.notFound('Gerai toko tidak ditemukan atau tidak aktif.');
     }
 
     return {
