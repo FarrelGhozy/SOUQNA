@@ -25,9 +25,7 @@ export const uploadService = {
     formData.append('folder', folder);
     formData.append('file', file);
 
-    const { data } = await http.post('/uploads', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    });
+    const { data } = await http.post('/uploads', formData);
     return data.data as UploadResult;
   },
 };

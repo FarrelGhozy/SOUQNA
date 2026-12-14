@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "oxlint --deny-warnings src",
     "lint:fix": "oxlint --fix src",
-    "test": "bun test src/tests/*.test.ts",
+    "test": "VITE_USE_MOCK=true bun test src/tests/*.test.ts",
     "test:integration": "bun test src/tests/integration",
     "verify": "bun run lint && tsc --noEmit && bun run test && vite build"
   },

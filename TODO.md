@@ -261,7 +261,8 @@ Bukti 2026-11-14 (M20):
 - [x] Pembaruan skema Prisma & seed (`seed-admin.ts`, `seed-demo.ts`), migrasi bersih `20261214070024_migrate_better_auth`, serta integrasi `/me` ke `modules/users/`.
 - [x] Modularisasi seluruh domain backend (`users/`, `upload/`, `catalog/`, `cart/`, `checkout/` + `checkout.pricing.ts`, `orders/`, `merchant/`, `wishlist/`, `reviews/`, `chat/`, `admin/`) dengan pola seragam `routes -> schema -> service -> repository`, centralized error handling + Prisma error mapping, dan penutupan M21 `W1` & `W2`.
 - [x] Quality gate ketat `oxlint --deny-warnings src tests prisma` (`0 warnings`, `0 errors`), penghapusan `backend/bruno-collection/`, penambahan CI `backend-quality` di `.github/workflows/ci.yml`, serta sinkronisasi penuh `api-spec/` + `docs/openapi.yaml` + koleksi Bruno `02-auth/`.
-- [ ] Fase berikutnya (Frontend & Mobile): selaraskan `frontend/src/services/auth.service.ts`, `axios-instance.ts`, `useAuthStore.ts`, `m18_real_api_integration.test.ts`, dan `flutter/lib/core/api/api_client.dart` terhadap endpoint Better Auth (`/auth/sign-in/email`, `/auth/sign-up/email`, `/auth/sign-out`, `/auth/request-password-reset`, `/auth/reset-password`, `/auth/change-password`).
+- [x] Adaptasi Frontend Web ke Better Auth & Mode Live (`VITE_USE_MOCK=false`): pembaruan `frontend/src/services/auth.service.ts`, `axios-instance.ts` (`withCredentials: true`, `set-auth-token`, guard FormData & 401), `api-error.ts`, `cart.service.ts` (keranjang tamu + `mergeGuestCartToServer`), `upload.service.ts`, `env.ts`, `ResetPasswordPage.tsx`, dan `m18_real_api_integration.test.ts`.
+- [ ] Fase berikutnya (Mobile Flutter): selaraskan `flutter/lib/core/api/api_client.dart` terhadap endpoint Better Auth (`/auth/sign-in/email`, `/auth/sign-up/email`, `/auth/sign-out`, `/auth/request-password-reset`, `/auth/reset-password`, `/auth/change-password`).
 
 ## Definition of Done demo akhir
 

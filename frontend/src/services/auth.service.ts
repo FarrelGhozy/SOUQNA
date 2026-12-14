@@ -1,4 +1,6 @@
+import type { AxiosResponse } from 'axios';
 import type { MockUser } from '../types/index.js';
+import { cartService } from './cart.service.js';
 import { http } from './http/axios-instance.js';
 import { isMockActive } from './http/env.js';
 import { tokenStorage } from './http/token-storage.js';
@@ -13,74 +15,121 @@ import {
   setSessionUser,
 } from '../mocks/adapter/mock-auth.js';
 
+function extractSessionToken(res: AxiosResponse): string | undefined {
+  const headers = res.headers as Record<string, unknown> | undefined;
+  const headerToken =
+    typeof (headers as { get?: (name: string) => unknown } | undefined)?.get === 'function'
+      ? (headers as { get: (name: string) => unknown }).get('set-auth-token')
+      : (headers?.['set-auth-token'] ?? headers?.['Set-Auth-Token']);
+  const bodyToken = (res.data as { token?: unknown } | undefined)?.token;
+  const candidate = headerToken ?? bodyToken;
+  return typeof candidate === 'string' && candidate.trim().length > 0 ? candidate.trim() : undefined;
+}
+
 export const authService = {
   async login(email: string, password = 'password123'): Promise<MockUser> {
     if (isMockActive()) return authMock.login(email, password);
-    const { data } = await http.post('/auth/login', { email, password });
-    const payload = data.data ?? {};
-    const user = mapUserFromBackend(payload.user, payload.profile);
-    setSessionUser(user, {
-      accessToken: payload.access_token,
-      refreshToken: payload.refresh_token,
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const res = await http.post('/auth/sign-in/email', {
+      email: normalizedEmail,
+      password,
     });
-    return user;
+    const token = extractSessionToken(res);
+    if (token) {
+      tokenStorage.saveTokens(token);
+    }
+
+    await cartService.mergeGuestCartToServer();
+    const me = await this.getMe();
+    if (me) return me;
+
+    const fallback = mapUserFromBackend((res.data as { user?: unknown })?.user ?? res.data);
+    setSessionUser(fallback, token ? { accessToken: token } : undefined);
+    return fallback;
   },
 
   async register(name: string, email: string, password = 'password123'): Promise<MockUser> {
     if (isMockActive()) return authMock.register(name, email, password);
-    const { data } = await http.post('/auth/register', {
-      full_name: name,
-      email,
+
+    const res = await http.post('/auth/sign-up/email', {
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
       password,
     });
-    const payload = data.data ?? {};
-    const user = mapUserFromBackend(payload.user, payload.profile);
-    setSessionUser(user, {
-      accessToken: payload.access_token,
-      refreshToken: payload.refresh_token,
-    });
-    return user;
+    const token = extractSessionToken(res);
+    if (token) {
+      tokenStorage.saveTokens(token);
+    }
+
+    await cartService.mergeGuestCartToServer();
+    const me = await this.getMe();
+    if (me) return me;
+
+    const fallback = mapUserFromBackend((res.data as { user?: unknown })?.user ?? res.data);
+    setSessionUser(fallback, token ? { accessToken: token } : undefined);
+    return fallback;
   },
 
   async loginWithGoogle(idToken: string): Promise<MockUser> {
     if (isMockActive()) return authMock.loginWithGoogle();
-    const { data } = await http.post('/auth/google', { id_token: idToken });
-    const payload = data.data ?? {};
-    const user = mapUserFromBackend(payload.user, payload.profile);
-    setSessionUser(user, {
-      accessToken: payload.access_token,
-      refreshToken: payload.refresh_token,
+
+    const res = await http.post('/auth/sign-in/social', {
+      provider: 'google',
+      idToken: { token: idToken },
     });
-    return user;
+    const token = extractSessionToken(res);
+    if (token) {
+      tokenStorage.saveTokens(token);
+    }
+
+    await cartService.mergeGuestCartToServer();
+    const me = await this.getMe();
+    if (me) return me;
+
+    const fallback = mapUserFromBackend((res.data as { user?: unknown })?.user ?? res.data);
+    setSessionUser(fallback, token ? { accessToken: token } : undefined);
+    return fallback;
   },
 
   async forgotPassword(
     email: string
   ): Promise<{ ok: boolean; message: string; debug_token?: string }> {
     if (isMockActive()) return authMock.forgotPassword(email);
-    const { data } = await http.post('/auth/forgot-password', { email });
+
+    const redirectTo =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}/reset-password`
+        : 'http://localhost:5173/reset-password';
+
+    await http.post('/auth/request-password-reset', {
+      email: email.trim().toLowerCase(),
+      redirectTo,
+    });
+
     return {
       ok: true,
-      message: data.message || 'Tautan pemulihan kata sandi telah dikirimkan.',
+      message:
+        'Jika alamat email terdaftar dalam sistem, instruksi pemulihan kata sandi telah diproses.',
     };
   },
 
   async resetPassword(token: string, newPassword: string): Promise<{ ok: boolean; message: string }> {
     if (isMockActive()) return authMock.resetPassword(token, newPassword);
-    const { data } = await http.post('/auth/reset-password', {
-      token,
-      new_password: newPassword,
+
+    await http.post('/auth/reset-password', {
+      token: token.trim(),
+      newPassword,
     });
     return {
       ok: true,
-      message: data.message || 'Kata sandi berhasil diatur ulang.',
+      message: 'Kata sandi berhasil diatur ulang. Silakan masuk dengan kata sandi baru Anda.',
     };
   },
 
   async logout(): Promise<void> {
     if (!isMockActive()) {
-      const refreshToken = tokenStorage.getRefreshToken();
-      await http.post('/auth/logout', refreshToken ? { refresh_token: refreshToken } : {}).catch(() => {});
+      await http.post('/auth/sign-out', {}).catch(() => {});
     }
     clearMockSession();
   },
@@ -88,6 +137,14 @@ export const authService = {
   async getMe(): Promise<MockUser | null> {
     if (isMockActive()) return authMock.getMe();
     try {
+      if (!tokenStorage.getAccessToken()) {
+        const sessionRes = await http.get('/auth/get-session');
+        const sessionUser = (sessionRes.data as { user?: unknown } | null)?.user;
+        if (!sessionUser) {
+          if (currentSession()) clearMockSession();
+          return null;
+        }
+      }
       const { data } = await http.get('/me');
       if (data.data) {
         const user = mapUserFromBackend(data.data);
@@ -96,6 +153,9 @@ export const authService = {
       }
       return null;
     } catch {
+      if (currentSession() || tokenStorage.getAccessToken()) {
+        clearMockSession();
+      }
       return null;
     }
   },
@@ -122,10 +182,15 @@ export const authService = {
 
   async changePassword(currentPassword: string, newPassword: string): Promise<void> {
     if (isMockActive()) return;
-    await http.put('/me/password', {
-      current_password: currentPassword,
-      new_password: newPassword,
+    const res = await http.post('/auth/change-password', {
+      currentPassword,
+      newPassword,
+      revokeOtherSessions: true,
     });
+    const newToken = extractSessionToken(res);
+    if (newToken) {
+      tokenStorage.saveTokens(newToken);
+    }
   },
 
   getCachedUser(): MockUser | null {

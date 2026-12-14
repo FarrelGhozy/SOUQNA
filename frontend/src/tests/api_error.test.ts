@@ -61,4 +61,28 @@ describe('HTTP Error Normalization (AppApiError)', () => {
     expect(fromUnknown.status).toBe(500);
     expect(fromUnknown.code).toBe('UNKNOWN_ERROR');
   });
+
+  it('localizes native Better Auth error codes into friendly Indonesian messages', () => {
+    const err = new AxiosError(
+      'Request failed',
+      'ERR_BAD_REQUEST',
+      undefined,
+      undefined,
+      {
+        status: 401,
+        statusText: 'Unauthorized',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+        data: {
+          code: 'INVALID_EMAIL_OR_PASSWORD',
+          message: 'Invalid email or password',
+        },
+      }
+    );
+
+    const normalized = normalizeApiError(err);
+    expect(normalized.status).toBe(401);
+    expect(normalized.code).toBe('INVALID_EMAIL_OR_PASSWORD');
+    expect(normalized.message).toBe('Email atau kata sandi tidak cocok.');
+  });
 });

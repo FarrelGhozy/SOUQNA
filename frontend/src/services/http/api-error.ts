@@ -1,6 +1,21 @@
 import { isAxiosError } from 'axios';
 import type { ApiValidationErrorItem } from '../../types/index.js';
 
+const BETTER_AUTH_MESSAGES: Record<string, string> = {
+  INVALID_EMAIL_OR_PASSWORD: 'Email atau kata sandi tidak cocok.',
+  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: 'Email ini sudah terdaftar. Silakan masuk.',
+  USER_ALREADY_EXISTS: 'Email ini sudah terdaftar. Silakan masuk.',
+  PASSWORD_TOO_SHORT: 'Kata sandi terlalu pendek (minimal 6 karakter).',
+  PASSWORD_TOO_LONG: 'Kata sandi terlalu panjang.',
+  INVALID_EMAIL: 'Format alamat email tidak valid.',
+  INVALID_TOKEN: 'Token pemulihan tidak valid atau telah kedaluwarsa.',
+  TOKEN_EXPIRED: 'Token pemulihan telah kedaluwarsa. Silakan minta ulang.',
+  INVALID_PASSWORD: 'Kata sandi saat ini tidak sesuai.',
+  PROVIDER_NOT_FOUND: 'Login Google OAuth belum diaktifkan di server.',
+  TOO_MANY_REQUESTS: 'Terlalu banyak percobaan. Silakan tunggu beberapa saat lagi.',
+  UNAUTHORIZED: 'Sesi Anda tidak valid atau telah berakhir.',
+};
+
 export class AppApiError extends Error {
   public readonly status: number;
   public readonly code: string;
@@ -29,13 +44,10 @@ export function normalizeApiError(error: unknown): AppApiError {
       | { message?: string; code?: string; errors?: ApiValidationErrorItem[] }
       | undefined;
 
-    if (payload?.message) {
-      return new AppApiError(
-        payload.message,
-        status,
-        payload.code || 'API_ERROR',
-        payload.errors
-      );
+    if (payload?.message || payload?.code) {
+      const code = payload.code || 'API_ERROR';
+      const localized = BETTER_AUTH_MESSAGES[code] || payload.message || 'Terjadi kesalahan pada server.';
+      return new AppApiError(localized, status, code, payload.errors);
     }
 
     if (error.code === 'ECONNABORTED') {

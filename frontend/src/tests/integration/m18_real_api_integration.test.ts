@@ -82,18 +82,26 @@ describe('M18 Real API End-to-End Integration Tests (Web to Elysia.js + MySQL)',
     expect(detail!.variants.length).toBeGreaterThan(0);
   });
 
-  it('5. Autentikasi Nyata: POST /auth/login menyimpan JWT access_token & refresh_token', async () => {
+  it('5. Autentikasi Nyata Better Auth: POST /auth/sign-in/email menyimpan session token & memuat peran GET /me', async () => {
     clearTokens();
-    const user = await authService.login('budi@kampus.ac.id', 'password123');
-    expect(user).toBeDefined();
-    expect(user.email).toBe('budi@kampus.ac.id');
-    expect(user.role).toBe('buyer');
+    const buyer = await authService.login('budi@kampus.ac.id', 'password123');
+    expect(buyer).toBeDefined();
+    expect(buyer.email).toBe('budi@kampus.ac.id');
+    expect(buyer.role).toBe('buyer');
+    expect(getAccessToken()).toBeTruthy();
 
-    const accessToken = getAccessToken();
-    const refreshToken = getRefreshToken();
-    expect(accessToken).toBeTruthy();
-    expect(refreshToken).toBeTruthy();
-    expect(typeof accessToken).toBe('string');
+    const merchant = await authService.login('siti@kantin.id', 'password123');
+    expect(merchant.role).toBe('merchant');
+    expect(merchant.hasStore).toBe(true);
+    expect(merchant.store_id).toBe('store-01');
+
+    const admin = await authService.login('admin@souqna.id', 'password123');
+    expect(admin.role).toBe('admin');
+
+    // Login kembali sebagai buyer untuk skenario keranjang & checkout
+    const reBuyer = await authService.login('budi@kampus.ac.id', 'password123');
+    expect(reBuyer.email).toBe('budi@kampus.ac.id');
+    expect(getRefreshToken()).toBeNull();
   });
 
   it('6. Profil Pengguna: GET /me & PATCH /me menggunakan Bearer Token Interceptor', async () => {
@@ -155,17 +163,26 @@ describe('M18 Real API End-to-End Integration Tests (Web to Elysia.js + MySQL)',
     expect(orderDetail.items.length).toBeGreaterThan(0);
   });
 
-  it('10. HTTP Response Interceptor: Menangani 401 Unauthorized via /auth/refresh otomatis', async () => {
-    const validRefreshToken = getRefreshToken();
-    expect(validRefreshToken).toBeTruthy();
+  it('10. Better Auth Session Lifecycle: HTTP 401 membersihkan token dan sign-out mencabut sesi', async () => {
+    const validToken = getAccessToken();
+    expect(validToken).toBeTruthy();
 
-    saveTokens('invalid-expired-jwt-token-testing', validRefreshToken!);
+    // Uji 401 dengan token invalid -> membersihkan access_token lokal secara aman
+    saveTokens('invalid-expired-session-token');
+    await expect(ordersService.getOrders()).rejects.toThrow();
+    expect(getAccessToken()).toBeNull();
 
-    const orders = await ordersService.getOrders();
-    expect(Array.isArray(orders)).toBe(true);
+    // Login kembali dan uji sign-out mencabut sesi di backend
+    await authService.login('budi@kampus.ac.id', 'password123');
+    const activeToken = getAccessToken();
+    expect(activeToken).toBeTruthy();
 
-    const newAccessToken = getAccessToken();
-    expect(newAccessToken).toBeTruthy();
-    expect(newAccessToken).not.toBe('invalid-expired-jwt-token-testing');
+    await authService.logout();
+    expect(getAccessToken()).toBeNull();
+
+    // Token lama yang sudah sign-out tidak lagi sah dipakai di backend
+    saveTokens(activeToken!);
+    const afterLogoutMe = await authService.getMe();
+    expect(afterLogoutMe).toBeNull();
   });
 });

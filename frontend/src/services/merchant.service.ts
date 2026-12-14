@@ -7,7 +7,6 @@ import {
   mapVariantFromBackend,
 } from './mappers/catalog.mapper.js';
 import { mapOrderFromBackend } from './mappers/order.mapper.js';
-import { attachStore } from '../mocks/adapter/mock-auth.js';
 import { merchantMock } from '../mocks/adapter/merchant.adapter.js';
 import { authService } from './auth.service.js';
 
@@ -40,7 +39,6 @@ export const merchantService = {
       logo_url: input.logo_url || undefined,
     });
     const s = mapStoreFromBackend(data.data);
-    attachStore(s.id);
     await authService.getMe().catch(() => null);
     return s;
   },

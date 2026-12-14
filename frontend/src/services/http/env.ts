@@ -3,6 +3,12 @@ export function getEnv(key: string, fallback: string): string {
     return process.env[key]!;
   }
   try {
+    if (key === 'VITE_USE_MOCK' && import.meta.env?.VITE_USE_MOCK !== undefined) {
+      return String(import.meta.env.VITE_USE_MOCK);
+    }
+    if (key === 'VITE_API_BASE_URL' && import.meta.env?.VITE_API_BASE_URL !== undefined) {
+      return String(import.meta.env.VITE_API_BASE_URL);
+    }
     const meta = import.meta as unknown as { env?: Record<string, string | undefined> };
     if (meta.env && meta.env[key] !== undefined) {
       return String(meta.env[key]);

@@ -1,17 +1,7 @@
-import axios, { create, isAxiosError, type AxiosInstance, type InternalAxiosRequestConfig } from 'axios';
+import { create, isAxiosError, type AxiosInstance, type AxiosResponse } from 'axios';
 import { API_BASE_URL } from './env.js';
 import { tokenStorage } from './token-storage.js';
 import { normalizeApiError } from './api-error.js';
-
-interface RetryableRequestConfig extends InternalAxiosRequestConfig {
-  hasRetried?: boolean;
-}
-
-type QueueItem = {
-  resolve: (value: unknown) => void;
-  reject: (error: unknown) => void;
-  config: RetryableRequestConfig;
-};
 
 let onAuthExpiredHandler: (() => void) | null = null;
 
@@ -22,10 +12,26 @@ export function registerAuthExpiredHandler(handler: (() => void) | null): void {
 export const http: AxiosInstance = create({
   baseURL: API_BASE_URL,
   timeout: 10000,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
 });
+
+function readAuthTokenHeader(headers: unknown): string | undefined {
+  if (!headers || typeof headers !== 'object') return undefined;
+  const rec = headers as Record<string, unknown>;
+  const raw =
+    typeof (rec as { get?: (name: string) => unknown }).get === 'function'
+      ? (rec as { get: (name: string) => unknown }).get('set-auth-token')
+      : (rec['set-auth-token'] ?? rec['Set-Auth-Token']);
+  return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : undefined;
+}
+
+function isAuthEndpoint(url?: string): boolean {
+  if (!url) return false;
+  return url.includes('/auth/');
+}
 
 http.interceptors.request.use(
   (config) => {
@@ -33,91 +39,39 @@ http.interceptors.request.use(
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    if (typeof FormData !== 'undefined' && config.data instanceof FormData && config.headers) {
+      delete config.headers['Content-Type'];
+    }
     return config;
   },
   (error) => Promise.reject(normalizeApiError(error))
 );
 
-let isRefreshing = false;
-let failedQueue: QueueItem[] = [];
-
-function processQueue(error: unknown, token: string | null = null): void {
-  for (const item of failedQueue) {
-    if (error) {
-      item.reject(error);
-    } else {
-      if (token && item.config.headers) {
-        item.config.headers.Authorization = `Bearer ${token}`;
-      }
-      item.resolve(http(item.config));
-    }
-  }
-  failedQueue = [];
-}
-
-function shouldSkipRefresh(url?: string): boolean {
-  if (!url) return false;
-  return (
-    url.includes('/auth/login') ||
-    url.includes('/auth/register') ||
-    url.includes('/auth/refresh') ||
-    url.includes('/auth/google')
-  );
-}
-
 http.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const originalRequest = error?.config as RetryableRequestConfig | undefined;
+  (response: AxiosResponse) => {
+    const rotatedToken = readAuthTokenHeader(response.headers);
+    if (rotatedToken) {
+      tokenStorage.saveTokens(rotatedToken);
+    }
+    return response;
+  },
+  (error) => {
+    if (isAxiosError(error) && error.response?.status === 401) {
+      const url = error.config?.url;
+      const hadBearerToken = Boolean(tokenStorage.getAccessToken());
 
-    if (
-      isAxiosError(error) &&
-      error.response?.status === 401 &&
-      originalRequest &&
-      !originalRequest.hasRetried &&
-      !shouldSkipRefresh(originalRequest.url)
-    ) {
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject, config: originalRequest });
-        });
-      }
-
-      originalRequest.hasRetried = true;
-      isRefreshing = true;
-
-      const refreshToken = tokenStorage.getRefreshToken();
-      if (!refreshToken) {
-        isRefreshing = false;
+      if (!isAuthEndpoint(url)) {
         tokenStorage.clearTokens();
-        return Promise.reject(normalizeApiError(error));
-      }
 
-      try {
-        const { data } = await axios.post(`${API_BASE_URL}/auth/refresh`, {
-          refresh_token: refreshToken,
-        });
-        const newAccess = String(data?.data?.access_token ?? '');
-        const newRefresh = data?.data?.refresh_token ? String(data.data.refresh_token) : undefined;
-        tokenStorage.saveTokens(newAccess, newRefresh);
-
-        if (originalRequest.headers) {
-          originalRequest.headers.Authorization = `Bearer ${newAccess}`;
+        // Saat memeriksa /me (mis. saat refresh halaman), bersihkan sesi secara senyap tanpa toast paksa
+        const isSilentMeCheck = url === '/me' || url === '/auth/get-session';
+        if (hadBearerToken && !isSilentMeCheck) {
+          if (onAuthExpiredHandler) {
+            onAuthExpiredHandler();
+          } else if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('souqna:auth-changed'));
+          }
         }
-        processQueue(null, newAccess);
-        return http(originalRequest);
-      } catch (refreshErr) {
-        const normalized = normalizeApiError(refreshErr);
-        processQueue(normalized, null);
-        tokenStorage.clearTokens();
-        if (onAuthExpiredHandler) {
-          onAuthExpiredHandler();
-        } else if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('souqna:auth-changed'));
-        }
-        return Promise.reject(normalized);
-      } finally {
-        isRefreshing = false;
       }
     }
 

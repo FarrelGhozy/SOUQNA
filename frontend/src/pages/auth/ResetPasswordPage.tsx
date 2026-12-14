@@ -12,6 +12,8 @@ export function ResetPasswordPage() {
 
   const [email, setEmail] = useState('');
   const [debugToken, setDebugToken] = useState('');
+  const [manualToken, setManualToken] = useState('');
+  const [requestSubmitted, setRequestSubmitted] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
@@ -22,7 +24,7 @@ export function ResetPasswordPage() {
   const toast = useToast();
   const navigate = useNavigate();
 
-  const effectiveToken = debugToken || tokenParam;
+  const effectiveToken = manualToken.trim() || debugToken || tokenParam;
   const step: 'request' | 'reset' = effectiveToken ? 'reset' : 'request';
 
   const handleRequestLink = async (e: React.FormEvent) => {
@@ -42,6 +44,7 @@ export function ResetPasswordPage() {
           'Mode Demo: Tautan pemulihan dibuat secara simulasi. Silakan masukkan kata sandi baru Anda di bawah.'
         );
       } else {
+        setRequestSubmitted(true);
         setInfoMessage(res.message);
       }
       toast.success(res.message);
@@ -125,6 +128,18 @@ export function ResetPasswordPage() {
           >
             Kirim Tautan Pemulihan
           </Button>
+
+          {requestSubmitted && (
+            <div style={{ marginTop: 'var(--space-2)' }}>
+              <Input
+                label="Sudah menerima token reset?"
+                placeholder="Tempel token pemulihan di sini untuk melanjutkan"
+                value={manualToken}
+                onChange={(e) => setManualToken(e.target.value)}
+                helperText="Buka tautan pada email Anda, atau tempel parameter ?token= di sini."
+              />
+            </div>
+          )}
         </form>
       ) : (
         <form
