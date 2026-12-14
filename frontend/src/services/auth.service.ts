@@ -4,7 +4,14 @@ import { isMockActive } from './http/env.js';
 import { tokenStorage } from './http/token-storage.js';
 import { mapUserFromBackend } from './mappers/auth.mapper.js';
 import { authMock } from '../mocks/adapter/auth.adapter.js';
-import { logout as clearMockSession, setSessionUser } from '../mocks/adapter/mock-auth.js';
+import {
+  currentSession,
+  isSellerMode as readSellerMode,
+  loginAs as mockLoginAs,
+  logout as clearMockSession,
+  setSellerMode as writeSellerMode,
+  setSessionUser,
+} from '../mocks/adapter/mock-auth.js';
 
 export const authService = {
   async login(email: string, password = 'password123'): Promise<MockUser> {
@@ -119,5 +126,28 @@ export const authService = {
       current_password: currentPassword,
       new_password: newPassword,
     });
+  },
+
+  getCachedUser(): MockUser | null {
+    return currentSession();
+  },
+
+  setCachedUser(user: MockUser): void {
+    setSessionUser(user);
+  },
+
+  loginAs(role: MockUser['role']): MockUser {
+    if (!isMockActive()) {
+      throw new Error('Akun demo cepat hanya tersedia pada mode mock.');
+    }
+    return mockLoginAs(role);
+  },
+
+  getSellerMode(): boolean {
+    return readSellerMode();
+  },
+
+  setSellerMode(active: boolean): void {
+    writeSellerMode(active);
   },
 };

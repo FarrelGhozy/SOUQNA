@@ -1,7 +1,16 @@
-import { createBrowserRouter, Outlet } from 'react-router-dom';
-import { PublicLayout, AuthLayout, AccountLayout, MerchantLayout, AdminLayout } from '../layouts/layouts.js';
-import { ChatProvider } from '../components/chat/ChatContext.js';
+import { lazy, useEffect } from 'react';
+import { createBrowserRouter, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import {
+  AccountLayout,
+  AdminLayout,
+  AuthLayout,
+  MerchantLayout,
+  PublicLayout,
+} from '../layouts/index.js';
 import { FloatingChatWidget } from '../components/chat/FloatingChatWidget.js';
+import { useAuthStore } from '../stores/useAuthStore.js';
+import { useCartStore } from '../stores/useCartStore.js';
+import { registerChatAuthRequiredHandler } from '../stores/useChatStore.js';
 import { HomePage } from '../pages/HomePage.js';
 import { SearchPage } from '../pages/SearchPage.js';
 import { ProductDetailPage } from '../pages/ProductDetailPage.js';
@@ -16,31 +25,93 @@ import { CheckoutPage } from '../pages/CheckoutPage.js';
 import { CheckoutSuccessPage } from '../pages/CheckoutSuccessPage.js';
 import { OrdersPage } from '../pages/OrdersPage.js';
 import { OrderDetailPage } from '../pages/OrderDetailPage.js';
-import { MerchantOrdersPage } from '../pages/MerchantOrdersPage.js';
 import { BecomeMerchantPage } from '../pages/BecomeMerchantPage.js';
-import { MerchantDashboardPage } from '../pages/MerchantDashboardPage.js';
-import { MerchantProductsPage } from '../pages/MerchantProductsPage.js';
-import { MerchantProductFormPage } from '../pages/MerchantProductFormPage.js';
-import { StoreProfilePage } from '../pages/StoreProfilePage.js';
 import { WishlistPage } from '../pages/WishlistPage.js';
 import { ChatPage } from '../pages/ChatPage.js';
-import { AdminDashboardPage } from '../pages/AdminDashboardPage.js';
-import { AdminUsersPage } from '../pages/AdminUsersPage.js';
-import { AdminStoresPage } from '../pages/AdminStoresPage.js';
-import { AdminCategoriesPage } from '../pages/AdminCategoriesPage.js';
-import { AdminProductsPage } from '../pages/AdminProductsPage.js';
-import { AdminOrdersPage } from '../pages/AdminOrdersPage.js';
-import { AdminVouchersPage } from '../pages/AdminVouchersPage.js';
-import { AdminAuditLogsPage } from '../pages/AdminAuditLogsPage.js';
 import { NotFoundPage } from '../pages/NotFoundPage.js';
-import { RequireAuth, RequireMerchant, RequireAdmin } from './guards.js';
+import { RequireAdmin, RequireAuth, RequireMerchant } from './guards.js';
+
+const MerchantDashboardPage = lazy(() =>
+  import('../pages/MerchantDashboardPage.js').then((m) => ({ default: m.MerchantDashboardPage }))
+);
+const StoreProfilePage = lazy(() =>
+  import('../pages/StoreProfilePage.js').then((m) => ({ default: m.StoreProfilePage }))
+);
+const MerchantProductsPage = lazy(() =>
+  import('../pages/MerchantProductsPage.js').then((m) => ({ default: m.MerchantProductsPage }))
+);
+const MerchantProductFormPage = lazy(() =>
+  import('../pages/MerchantProductFormPage.js').then((m) => ({ default: m.MerchantProductFormPage }))
+);
+const MerchantOrdersPage = lazy(() =>
+  import('../pages/MerchantOrdersPage.js').then((m) => ({ default: m.MerchantOrdersPage }))
+);
+
+const AdminDashboardPage = lazy(() =>
+  import('../pages/AdminDashboardPage.js').then((m) => ({ default: m.AdminDashboardPage }))
+);
+const AdminUsersPage = lazy(() =>
+  import('../pages/AdminUsersPage.js').then((m) => ({ default: m.AdminUsersPage }))
+);
+const AdminStoresPage = lazy(() =>
+  import('../pages/AdminStoresPage.js').then((m) => ({ default: m.AdminStoresPage }))
+);
+const AdminCategoriesPage = lazy(() =>
+  import('../pages/AdminCategoriesPage.js').then((m) => ({ default: m.AdminCategoriesPage }))
+);
+const AdminProductsPage = lazy(() =>
+  import('../pages/AdminProductsPage.js').then((m) => ({ default: m.AdminProductsPage }))
+);
+const AdminOrdersPage = lazy(() =>
+  import('../pages/AdminOrdersPage.js').then((m) => ({ default: m.AdminOrdersPage }))
+);
+const AdminVouchersPage = lazy(() =>
+  import('../pages/AdminVouchersPage.js').then((m) => ({ default: m.AdminVouchersPage }))
+);
+const AdminAuditLogsPage = lazy(() =>
+  import('../pages/AdminAuditLogsPage.js').then((m) => ({ default: m.AdminAuditLogsPage }))
+);
 
 function RootApp() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const hydrate = useAuthStore((s) => s.hydrate);
+  const setSessionFromExternal = useAuthStore((s) => s.setSessionFromExternal);
+  const loadCart = useCartStore((s) => s.loadCart);
+
+  useEffect(() => {
+    void hydrate();
+  }, [hydrate]);
+
+  useEffect(() => {
+    registerChatAuthRequiredHandler(() => {
+      navigate('/login', { state: { from: location.pathname + location.search } });
+    });
+    return () => {
+      registerChatAuthRequiredHandler(null);
+    };
+  }, [navigate, location.pathname, location.search]);
+
+  useEffect(() => {
+    const handleExternalAuth = () => setSessionFromExternal();
+    const handleExternalCart = () => {
+      void loadCart().catch(() => {});
+    };
+    window.addEventListener('souqna:auth-changed', handleExternalAuth);
+    window.addEventListener('souqna:cart-changed', handleExternalCart);
+    window.addEventListener('storage', handleExternalAuth);
+    return () => {
+      window.removeEventListener('souqna:auth-changed', handleExternalAuth);
+      window.removeEventListener('souqna:cart-changed', handleExternalCart);
+      window.removeEventListener('storage', handleExternalAuth);
+    };
+  }, [setSessionFromExternal, loadCart]);
+
   return (
-    <ChatProvider>
+    <>
       <Outlet />
       <FloatingChatWidget />
-    </ChatProvider>
+    </>
   );
 }
 

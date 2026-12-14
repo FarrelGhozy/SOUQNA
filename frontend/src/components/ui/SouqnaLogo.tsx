@@ -116,19 +116,11 @@ export function SouqnaLogo({
   ...props
 }: SouqnaLogoProps) {
   const isDark = theme === 'dark';
-  const navyTextColor = isDark ? '#FFFFFF' : 'var(--unida-navy, #0B2A4A)';
-  const goldColor = 'var(--unida-gold, #D4AF37)';
 
   const markSizes: Record<'sm' | 'md' | 'lg', number> = {
     sm: 22,
     md: 28,
     lg: 44,
-  };
-
-  const textSizes: Record<'sm' | 'md' | 'lg', string> = {
-    sm: '16px',
-    md: '21px',
-    lg: '30px',
   };
 
   const markHeights: Record<'sm' | 'md' | 'lg', number> = {

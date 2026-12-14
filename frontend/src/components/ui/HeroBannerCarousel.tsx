@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from './Button.js';
 import { ChevronLeftIcon, ChevronRightIcon, StoreIcon } from './Icons.js';
@@ -57,50 +57,32 @@ const SLIDES: Slide[] = [
 
 export function HeroBannerCarousel() {
   const [current, setCurrent] = useState(0);
-  const [isHovered, setIsHovered] = useState(false);
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
   const navigate = useNavigate();
 
-  const nextSlide = () => {
+  const nextSlide = useCallback(() => {
     setCurrent((prev) => (prev + 1) % SLIDES.length);
-  };
+  }, []);
 
-  const prevSlide = () => {
+  const prevSlide = useCallback(() => {
     setCurrent((prev) => (prev - 1 + SLIDES.length) % SLIDES.length);
-  };
+  }, []);
 
   useEffect(() => {
-    if (isHovered) return;
-    timerRef.current = setTimeout(() => {
-      nextSlide();
+    const timer = setTimeout(() => {
+      setCurrent((current + 1) % SLIDES.length);
     }, 6000);
     return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
+      clearTimeout(timer);
     };
-  }, [current, isHovered]);
+  }, [current]);
 
   const slide = SLIDES[current];
 
   return (
-    <div
-      role="region"
+    <section
+      className="hero-carousel"
       aria-label="Banner Promosi Utama"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      style={{
-        position: 'relative',
-        borderRadius: 'var(--radius-lg)',
-        overflow: 'hidden',
-        background: slide.gradient,
-        color: 'var(--surface)',
-        boxShadow: 'var(--shadow-md)',
-        transition: 'background 0.8s ease-in-out',
-        minHeight: 280,
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'center',
-        border: '1px solid rgba(212, 175, 55, 0.25)',
-      }}
+      style={{ background: slide.gradient }}
     >
       {/* Background Graphic Decor */}
       <div
@@ -208,25 +190,7 @@ export function HeroBannerCarousel() {
           </Button>
 
           {slide.secondaryCtaText && slide.secondaryCtaLink && (
-            <Link
-              to={slide.secondaryCtaLink}
-              style={{
-                color: 'var(--surface)',
-                fontSize: '14px',
-                fontWeight: 600,
-                textDecoration: 'none',
-                padding: '8px 14px',
-                borderRadius: 'var(--radius-sm)',
-                background: 'rgba(255, 255, 255, 0.12)',
-                border: '1px solid rgba(255, 255, 255, 0.25)',
-                transition: 'background var(--transition-fast)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.22)')}
-              onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.12)')}
-            >
+            <Link to={slide.secondaryCtaLink} className="hero-secondary-link">
               <StoreIcon size={14} />
               <span>{slide.secondaryCtaText}</span>
             </Link>
@@ -239,27 +203,7 @@ export function HeroBannerCarousel() {
         type="button"
         onClick={prevSlide}
         aria-label="Slide Sebelumnya"
-        style={{
-          position: 'absolute',
-          left: 12,
-          top: '50%',
-          transform: 'translateY(-50%)',
-          width: 36,
-          height: 36,
-          borderRadius: '50%',
-          background: 'rgba(7, 29, 52, 0.65)',
-          border: '1px solid rgba(255, 255, 255, 0.2)',
-          color: 'var(--surface)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          cursor: 'pointer',
-          zIndex: 2,
-          backdropFilter: 'blur(4px)',
-          transition: 'background var(--transition-fast)',
-        }}
-        onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--unida-navy)')}
-        onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(7, 29, 52, 0.65)')}
+        className="hero-nav-btn prev"
       >
         <ChevronLeftIcon size={20} />
       </button>
@@ -268,27 +212,7 @@ export function HeroBannerCarousel() {
         type="button"
         onClick={nextSlide}
         aria-label="Slide Berikutnya"
-        style={{
-          position: 'absolute',
-          right: 12,
-          top: '50%',
-          transform: 'translateY(-50%)',
-          width: 36,
-          height: 36,
-          borderRadius: '50%',
-          background: 'rgba(7, 29, 52, 0.65)',
-          border: '1px solid rgba(255, 255, 255, 0.2)',
-          color: 'var(--surface)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          cursor: 'pointer',
-          zIndex: 2,
-          backdropFilter: 'blur(4px)',
-          transition: 'background var(--transition-fast)',
-        }}
-        onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--unida-navy)')}
-        onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(7, 29, 52, 0.65)')}
+        className="hero-nav-btn next"
       >
         <ChevronRightIcon size={20} />
       </button>
@@ -328,6 +252,6 @@ export function HeroBannerCarousel() {
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }

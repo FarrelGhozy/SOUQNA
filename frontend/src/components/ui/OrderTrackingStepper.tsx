@@ -133,7 +133,6 @@ export function OrderTrackingStepper({ status, deliveryMethod = 'pickup' }: Orde
         {steps.map((s, idx) => {
           const isPassed = idx < currentStep;
           const isCurrent = idx === currentStep;
-          const isPending = idx > currentStep;
           const StepIcon = s.icon;
 
           return (

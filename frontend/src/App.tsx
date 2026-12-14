@@ -1,11 +1,13 @@
 import { RouterProvider } from 'react-router-dom';
+import { ErrorBoundary } from './components/common/ErrorBoundary.js';
+import { ToastViewport } from './components/ui/ToastViewport.js';
 import { router } from './routes/router.js';
-import { ToastProvider } from './components/ui/ToastContext.js';
 
 export default function App() {
   return (
-    <ToastProvider>
+    <ErrorBoundary>
       <RouterProvider router={router} />
-    </ToastProvider>
+      <ToastViewport />
+    </ErrorBoundary>
   );
 }
