@@ -25,6 +25,7 @@ export interface CartDetailed {
   stock_quantity: number;
   purchasable: boolean;
   block_reason?: string;
+  image_url?: string;
   delivery_available?: boolean;
 }
 
@@ -93,6 +94,7 @@ export interface OrderStatusHistory {
 
 export interface StoreBreakdown {
   store_id: string;
+  store_name: string;
   lines: CartDetailed[];
   delivery_method: FulfillmentMethod;
   delivery_fee: number;
@@ -127,7 +129,7 @@ export type OrderAction =
   | 'cancel'
   | 'accept'
   | 'reject'
-  | 'ready_for_pickup'
-  | 'out_for_delivery'
-  | 'confirm_received'
-  | 'mark_paid';
+  | 'ready-for-pickup'
+  | 'out-for-delivery'
+  | 'confirm-received'
+  | 'mark-paid';

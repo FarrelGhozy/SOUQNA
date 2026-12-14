@@ -27,6 +27,7 @@
     "jsx-a11y/control-has-associated-label": "warn",
     "jsx-a11y/prefer-tag-over-role": "warn",
     "jsx-a11y/no-noninteractive-element-interactions": "warn",
-    "unicorn/no-single-promise-in-promise-methods": "warn"
+    "unicorn/no-single-promise-in-promise-methods": "warn",
+    "unicorn/no-array-sort": "off"
   }
 }
