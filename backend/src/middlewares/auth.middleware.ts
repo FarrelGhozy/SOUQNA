@@ -1,6 +1,6 @@
 import { Elysia } from 'elysia';
 import { prisma } from '../config/db.js';
-import { verifyAccessToken, type JwtUserPayload } from '../utils/auth-crypto.js';
+import { verifyAccessToken } from '../utils/auth-crypto.js';
 import { AppError } from '../utils/response.js';
 
 export interface AuthContextUser {

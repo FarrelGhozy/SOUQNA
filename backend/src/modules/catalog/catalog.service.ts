@@ -110,7 +110,7 @@ export class CatalogService {
       });
       totalItems = products.length;
     } else {
-      let orderBy: any = { createdAt: 'desc' };
+      const orderBy: any = { createdAt: 'desc' };
       const [count, list] = await Promise.all([
         prisma.product.count({ where }),
         prisma.product.findMany({

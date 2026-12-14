@@ -7,8 +7,10 @@
   "scripts": {
     "dev": "bun --env-file=.env --watch src/index.ts",
     "test": "bun test",
+    "lint": "oxlint src tests prisma",
+    "lint:fix": "oxlint --fix src tests prisma",
     "typecheck": "tsc --noEmit",
-    "verify": "tsc --noEmit && bun test",
+    "verify": "bun run lint && bun run typecheck && bun test",
     "prisma:exec": "bun --env-file=.env -e \"import './src/config/env.ts'; process.exit(Bun.spawnSync(['bunx', 'prisma', ...process.argv.slice(1)], { stdio: ['inherit', 'inherit', 'inherit'], env: process.env }).exitCode)\" --",
     "prisma:generate": "bun run prisma:exec generate",
     "prisma:migrate": "bun run prisma:exec migrate dev",
@@ -23,6 +25,7 @@
   },
   "devDependencies": {
     "@types/bun": "latest",
+    "oxlint": "^1.97.0",
     "prisma": "^6.4.1",
     "typescript": "^7.0.2"
   },

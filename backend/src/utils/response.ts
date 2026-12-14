@@ -1,3 +1,5 @@
+export { AppError } from '../lib/errors.js';
+
 export interface ApiSuccessResponse<T> {
   success: true;
   message: string;
@@ -44,23 +46,4 @@ export function okPage<T>(
     data,
     meta,
   };
-}
-
-export class AppError extends Error {
-  public statusCode: number;
-  public code: string;
-  public errors?: Array<{ field: string; message: string }>;
-
-  constructor(
-    statusCode: number,
-    code: string,
-    message: string,
-    errors?: Array<{ field: string; message: string }>
-  ) {
-    super(message);
-    this.name = 'AppError';
-    this.statusCode = statusCode;
-    this.code = code;
-    this.errors = errors;
-  }
 }
