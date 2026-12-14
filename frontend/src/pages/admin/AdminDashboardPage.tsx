@@ -1,34 +1,42 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../lib/api-client.js';
-import { formatIDR } from '../lib/format.js';
-import { OrderStatusBadge } from '../components/ui/Badge.js';
-import { Skeleton } from '../components/ui/Skeleton.js';
-import { Alert } from '../components/ui/Alert.js';
+import { Alert } from '../../components/ui/Alert.js';
+import { OrderStatusBadge } from '../../components/ui/Badge.js';
+import { Skeleton } from '../../components/ui/Skeleton.js';
+import { adminService } from '../../services/admin.service.js';
+import type { AdminStats } from '../../types/index.js';
+import { formatIDR } from '../../utils/format.js';
 
 export function AdminDashboardPage() {
-  const [s, setS] = useState<Awaited<ReturnType<typeof api.getAdminStats>> | null>(null);
+  const [s, setS] = useState<AdminStats | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    (async () => {
-      try {
-        setLoading(true);
-        setS(await api.getAdminStats());
-      } catch (e) {
-        setErr(e instanceof Error ? e.message : 'Gagal memuat statistik admin.');
-      } finally {
-        setLoading(false);
-      }
-    })();
+    let active = true;
+    void adminService
+      .getAdminStats()
+      .then((stats) => {
+        if (!active) return;
+        setS(stats);
+        setErr(null);
+      })
+      .catch((e) => {
+        if (active) setErr(e instanceof Error ? e.message : 'Gagal memuat statistik admin.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+      <div className="page-stack">
         <Skeleton height={60} width="40%" />
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-4)' }}>
+        <div className="stat-grid">
           {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
             <Skeleton key={i} height={110} borderRadius="var(--radius-md)" />
           ))}
@@ -51,8 +59,7 @@ export function AdminDashboardPage() {
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
-      {/* Header */}
+    <div className="page-stack">
       <div>
         <h1 style={{ fontSize: '24px', margin: 0 }}>Dashboard Administrator</h1>
         <p style={{ color: 'var(--muted)', fontSize: '14px', marginTop: 4 }}>
@@ -60,8 +67,7 @@ export function AdminDashboardPage() {
         </p>
       </div>
 
-      {/* 8 Stats Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-4)' }}>
+      <div className="stat-grid">
         {statCards.map((c) => (
           <div
             key={c.label}
@@ -88,7 +94,6 @@ export function AdminDashboardPage() {
         ))}
       </div>
 
-      {/* Orders Distribution Breakdown */}
       <div className="card">
         <div className="card-header">
           <h2 style={{ fontSize: '16px', margin: 0 }}>Distribusi Status Pesanan Kampus</h2>
@@ -100,7 +105,7 @@ export function AdminDashboardPage() {
           {Object.keys(s.ordersByStatus).length === 0 ? (
             <p style={{ color: 'var(--muted)', fontSize: '13px', margin: 0 }}>Belum ada pesanan.</p>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-3)' }}>
+            <div className="stat-grid">
               {Object.entries(s.ordersByStatus).map(([st, count]) => (
                 <div
                   key={st}

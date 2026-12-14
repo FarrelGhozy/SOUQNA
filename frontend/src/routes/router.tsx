@@ -56,28 +56,30 @@ const MerchantOrdersPage = lazy(() =>
 );
 
 const AdminDashboardPage = lazy(() =>
-  import('../pages/AdminDashboardPage.js').then((m) => ({ default: m.AdminDashboardPage }))
+  import('../pages/admin/AdminDashboardPage.js').then((m) => ({ default: m.AdminDashboardPage }))
 );
 const AdminUsersPage = lazy(() =>
-  import('../pages/AdminUsersPage.js').then((m) => ({ default: m.AdminUsersPage }))
+  import('../pages/admin/AdminUsersPage.js').then((m) => ({ default: m.AdminUsersPage }))
 );
 const AdminStoresPage = lazy(() =>
-  import('../pages/AdminStoresPage.js').then((m) => ({ default: m.AdminStoresPage }))
+  import('../pages/admin/AdminStoresPage.js').then((m) => ({ default: m.AdminStoresPage }))
 );
 const AdminCategoriesPage = lazy(() =>
-  import('../pages/AdminCategoriesPage.js').then((m) => ({ default: m.AdminCategoriesPage }))
+  import('../pages/admin/AdminCategoriesPage.js').then((m) => ({
+    default: m.AdminCategoriesPage,
+  }))
 );
 const AdminProductsPage = lazy(() =>
-  import('../pages/AdminProductsPage.js').then((m) => ({ default: m.AdminProductsPage }))
+  import('../pages/admin/AdminProductsPage.js').then((m) => ({ default: m.AdminProductsPage }))
 );
 const AdminOrdersPage = lazy(() =>
-  import('../pages/AdminOrdersPage.js').then((m) => ({ default: m.AdminOrdersPage }))
+  import('../pages/admin/AdminOrdersPage.js').then((m) => ({ default: m.AdminOrdersPage }))
 );
 const AdminVouchersPage = lazy(() =>
-  import('../pages/AdminVouchersPage.js').then((m) => ({ default: m.AdminVouchersPage }))
+  import('../pages/admin/AdminVouchersPage.js').then((m) => ({ default: m.AdminVouchersPage }))
 );
 const AdminAuditLogsPage = lazy(() =>
-  import('../pages/AdminAuditLogsPage.js').then((m) => ({ default: m.AdminAuditLogsPage }))
+  import('../pages/admin/AdminAuditLogsPage.js').then((m) => ({ default: m.AdminAuditLogsPage }))
 );
 
 function RootApp() {
