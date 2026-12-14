@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../lib/api-client.js';
-import { formatDateWIB, formatIDR } from '../lib/format.js';
-import type { Order, Product, Store } from '../types/index.js';
-import { Button } from '../components/ui/Button.js';
-import { OrderStatusBadge } from '../components/ui/Badge.js';
-import { Skeleton } from '../components/ui/Skeleton.js';
-import { Alert } from '../components/ui/Alert.js';
+import { Alert } from '../../components/ui/Alert.js';
+import { OrderStatusBadge } from '../../components/ui/Badge.js';
+import { Button } from '../../components/ui/Button.js';
+import { Skeleton } from '../../components/ui/Skeleton.js';
+import { merchantService } from '../../services/merchant.service.js';
+import type { Order, Product, Store } from '../../types/index.js';
+import { formatDateWIB, formatIDR } from '../../utils/format.js';
 
 export function MerchantDashboardPage() {
   const [store, setStore] = useState<Store | null>(null);
@@ -16,26 +16,35 @@ export function MerchantDashboardPage() {
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
-    (async () => {
-      try {
-        setLoading(true);
-        const [s, p, o] = await Promise.all([api.getMyStore(), api.getMyProducts(), api.getMerchantOrders()]);
+    let active = true;
+    void Promise.all([
+      merchantService.getMyStore(),
+      merchantService.getMyProducts(),
+      merchantService.getMerchantOrders(),
+    ])
+      .then(([s, p, o]) => {
+        if (!active) return;
         setStore(s);
         setProducts(p);
         setOrders(o);
-      } catch (e) {
-        setErr(e instanceof Error ? e.message : 'Gagal memuat dashboard merchant.');
-      } finally {
-        setLoading(false);
-      }
-    })();
+        setErr(null);
+      })
+      .catch((e) => {
+        if (active) setErr(e instanceof Error ? e.message : 'Gagal memuat dashboard merchant.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+      <div className="page-stack">
         <Skeleton height={100} borderRadius="var(--radius-lg)" />
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--space-4)' }}>
+        <div className="stat-grid">
           {[1, 2, 3, 4].map((i) => (
             <Skeleton key={i} height={110} borderRadius="var(--radius-md)" />
           ))}
@@ -54,24 +63,23 @@ export function MerchantDashboardPage() {
           Daftarkan toko Anda sekarang untuk mulai menjual produk di kampus UNIDA Gontor.
         </p>
         <Link to="/become-merchant">
-          <Button variant="primary">Buka Toko Sekarang</Button>
+          <Button type="button" variant="primary">Buka Toko Sekarang</Button>
         </Link>
       </div>
     );
   }
 
   const pending = orders.filter((o) => o.status === 'pending_merchant_confirmation').length;
-  // Pendapatan terverifikasi: hanya pesanan yang completed dan berstatus paid (COD)
   const verifiedRevenue = orders
     .filter((o) => o.status === 'completed' && o.payment_status === 'paid')
-    .reduce((s, o) => s + o.grand_total, 0);
-
+    .reduce((sum, o) => sum + o.grand_total, 0);
   const publishedCount = products.filter((p) => p.status === 'published').length;
-  const recentOrders = [...orders].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 5);
+  const recentOrders = [...orders]
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+    .slice(0, 5);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
-      {/* Store Banner */}
+    <div className="page-stack">
       <div
         className="card"
         style={{
@@ -85,39 +93,43 @@ export function MerchantDashboardPage() {
         }}
       >
         <div>
-          <span style={{ fontSize: '12px', color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 700 }}>
+          <span
+            style={{
+              fontSize: '12px',
+              color: 'var(--muted)',
+              textTransform: 'uppercase',
+              letterSpacing: '0.05em',
+              fontWeight: 700,
+            }}
+          >
             Toko Merchant Aktif
           </span>
           <h1 style={{ fontSize: '24px', margin: '2px 0 6px 0', color: 'var(--unida-navy)' }}>
             {store.name}
           </h1>
           <p style={{ color: 'var(--muted)', fontSize: '13px', margin: 0 }}>
-            {store.pickup_location} · {store.delivery_available ? `Antar: ${store.delivery_fee === 0 ? 'Gratis' : formatIDR(store.delivery_fee)}` : 'Ambil di tempat'}
+            {store.pickup_location} ·{' '}
+            {store.delivery_available
+              ? `Antar: ${store.delivery_fee === 0 ? 'Gratis' : formatIDR(store.delivery_fee)}`
+              : 'Ambil di tempat'}
           </p>
         </div>
 
         <div style={{ display: 'flex', gap: 8 }}>
           <Link to={`/stores/${store.id}`}>
-            <Button variant="secondary" size="sm">
+            <Button type="button" variant="secondary" size="sm">
               Lihat Tampilan Toko Publik ↗
             </Button>
           </Link>
           <Link to="/merchant/products/new">
-            <Button variant="primary" size="sm">
+            <Button type="button" variant="primary" size="sm">
               + Tambah Produk
             </Button>
           </Link>
         </div>
       </div>
 
-      {/* KPI Stats Cards */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: 'var(--space-4)',
-        }}
-      >
+      <div className="stat-grid">
         <div className="card" style={{ padding: 'var(--space-4)', borderLeft: '4px solid var(--warning)' }}>
           <div style={{ fontSize: '13px', color: 'var(--muted)', fontWeight: 600 }}>Menunggu Konfirmasi</div>
           <div style={{ fontSize: '28px', fontWeight: 800, color: 'var(--unida-navy)', marginTop: 4 }}>
@@ -131,7 +143,10 @@ export function MerchantDashboardPage() {
         <div className="card" style={{ padding: 'var(--space-4)', borderLeft: '4px solid var(--unida-blue)' }}>
           <div style={{ fontSize: '13px', color: 'var(--muted)', fontWeight: 600 }}>Produk Tayang</div>
           <div style={{ fontSize: '28px', fontWeight: 800, color: 'var(--unida-navy)', marginTop: 4 }}>
-            {publishedCount} <span style={{ fontSize: '16px', fontWeight: 400, color: 'var(--muted)' }}>/ {products.length}</span>
+            {publishedCount}{' '}
+            <span style={{ fontSize: '16px', fontWeight: 400, color: 'var(--muted)' }}>
+              / {products.length}
+            </span>
           </div>
           <div style={{ fontSize: '12px', color: 'var(--muted)', marginTop: 4 }}>
             Katalog aktif di pasar
@@ -144,7 +159,7 @@ export function MerchantDashboardPage() {
             {formatIDR(verifiedRevenue)}
           </div>
           <div style={{ fontSize: '12px', color: 'var(--muted)', marginTop: 4 }}>
-            Pesanan COD berstatus selesai & lunas
+            Pesanan COD berstatus selesai &amp; lunas
           </div>
         </div>
 
@@ -153,13 +168,10 @@ export function MerchantDashboardPage() {
           <div style={{ fontSize: '28px', fontWeight: 800, color: 'var(--unida-navy)', marginTop: 4 }}>
             {orders.length}
           </div>
-          <div style={{ fontSize: '12px', color: 'var(--muted)', marginTop: 4 }}>
-            Sepanjang waktu
-          </div>
+          <div style={{ fontSize: '12px', color: 'var(--muted)', marginTop: 4 }}>Sepanjang waktu</div>
         </div>
       </div>
 
-      {/* Recent Orders Section */}
       <div className="card">
         <div className="card-header">
           <h2 style={{ fontSize: '16px', margin: 0 }}>Pesanan Masuk Terbaru</h2>
@@ -195,14 +207,15 @@ export function MerchantDashboardPage() {
                       </span>
                     </div>
                     <div style={{ fontSize: '13px', color: 'var(--muted)', marginTop: 2 }}>
-                      Metode: {o.delivery_method === 'pickup' ? 'Ambil Sendiri' : 'Diantar Merchant'} · Total: <strong>{formatIDR(o.grand_total)}</strong>
+                      Metode: {o.delivery_method === 'pickup' ? 'Ambil Sendiri' : 'Diantar Merchant'} · Total:{' '}
+                      <strong>{formatIDR(o.grand_total)}</strong>
                     </div>
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <OrderStatusBadge status={o.status} />
                     <Link to={`/merchant/orders/${o.id}`}>
-                      <Button variant="secondary" size="sm">
+                      <Button type="button" variant="secondary" size="sm">
                         Kelola
                       </Button>
                     </Link>

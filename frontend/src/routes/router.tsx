@@ -32,19 +32,27 @@ import { NotFoundPage } from '../pages/public/NotFoundPage.js';
 import { RequireAdmin, RequireAuth, RequireMerchant } from './guards.js';
 
 const MerchantDashboardPage = lazy(() =>
-  import('../pages/MerchantDashboardPage.js').then((m) => ({ default: m.MerchantDashboardPage }))
+  import('../pages/merchant/MerchantDashboardPage.js').then((m) => ({
+    default: m.MerchantDashboardPage,
+  }))
 );
 const StoreProfilePage = lazy(() =>
-  import('../pages/StoreProfilePage.js').then((m) => ({ default: m.StoreProfilePage }))
+  import('../pages/merchant/StoreProfilePage.js').then((m) => ({ default: m.StoreProfilePage }))
 );
 const MerchantProductsPage = lazy(() =>
-  import('../pages/MerchantProductsPage.js').then((m) => ({ default: m.MerchantProductsPage }))
+  import('../pages/merchant/MerchantProductsPage.js').then((m) => ({
+    default: m.MerchantProductsPage,
+  }))
 );
 const MerchantProductFormPage = lazy(() =>
-  import('../pages/MerchantProductFormPage.js').then((m) => ({ default: m.MerchantProductFormPage }))
+  import('../pages/merchant/MerchantProductFormPage.js').then((m) => ({
+    default: m.MerchantProductFormPage,
+  }))
 );
 const MerchantOrdersPage = lazy(() =>
-  import('../pages/MerchantOrdersPage.js').then((m) => ({ default: m.MerchantOrdersPage }))
+  import('../pages/merchant/MerchantOrdersPage.js').then((m) => ({
+    default: m.MerchantOrdersPage,
+  }))
 );
 
 const AdminDashboardPage = lazy(() =>
