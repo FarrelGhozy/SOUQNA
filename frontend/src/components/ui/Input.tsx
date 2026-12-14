@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -8,7 +8,11 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ label, helperText, error, id, className = '', ...props }, ref) => {
-    const inputId = id || (label ? `input-${label.toLowerCase().replace(/\s+/g, '-')}` : undefined);
+    const generatedId = useId();
+    const inputId = id || generatedId;
+    const feedbackId = `${inputId}-feedback`;
+    const hasFeedback = Boolean(error || helperText);
+
     return (
       <div className="form-group">
         {label && (
@@ -19,13 +23,19 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         <input
           ref={ref}
           id={inputId}
-          className={`form-input ${error ? 'has-error' : ''} ${className}`}
+          aria-invalid={Boolean(error) || undefined}
+          aria-describedby={hasFeedback ? feedbackId : undefined}
+          className={`form-input ${error ? 'has-error' : ''} ${className}`.trim()}
           {...props}
         />
         {error ? (
-          <span className="form-error">{error}</span>
+          <span id={feedbackId} className="form-error" role="alert">
+            {error}
+          </span>
         ) : helperText ? (
-          <span className="form-helper">{helperText}</span>
+          <span id={feedbackId} className="form-helper">
+            {helperText}
+          </span>
         ) : null}
       </div>
     );
@@ -33,78 +43,5 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 );
 Input.displayName = 'Input';
 
-export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
-  label?: string;
-  helperText?: string;
-  error?: string;
-}
-
-export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
-  ({ label, helperText, error, id, className = '', ...props }, ref) => {
-    const inputId = id || (label ? `textarea-${label.toLowerCase().replace(/\s+/g, '-')}` : undefined);
-    return (
-      <div className="form-group">
-        {label && (
-          <label htmlFor={inputId} className="form-label">
-            {label}
-          </label>
-        )}
-        <textarea
-          ref={ref}
-          id={inputId}
-          className={`form-textarea ${error ? 'has-error' : ''} ${className}`}
-          {...props}
-        />
-        {error ? (
-          <span className="form-error">{error}</span>
-        ) : helperText ? (
-          <span className="form-helper">{helperText}</span>
-        ) : null}
-      </div>
-    );
-  }
-);
-Textarea.displayName = 'Textarea';
-
-export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
-  label?: string;
-  helperText?: string;
-  error?: string;
-  options?: { value: string | number; label: string }[];
-  children?: React.ReactNode;
-}
-
-export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
-  ({ label, helperText, error, id, className = '', options, children, ...props }, ref) => {
-    const inputId = id || (label ? `select-${label.toLowerCase().replace(/\s+/g, '-')}` : undefined);
-    return (
-      <div className="form-group">
-        {label && (
-          <label htmlFor={inputId} className="form-label">
-            {label}
-          </label>
-        )}
-        <select
-          ref={ref}
-          id={inputId}
-          className={`form-select ${error ? 'has-error' : ''} ${className}`}
-          {...props}
-        >
-          {options
-            ? options.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))
-            : children}
-        </select>
-        {error ? (
-          <span className="form-error">{error}</span>
-        ) : helperText ? (
-          <span className="form-helper">{helperText}</span>
-        ) : null}
-      </div>
-    );
-  }
-);
-Select.displayName = 'Select';
+export { Textarea, type TextareaProps } from './Textarea.js';
+export { Select, type SelectProps, type SelectOption } from './Select.js';

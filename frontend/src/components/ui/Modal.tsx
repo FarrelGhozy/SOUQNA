@@ -1,24 +1,35 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useId } from 'react';
+import { XIcon } from './Icons.js';
 
 export interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
   title: string;
+  size?: 'sm' | 'md' | 'lg';
   children: React.ReactNode;
   footer?: React.ReactNode;
 }
 
-export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, footer }) => {
+export const Modal: React.FC<ModalProps> = ({
+  isOpen,
+  onClose,
+  title,
+  size = 'md',
+  children,
+  footer,
+}) => {
+  const titleId = useId();
+
   useEffect(() => {
+    if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-      window.addEventListener('keydown', handleKeyDown);
-    }
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.body.style.overflow = '';
+      document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen, onClose]);
@@ -26,31 +37,41 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, 
   if (!isOpen) return null;
 
   return (
-    <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="modal-title">
-      <div className="modal-dialog" onClick={(e) => e.stopPropagation()}>
+    <div className="modal-backdrop">
+      <button
+        type="button"
+        className="backdrop-dismiss"
+        tabIndex={-1}
+        aria-label="Tutup modal"
+        onClick={onClose}
+      />
+      <dialog
+        open
+        className={`modal-dialog modal-${size}`}
+        aria-modal="true"
+        aria-labelledby={titleId}
+        style={{ border: 'none', padding: 0, margin: 0, color: 'var(--unida-text)' }}
+      >
         <div className="card-header">
-          <h3 id="modal-title" style={{ fontSize: '18px', margin: 0 }}>
+          <h3 id={titleId} style={{ fontSize: '18px', margin: 0 }}>
             {title}
           </h3>
           <button
+            type="button"
             onClick={onClose}
-            style={{
-              background: 'none',
-              border: 'none',
-              fontSize: '20px',
-              cursor: 'pointer',
-              color: 'var(--muted)',
-              lineHeight: 1,
-              padding: 4,
-            }}
+            className="modal-close-btn"
             aria-label="Tutup modal"
           >
-            ✕
+            <XIcon size={18} />
           </button>
         </div>
-        <div className="card-body">{children}</div>
-        {footer && <div className="card-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>{footer}</div>}
-      </div>
+        <div className="card-body modal-body-scroll">{children}</div>
+        {footer && (
+          <div className="card-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+            {footer}
+          </div>
+        )}
+      </dialog>
     </div>
   );
 };

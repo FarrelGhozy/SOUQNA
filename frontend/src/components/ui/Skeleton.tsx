@@ -9,7 +9,7 @@ export const Skeleton: React.FC<{
 }> = ({ width = '100%', height = 20, borderRadius, className = '', style }) => {
   return (
     <div
-      className={`skeleton ${className}`}
+      className={`skeleton ${className}`.trim()}
       style={{
         width,
         height,
@@ -31,3 +31,23 @@ export const ProductCardSkeleton: React.FC = () => {
     </div>
   );
 };
+
+export const TableSkeleton: React.FC<{ rows?: number }> = ({ rows = 5 }) => {
+  return (
+    <div className="card" style={{ padding: 'var(--space-4)' }}>
+      <div className="stack-sm">
+        <Skeleton height={36} />
+        {Array.from({ length: rows }).map((_, idx) => (
+          <Skeleton key={idx} height={44} />
+        ))}
+      </div>
+    </div>
+  );
+};
+
+export const StatCardSkeleton: React.FC = () => (
+  <div className="card" style={{ padding: 'var(--space-4)' }}>
+    <Skeleton height={14} width="45%" style={{ marginBottom: 10 }} />
+    <Skeleton height={28} width="70%" />
+  </div>
+);
