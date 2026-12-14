@@ -1,7 +1,7 @@
 import { Elysia } from 'elysia';
 import { prisma } from '../config/db.js';
-import { verifyAccessToken } from '../utils/auth-crypto.js';
-import { AppError } from '../utils/response.js';
+import { auth } from '../lib/auth.js';
+import { Errors } from '../lib/errors.js';
 
 export interface AuthContextUser {
   id: string;
@@ -12,24 +12,20 @@ export interface AuthContextUser {
 }
 
 export const authContext = new Elysia({ name: 'auth-context' })
-  .derive({ as: 'scoped' }, async ({ headers }) => {
-    const authHeader = headers['authorization'];
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return { user: null as AuthContextUser | null };
-    }
+  .derive({ as: 'scoped' }, async ({ request }) => {
+    const session = await auth.api
+      .getSession({
+        headers: request.headers,
+        query: { disableCookieCache: true },
+      })
+      .catch(() => null);
 
-    const token = authHeader.substring(7).trim();
-    if (!token) {
-      return { user: null as AuthContextUser | null };
-    }
-
-    const payload = await verifyAccessToken(token);
-    if (!payload || !payload.sub) {
+    if (!session?.user?.id) {
       return { user: null as AuthContextUser | null };
     }
 
     const dbUser = await prisma.user.findUnique({
-      where: { id: payload.sub },
+      where: { id: session.user.id },
       select: {
         id: true,
         email: true,
@@ -43,13 +39,11 @@ export const authContext = new Elysia({ name: 'auth-context' })
       return { user: null as AuthContextUser | null };
     }
 
-    const liveRoles = dbUser.roles.map((r) => r.role);
-    const roles = liveRoles.length > 0 ? liveRoles : (payload.roles || []);
-
     const user: AuthContextUser = {
       id: dbUser.id,
       email: dbUser.email,
-      roles,
+      // Selalu gunakan role langsung dari DB (menutup celah token claim basi)
+      roles: dbUser.roles.map((r) => r.role),
       hasStore: Boolean(dbUser.store && dbUser.store.status === 'ACTIVE'),
       storeId: dbUser.store?.id,
     };
@@ -59,11 +53,7 @@ export const authContext = new Elysia({ name: 'auth-context' })
 
 export function requireAuth(user: AuthContextUser | null): AuthContextUser {
   if (!user) {
-    throw new AppError(
-      401,
-      'UNAUTHORIZED',
-      'Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.'
-    );
+    throw Errors.unauthorized();
   }
   return user;
 }
@@ -71,11 +61,7 @@ export function requireAuth(user: AuthContextUser | null): AuthContextUser {
 export function requireAdmin(user: AuthContextUser | null): AuthContextUser {
   const authed = requireAuth(user);
   if (!authed.roles.includes('ADMIN')) {
-    throw new AppError(
-      403,
-      'FORBIDDEN',
-      'Akses ditolak: Operasi ini hanya dapat diakses oleh Administrator.'
-    );
+    throw Errors.forbidden('Akses ditolak: Operasi ini hanya dapat diakses oleh Administrator.');
   }
   return authed;
 }
@@ -87,11 +73,7 @@ export async function requireMerchant(user: AuthContextUser | null) {
   });
 
   if (!store || store.status !== 'ACTIVE') {
-    throw new AppError(
-      403,
-      'FORBIDDEN',
-      'Akses ditolak: Pengguna tidak memiliki gerai toko aktif di SOUQNA.'
-    );
+    throw Errors.forbidden('Akses ditolak: Pengguna tidak memiliki gerai toko aktif di SOUQNA.');
   }
 
   return { user: authed, store };

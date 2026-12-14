@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { app } from '../../src/app.js';
 import { prisma } from '../../src/config/db.js';
+import { signInTestUser } from '../helpers/auth.js';
 
 describe('Integration Test: Catalog, Categories & Stores API', () => {
   let sampleProductSlug = '';
@@ -163,15 +164,7 @@ describe('Integration Test: Catalog, Categories & Stores API', () => {
 
   it('POST /api/v1/wishlist/:id menolak produk dari toko nonaktif (404)', async () => {
     // Login Budi
-    const resLogin = await app.handle(
-      new Request('http://localhost/api/v1/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'budi@kampus.ac.id', password: 'password123' }),
-      })
-    );
-    const jsonLogin: any = await resLogin.json();
-    const token = jsonLogin.data.access_token;
+    const { token } = await signInTestUser(app, 'budi@kampus.ac.id', 'password123');
 
     // Cari produk dengan toko INACTIVE atau buat satu
     let prodInactiveStore = await prisma.product.findFirst({

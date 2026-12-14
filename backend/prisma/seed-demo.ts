@@ -193,8 +193,18 @@ async function main() {
     await prisma.user.create({
       data: {
         id: u.id,
+        name: u.fullName,
         email: u.email,
-        passwordHash: defaultPasswordHash,
+        image: uploadedAvatar,
+        emailVerified: true,
+        isActive: true,
+        accounts: {
+          create: {
+            accountId: u.id,
+            providerId: 'credential',
+            password: defaultPasswordHash,
+          },
+        },
         profile: {
           create: {
             fullName: u.fullName,

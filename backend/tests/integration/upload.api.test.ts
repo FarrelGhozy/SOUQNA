@@ -1,19 +1,13 @@
 import { describe, expect, it, beforeAll } from 'bun:test';
 import { app } from '../../src/app.js';
+import { signInTestUser } from '../helpers/auth.js';
 
 describe('Integration Test: Media Upload API', () => {
   let userToken = '';
 
   beforeAll(async () => {
-    const res = await app.handle(
-      new Request('http://localhost/api/v1/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'budi@kampus.ac.id', password: 'password123' }),
-      })
-    );
-    const json: any = await res.json();
-    userToken = json.data.access_token;
+    const userAuth = await signInTestUser(app, 'budi@kampus.ac.id', 'password123');
+    userToken = userAuth.token;
   });
 
   it('POST /api/v1/uploads menolak akses jika tidak menyertakan Authorization Bearer', async () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it, beforeAll } from 'bun:test';
 import { app } from '../../src/app.js';
 import { prisma } from '../../src/config/db.js';
+import { signInTestUser } from '../helpers/auth.js';
 
 describe('Integration Test: Atomic Checkout COD & Rollback API', () => {
   let buyerToken = '';
@@ -11,15 +12,8 @@ describe('Integration Test: Atomic Checkout COD & Rollback API', () => {
 
   beforeAll(async () => {
     // 1. Login as buyer (Budi)
-    const loginRes = await app.handle(
-      new Request('http://localhost/api/v1/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'budi@kampus.ac.id', password: 'password123' }),
-      })
-    );
-    const loginJson: any = await loginRes.json();
-    buyerToken = loginJson.data.access_token;
+    const buyerAuth = await signInTestUser(app, 'budi@kampus.ac.id', 'password123');
+    buyerToken = buyerAuth.token;
 
     // 2. Ambil 2 varian dari 2 toko berbeda dengan total subtotal >= 30.000
     const products = await prisma.product.findMany({

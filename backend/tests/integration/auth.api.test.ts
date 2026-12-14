@@ -1,111 +1,154 @@
 import { describe, expect, it } from 'bun:test';
 import { app } from '../../src/app.js';
+import { prisma } from '../../src/config/db.js';
+import { consumeTestResetToken } from '../../src/lib/auth.js';
 
-describe('Integration Test: Authentication & User Profile API', () => {
-  const uniqueSuffix = Date.now().toString(36);
-  const testUserEmail = `user_${uniqueSuffix}@unida.gontor.ac.id`;
-  const testPassword = 'PasswordUNIDA2026!';
-  let accessToken = '';
-  let refreshToken = '';
+interface AuthApiErrorJson {
+  code?: string;
+  message?: string;
+}
 
-  it('POST /api/v1/auth/register menolak email format tidak valid', async () => {
+interface AuthSessionJson {
+  token?: string | null;
+  redirect?: boolean;
+  user?: {
+    id: string;
+    email: string;
+    name: string;
+  };
+}
+
+interface ApiEnvelope<T> {
+  success: boolean;
+  data: T;
+}
+
+interface MePayload {
+  id: string;
+  email: string;
+  roles: string[];
+  has_store: boolean;
+  store_id?: string | null;
+  profile: {
+    id?: string;
+    full_name: string;
+    phone: string | null;
+    avatar_url: string | null;
+    default_location: string | null;
+  };
+  store: {
+    id: string;
+    name: string;
+    slug: string;
+    status: string;
+  } | null;
+}
+
+interface UpdatedProfilePayload {
+  id: string;
+  full_name: string;
+  phone: string | null;
+  avatar_url: string | null;
+  default_location: string | null;
+}
+
+describe('Integration: Better Auth & /me API', () => {
+  const testUserEmail = `auth.test.${Date.now()}@unida.gontor.ac.id`;
+  const testPassword = 'password123';
+  let activeToken = '';
+  let registeredUserId = '';
+
+  it('POST /api/v1/auth/sign-up/email menolak email format tidak valid', async () => {
     const res = await app.handle(
-      new Request('http://localhost/api/v1/auth/register', {
+      new Request('http://localhost/api/v1/auth/sign-up/email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          name: 'Tester Invalid',
           email: 'bukan-email',
-          password: 'password123',
-          full_name: 'Budi Test',
+          password: testPassword,
         }),
       })
     );
     expect(res.status).toBe(400);
-    const json: any = await res.json();
-    expect(json.success).toBe(false);
   });
 
-  it('POST /api/v1/auth/register menolak password terlalu pendek (<6 karakter)', async () => {
+  it('POST /api/v1/auth/sign-up/email menolak password terlalu pendek', async () => {
     const res = await app.handle(
-      new Request('http://localhost/api/v1/auth/register', {
+      new Request('http://localhost/api/v1/auth/sign-up/email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email: `valid_${uniqueSuffix}@kampus.id`,
+          name: 'Tester Pendek',
+          email: `short.${Date.now()}@unida.gontor.ac.id`,
           password: '123',
-          full_name: 'Budi Test',
         }),
       })
     );
     expect(res.status).toBe(400);
-    const json: any = await res.json();
-    expect(json.success).toBe(false);
   });
 
-  it('POST /api/v1/auth/register berhasil mendaftarkan pengguna baru', async () => {
+  it('POST /api/v1/auth/sign-up/email berhasil mendaftarkan user dan membuat Profile otomatis', async () => {
     const res = await app.handle(
-      new Request('http://localhost/api/v1/auth/register', {
+      new Request('http://localhost/api/v1/auth/sign-up/email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          name: 'Mahasiswa Penguji',
           email: testUserEmail,
           password: testPassword,
-          full_name: 'Ahmad Mahasiswa Baru',
-          phone: '081234567890',
-          default_location: 'Gedung Rabithah Lt. 2',
         }),
       })
     );
     expect(res.status).toBe(200);
-    const json: any = await res.json();
-    expect(json.success).toBe(true);
-    expect(json.data.user.email).toBe(testUserEmail);
-    expect(json.data.profile.full_name).toBe('Ahmad Mahasiswa Baru');
-    expect(json.data.access_token).toBeDefined();
-    expect(json.data.refresh_token).toBeDefined();
+    const json = (await res.json()) as AuthSessionJson;
+    const token = res.headers.get('set-auth-token') ?? json.token ?? '';
 
-    accessToken = json.data.access_token;
-    refreshToken = json.data.refresh_token;
+    expect(token.length).toBeGreaterThan(10);
+    expect(json.user?.email).toBe(testUserEmail);
+    expect(json.user?.name).toBe('Mahasiswa Penguji');
+
+    activeToken = token;
+    registeredUserId = json.user?.id ?? '';
+
+    const profile = await prisma.profile.findUnique({ where: { userId: registeredUserId } });
+    expect(profile?.fullName).toBe('Mahasiswa Penguji');
   });
 
-  it('POST /api/v1/auth/register menolak pendaftaran email duplikat dengan 409 CONFLICT', async () => {
+  it('POST /api/v1/auth/sign-up/email menolak pendaftaran email duplikat', async () => {
     const res = await app.handle(
-      new Request('http://localhost/api/v1/auth/register', {
+      new Request('http://localhost/api/v1/auth/sign-up/email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          name: 'Duplikat',
           email: testUserEmail,
           password: testPassword,
-          full_name: 'Ahmad Duplikat',
         }),
       })
     );
-    expect(res.status).toBe(409);
-    const json: any = await res.json();
-    expect(json.success).toBe(false);
-    expect(json.code).toBe('CONFLICT');
+    expect(res.status).toBe(422);
+    const json = (await res.json()) as AuthApiErrorJson;
+    expect(json.code).toBe('USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL');
   });
 
-  it('POST /api/v1/auth/login menolak kata sandi salah dengan 401', async () => {
+  it('POST /api/v1/auth/sign-in/email menolak kata sandi salah dengan 401', async () => {
     const res = await app.handle(
-      new Request('http://localhost/api/v1/auth/login', {
+      new Request('http://localhost/api/v1/auth/sign-in/email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email: testUserEmail,
-          password: 'PasswordSalahTotal!',
+          password: 'wrongpassword',
         }),
       })
     );
     expect(res.status).toBe(401);
-    const json: any = await res.json();
-    expect(json.success).toBe(false);
-    expect(json.code).toBe('UNAUTHORIZED');
   });
 
-  it('POST /api/v1/auth/login berhasil masuk dengan kredensial yang valid', async () => {
+  it('POST /api/v1/auth/sign-in/email berhasil masuk dan mengeluarkan Bearer token', async () => {
     const res = await app.handle(
-      new Request('http://localhost/api/v1/auth/login', {
+      new Request('http://localhost/api/v1/auth/sign-in/email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -115,189 +158,150 @@ describe('Integration Test: Authentication & User Profile API', () => {
       })
     );
     expect(res.status).toBe(200);
-    const json: any = await res.json();
-    expect(json.success).toBe(true);
-    expect(json.data.access_token).toBeDefined();
-    expect(json.data.refresh_token).toBeDefined();
+    const json = (await res.json()) as AuthSessionJson;
+    const token = res.headers.get('set-auth-token') ?? json.token ?? '';
 
-    accessToken = json.data.access_token;
-    refreshToken = json.data.refresh_token;
+    expect(token.length).toBeGreaterThan(10);
+    expect(json.user?.email).toBe(testUserEmail);
+    activeToken = token;
   });
 
-  it('GET /api/v1/me berhasil membaca profil pengguna yang login', async () => {
-    const res = await app.handle(
+  it('GET /api/v1/me mengembalikan 401 tanpa token dan 200 dengan Bearer token valid', async () => {
+    const unauthRes = await app.handle(new Request('http://localhost/api/v1/me'));
+    expect(unauthRes.status).toBe(401);
+
+    const authRes = await app.handle(
       new Request('http://localhost/api/v1/me', {
-        headers: { Authorization: `Bearer ${accessToken}` },
+        headers: { Authorization: `Bearer ${activeToken}` },
       })
     );
-    expect(res.status).toBe(200);
-    const json: any = await res.json();
+    expect(authRes.status).toBe(200);
+    const json = (await authRes.json()) as ApiEnvelope<MePayload>;
     expect(json.success).toBe(true);
     expect(json.data.email).toBe(testUserEmail);
-    expect(json.data.profile.full_name).toBe('Ahmad Mahasiswa Baru');
+    expect(json.data.profile.full_name).toBe('Mahasiswa Penguji');
+    expect(json.data.has_store).toBe(false);
+    expect(json.data.roles).toEqual([]);
   });
 
-  it('PATCH /api/v1/me berhasil memperbarui data profil pengguna', async () => {
+  it('PATCH /api/v1/me memperbarui profil dan mengembalikan data terbaru', async () => {
     const res = await app.handle(
       new Request('http://localhost/api/v1/me', {
         method: 'PATCH',
         headers: {
-          Authorization: `Bearer ${accessToken}`,
           'Content-Type': 'application/json',
+          Authorization: `Bearer ${activeToken}`,
         },
         body: JSON.stringify({
-          full_name: 'Ahmad Al-Gontori',
-          default_location: 'Asrama Syanggit Kamar 105',
+          full_name: 'Mahasiswa Penguji Updated',
+          phone: '081234567890',
+          default_location: 'Gedung Terpadu UNIDA',
         }),
       })
     );
     expect(res.status).toBe(200);
-    const json: any = await res.json();
+    const json = (await res.json()) as ApiEnvelope<UpdatedProfilePayload>;
     expect(json.success).toBe(true);
-    expect(json.data.full_name).toBe('Ahmad Al-Gontori');
-    expect(json.data.default_location).toBe('Asrama Syanggit Kamar 105');
+    expect(json.data.full_name).toBe('Mahasiswa Penguji Updated');
+    expect(json.data.phone).toBe('081234567890');
+    expect(json.data.default_location).toBe('Gedung Terpadu UNIDA');
   });
 
-  it('POST /api/v1/auth/refresh melakukan rotasi refresh token', async () => {
-    const res = await app.handle(
-      new Request('http://localhost/api/v1/auth/refresh', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          refresh_token: refreshToken,
-        }),
-      })
-    );
-    expect(res.status).toBe(200);
-    const json: any = await res.json();
-    expect(json.success).toBe(true);
-    expect(json.data.access_token).toBeDefined();
-    expect(json.data.refresh_token).toBeDefined();
-    expect(json.data.refresh_token).not.toBe(refreshToken);
+  it('Pengguna nonaktif ditolak pada GET /api/v1/me (401) dan sign-in/email (403)', async () => {
+    await prisma.user.update({
+      where: { id: registeredUserId },
+      data: { isActive: false },
+    });
 
-    refreshToken = json.data.refresh_token;
+    try {
+      const meRes = await app.handle(
+        new Request('http://localhost/api/v1/me', {
+          headers: { Authorization: `Bearer ${activeToken}` },
+        })
+      );
+      expect(meRes.status).toBe(401);
+
+      const loginRes = await app.handle(
+        new Request('http://localhost/api/v1/auth/sign-in/email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: testUserEmail,
+            password: testPassword,
+          }),
+        })
+      );
+      expect(loginRes.status).toBe(403);
+    } finally {
+      await prisma.user.update({
+        where: { id: registeredUserId },
+        data: { isActive: true },
+      });
+    }
   });
 
-  it('POST /api/v1/auth/logout mencabut refresh token aktif', async () => {
-    const res = await app.handle(
-      new Request('http://localhost/api/v1/auth/logout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          refresh_token: refreshToken,
-        }),
-      })
-    );
-    expect(res.status).toBe(200);
-
-    // Refresh token yang sudah dicabut tidak bisa digunakan lagi
-    const reusedRes = await app.handle(
-      new Request('http://localhost/api/v1/auth/refresh', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          refresh_token: refreshToken,
-        }),
-      })
-    );
-    expect(reusedRes.status).toBe(401);
-  });
-
-  it('POST /api/v1/auth/google berhasil masuk atau mendaftarkan akun baru via Google ID Token', async () => {
-    // Simulasi valid Google ID Token JWT (sub & email terencode)
-    const header = Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'JWT' })).toString('base64url');
-    const payload = Buffer.from(
-      JSON.stringify({
-        sub: 'google-sub-unida-9988',
-        email: 'civitas.google@kampus.ac.id',
-        name: 'Mahasiswa Google UNIDA',
-        picture: '/images/avatars/avatar-student-m2.svg',
-        email_verified: true,
-      })
-    ).toString('base64url');
-    const mockIdToken = `${header}.${payload}.mock-signature`;
-
-    const res = await app.handle(
-      new Request('http://localhost/api/v1/auth/google', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id_token: mockIdToken }),
-      })
-    );
-    expect(res.status).toBe(200);
-    const json: any = await res.json();
-    expect(json.success).toBe(true);
-    expect(json.data.user.email).toBe('civitas.google@kampus.ac.id');
-    expect(json.data.profile.full_name).toBe('Mahasiswa Google UNIDA');
-    expect(json.data.access_token).toBeDefined();
-
-    // Login ulang dengan token yang sama menautkan akun tanpa duplikasi
-    const res2 = await app.handle(
-      new Request('http://localhost/api/v1/auth/google', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id_token: mockIdToken }),
-      })
-    );
-    expect(res2.status).toBe(200);
-    const json2: any = await res2.json();
-    expect(json2.data.user.id).toBe(json.data.user.id);
-  });
-
-  it('POST /api/v1/auth/forgot-password & reset-password alur pemulihan kata sandi', async () => {
-    // 1. Request forgot password dengan email yang ada
+  it('POST /api/v1/auth/request-password-reset & reset-password memulihkan kata sandi sekali pakai', async () => {
+    // 1. Request reset untuk email terdaftar
     const forgotRes = await app.handle(
-      new Request('http://localhost/api/v1/auth/forgot-password', {
+      new Request('http://localhost/api/v1/auth/request-password-reset', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: testUserEmail }),
+        body: JSON.stringify({
+          email: testUserEmail,
+          redirectTo: 'http://localhost:5173/reset-password',
+        }),
       })
     );
     expect(forgotRes.status).toBe(200);
-    const forgotJson: any = await forgotRes.json();
-    expect(forgotJson.success).toBe(true);
-    const resetToken = forgotJson.data.debug_token;
-    expect(resetToken).toBeDefined();
 
-    // 2. Request forgot password dengan email sembarang tetap return 200 (anti user enumeration)
+    const resetToken = consumeTestResetToken(testUserEmail);
+    expect(resetToken).toBeDefined();
+    if (!resetToken) {
+      throw new Error('Reset token tidak terekam di lingkungan test');
+    }
+
+    // 2. Request untuk email tidak terdaftar tetap return 200 (anti user enumeration)
     const forgotAnonRes = await app.handle(
-      new Request('http://localhost/api/v1/auth/forgot-password', {
+      new Request('http://localhost/api/v1/auth/request-password-reset', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'nonexistent@kampus.ac.id' }),
+        body: JSON.stringify({
+          email: 'nonexistent@unida.gontor.ac.id',
+          redirectTo: 'http://localhost:5173/reset-password',
+        }),
       })
     );
     expect(forgotAnonRes.status).toBe(200);
 
-    // 3. Reset password dengan token yang salah / kedaluwarsa -> 400
+    // 3. Token tidak valid -> 400
     const failResetRes = await app.handle(
       new Request('http://localhost/api/v1/auth/reset-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           token: 'invalid-token-12345',
-          new_password: 'newpassword123',
+          newPassword: 'newpassword123',
         }),
       })
     );
     expect(failResetRes.status).toBe(400);
 
-    // 4. Reset password dengan token valid
+    // 4. Token valid berhasil reset
     const successResetRes = await app.handle(
       new Request('http://localhost/api/v1/auth/reset-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           token: resetToken,
-          new_password: 'newpassword123',
+          newPassword: 'newpassword123',
         }),
       })
     );
     expect(successResetRes.status).toBe(200);
 
-    // 5. Login menggunakan kata sandi baru
+    // 5. Login dengan password baru berhasil
     const newLoginRes = await app.handle(
-      new Request('http://localhost/api/v1/auth/login', {
+      new Request('http://localhost/api/v1/auth/sign-in/email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -307,18 +311,73 @@ describe('Integration Test: Authentication & User Profile API', () => {
       })
     );
     expect(newLoginRes.status).toBe(200);
+    const newLoginJson = (await newLoginRes.json()) as AuthSessionJson;
+    activeToken = newLoginRes.headers.get('set-auth-token') ?? newLoginJson.token ?? '';
 
-    // 6. Token reset sekali pakai (tidak bisa dipakai ulang)
+    // 6. Token reset sekali pakai tidak bisa digunakan ulang
     const reuseResetRes = await app.handle(
       new Request('http://localhost/api/v1/auth/reset-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           token: resetToken,
-          new_password: 'anotherpassword123',
+          newPassword: 'anotherpassword123',
         }),
       })
     );
     expect(reuseResetRes.status).toBe(400);
+  });
+
+  it('POST /api/v1/auth/change-password mengganti kata sandi saat sesi aktif', async () => {
+    const changeRes = await app.handle(
+      new Request('http://localhost/api/v1/auth/change-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${activeToken}`,
+        },
+        body: JSON.stringify({
+          currentPassword: 'newpassword123',
+          newPassword: 'changedpassword123',
+          revokeOtherSessions: false,
+        }),
+      })
+    );
+    expect(changeRes.status).toBe(200);
+
+    const loginRes = await app.handle(
+      new Request('http://localhost/api/v1/auth/sign-in/email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: testUserEmail,
+          password: 'changedpassword123',
+        }),
+      })
+    );
+    expect(loginRes.status).toBe(200);
+    const loginJson = (await loginRes.json()) as AuthSessionJson;
+    activeToken = loginRes.headers.get('set-auth-token') ?? loginJson.token ?? '';
+  });
+
+  it('POST /api/v1/auth/sign-out mencabut sesi aktif sehingga Bearer token ditolak', async () => {
+    const logoutRes = await app.handle(
+      new Request('http://localhost/api/v1/auth/sign-out', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${activeToken}`,
+        },
+        body: JSON.stringify({}),
+      })
+    );
+    expect(logoutRes.status).toBe(200);
+
+    const afterLogoutRes = await app.handle(
+      new Request('http://localhost/api/v1/me', {
+        headers: { Authorization: `Bearer ${activeToken}` },
+      })
+    );
+    expect(afterLogoutRes.status).toBe(401);
   });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it, beforeAll } from 'bun:test';
 import { app } from '../../src/app.js';
 import { prisma } from '../../src/config/db.js';
+import { signInTestUser } from '../helpers/auth.js';
 
 describe('Integration Test: Admin RBAC, Moderation & Audit Logs API', () => {
   let adminToken = '';
@@ -9,27 +10,11 @@ describe('Integration Test: Admin RBAC, Moderation & Audit Logs API', () => {
   let sampleProductId = '';
 
   beforeAll(async () => {
-    // 1. Login normal user (Budi)
-    const resUser = await app.handle(
-      new Request('http://localhost/api/v1/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'budi@kampus.ac.id', password: 'password123' }),
-      })
-    );
-    const jsonUser: any = await resUser.json();
-    normalUserToken = jsonUser.data.access_token;
+    const userAuth = await signInTestUser(app, 'budi@kampus.ac.id', 'password123');
+    normalUserToken = userAuth.token;
 
-    // 2. Login administrator
-    const resAdmin = await app.handle(
-      new Request('http://localhost/api/v1/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'admin@souqna.id', password: 'password123' }),
-      })
-    );
-    const jsonAdmin: any = await resAdmin.json();
-    adminToken = jsonAdmin.data.access_token;
+    const adminAuth = await signInTestUser(app, 'admin@souqna.id', 'password123');
+    adminToken = adminAuth.token;
 
     // 3. Sample store & product
     const store = await prisma.store.findFirst();
@@ -135,7 +120,7 @@ describe('Integration Test: Admin RBAC, Moderation & Audit Logs API', () => {
     const dummyUser = await prisma.user.create({
       data: {
         email: `delete.test.${Date.now()}@kampus.ac.id`,
-        passwordHash: 'dummyhash',
+        name: 'User Untuk Dihapus',
         profile: { create: { fullName: 'User Untuk Dihapus' } },
       },
     });
@@ -205,23 +190,22 @@ describe('Integration Test: Admin RBAC, Moderation & Audit Logs API', () => {
     expect(checkUser?.profile?.fullName).toBe('Pengguna Dinonaktifkan (Anonim)');
   });
 
-  it('PATCH /api/v1/admin/users/:id/status menonaktifkan pengguna dan mencabut refresh token', async () => {
+  it('PATCH /api/v1/admin/users/:id/status menonaktifkan pengguna dan mencabut sesi aktif', async () => {
     const target = await prisma.user.create({
       data: {
         email: `deactivate-test-${Date.now()}@unida.gontor.ac.id`,
-        passwordHash: 'dummy-hash',
+        name: 'Deactivate Test User',
         isActive: true,
       },
     });
 
-    const tokenRecord = await prisma.refreshToken.create({
+    const sessionRecord = await prisma.session.create({
       data: {
         userId: target.id,
-        tokenHash: `hash-${Date.now()}`,
+        token: `session-token-${Date.now()}`,
         expiresAt: new Date(Date.now() + 86400000),
       },
     });
-    expect(tokenRecord.revokedAt).toBeNull();
 
     const res = await app.handle(
       new Request(`http://localhost/api/v1/admin/users/${target.id}/status`, {
@@ -238,7 +222,7 @@ describe('Integration Test: Admin RBAC, Moderation & Audit Logs API', () => {
     const updatedUser = await prisma.user.findUnique({ where: { id: target.id } });
     expect(updatedUser?.isActive).toBe(false);
 
-    const updatedToken = await prisma.refreshToken.findUnique({ where: { id: tokenRecord.id } });
-    expect(updatedToken?.revokedAt).not.toBeNull();
+    const remainingSession = await prisma.session.findUnique({ where: { id: sessionRecord.id } });
+    expect(remainingSession).toBeNull();
   });
 });

@@ -89,12 +89,6 @@ export const env = {
   BETTER_AUTH_SECRET: resolveBetterAuthSecret(),
   BETTER_AUTH_URL: (process.env.BETTER_AUTH_URL || 'http://localhost:3000').replace(/\/$/, ''),
 
-  // Kompatibilitas sementara hingga auth-crypto.ts dihapus pada Phase 3
-  JWT_SECRET:
-    process.env.JWT_SECRET || 'super_secret_unida_gontor_souqna_jwt_key_32_chars',
-  JWT_ACCESS_EXPIRES_IN: process.env.JWT_ACCESS_EXPIRES_IN || '15m',
-  JWT_REFRESH_EXPIRES_IN: process.env.JWT_REFRESH_EXPIRES_IN || '30d',
-
   CORS_ORIGIN: corsOrigin,
 
   S3_ENDPOINT: process.env.S3_ENDPOINT || '',

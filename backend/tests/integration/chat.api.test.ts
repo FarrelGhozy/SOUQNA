@@ -2,6 +2,7 @@ import { describe, expect, it, beforeAll } from 'bun:test';
 import { app } from '../../src/app.js';
 import { prisma } from '../../src/config/db.js';
 import { extraService } from '../../src/modules/extra/extra.service.js';
+import { signInTestUser, signUpTestUser } from '../helpers/auth.js';
 
 describe('Integration Test: Chat Messaging & 7-Day Auto-Purge API', () => {
   let buyerToken = '';
@@ -12,32 +13,18 @@ describe('Integration Test: Chat Messaging & 7-Day Auto-Purge API', () => {
 
   beforeAll(async () => {
     // 1. Buyer (Budi)
-    const resBuyer = await app.handle(
-      new Request('http://localhost/api/v1/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'budi@kampus.ac.id', password: 'password123' }),
-      })
-    );
-    const jsonBuyer: any = await resBuyer.json();
-    buyerToken = jsonBuyer.data.access_token;
-    buyerId = jsonBuyer.data.user.id;
+    const buyerAuth = await signInTestUser(app, 'budi@kampus.ac.id', 'password123');
+    buyerToken = buyerAuth.token;
+    buyerId = buyerAuth.user.id;
 
     // 2. Stranger (Pengguna baru)
     const strangerEmail = `stranger_chat_${Date.now()}@unida.gontor.ac.id`;
-    const resStranger = await app.handle(
-      new Request('http://localhost/api/v1/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: strangerEmail,
-          password: 'Password123!',
-          full_name: 'Stranger Chat User',
-        }),
-      })
-    );
-    const jsonStranger: any = await resStranger.json();
-    strangerToken = jsonStranger.data.access_token;
+    const strangerAuth = await signUpTestUser(app, {
+      email: strangerEmail,
+      password: 'Password123!',
+      name: 'Stranger Chat User',
+    });
+    strangerToken = strangerAuth.token;
 
     // 3. Ambil gerai toko aktif yang bukan milik Budi
     const store = await prisma.store.findFirst({

@@ -1,6 +1,7 @@
 import { describe, expect, it, beforeAll } from 'bun:test';
 import { app } from '../../src/app.js';
 import { prisma } from '../../src/config/db.js';
+import { signInTestUser, signUpTestUser } from '../helpers/auth.js';
 
 describe('Integration Test: Orders 4-Stage COD Lifecycle & Anti-IDOR API', () => {
   let buyerToken = '';
@@ -12,42 +13,21 @@ describe('Integration Test: Orders 4-Stage COD Lifecycle & Anti-IDOR API', () =>
 
   beforeAll(async () => {
     // 1. Login buyer (Budi)
-    const resBuyer = await app.handle(
-      new Request('http://localhost/api/v1/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'budi@kampus.ac.id', password: 'password123' }),
-      })
-    );
-    const jsonBuyer: any = await resBuyer.json();
-    buyerToken = jsonBuyer.data.access_token;
+    const buyerAuth = await signInTestUser(app, 'budi@kampus.ac.id', 'password123');
+    buyerToken = buyerAuth.token;
 
     // 2. Login merchant (Siti - Kantin Berkah Jaya)
-    const resMerchant = await app.handle(
-      new Request('http://localhost/api/v1/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'siti@kantin.id', password: 'password123' }),
-      })
-    );
-    const jsonMerchant: any = await resMerchant.json();
-    merchantToken = jsonMerchant.data.access_token;
+    const merchantAuth = await signInTestUser(app, 'siti@kantin.id', 'password123');
+    merchantToken = merchantAuth.token;
 
     // 3. Register stranger user
     const strangerEmail = `stranger_order_${Date.now()}@unida.gontor.ac.id`;
-    const resStranger = await app.handle(
-      new Request('http://localhost/api/v1/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: strangerEmail,
-          password: 'Password123!',
-          full_name: 'Stranger User',
-        }),
-      })
-    );
-    const jsonStranger: any = await resStranger.json();
-    strangerToken = jsonStranger.data.access_token;
+    const strangerAuth = await signUpTestUser(app, {
+      email: strangerEmail,
+      password: 'Password123!',
+      name: 'Stranger User',
+    });
+    strangerToken = strangerAuth.token;
 
     // 4. Cari varian aktif milik toko Siti dengan stok tersedia
     const variant = await prisma.productVariant.findFirst({

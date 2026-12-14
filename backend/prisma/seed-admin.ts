@@ -24,16 +24,16 @@ export async function clearAllTables(prisma: PrismaClient): Promise<void> {
   await prisma.product.deleteMany();
   await prisma.store.deleteMany();
   await prisma.category.deleteMany();
-  await prisma.passwordResetToken.deleteMany();
-  await prisma.refreshToken.deleteMany();
+  await prisma.verification.deleteMany();
+  await prisma.account.deleteMany();
+  await prisma.session.deleteMany();
   await prisma.userRole.deleteMany();
   await prisma.profile.deleteMany();
   await prisma.user.deleteMany();
 }
 
 /**
- * Membuat atau memperbarui akun Admin utama berdasarkan variabel ADMIN_* di backend/.env.
- * Aman dijalankan ulang kapan saja tanpa menghapus data bisnis lain di database.
+ * Membuat atau memperbarui akun Admin utama + Better Auth credential account dari backend/.env.
  */
 export async function upsertAdminFromEnv(
   prisma: PrismaClient,
@@ -58,7 +58,6 @@ export async function upsertAdminFromEnv(
     timeCost: 3,
   });
 
-  // Cari berdasarkan ID admin tetap terlebih dahulu, lalu fallback ke email
   const existing =
     (await prisma.user.findUnique({ where: { id: ADMIN_USER_ID }, include: { profile: true, roles: true } })) ??
     (await prisma.user.findUnique({ where: { email }, include: { profile: true, roles: true } }));
@@ -67,8 +66,9 @@ export async function upsertAdminFromEnv(
     const updated = await prisma.user.update({
       where: { id: existing.id },
       data: {
+        name: fullName,
         email,
-        passwordHash,
+        ...(avatarUrl !== undefined ? { image: avatarUrl } : {}),
         isActive: true,
         emailVerified: true,
         profile: {
@@ -91,6 +91,25 @@ export async function upsertAdminFromEnv(
       include: { profile: true, roles: true },
     });
 
+    const credentialAccount = await prisma.account.findFirst({
+      where: { userId: updated.id, providerId: 'credential' },
+    });
+    if (credentialAccount) {
+      await prisma.account.update({
+        where: { id: credentialAccount.id },
+        data: { accountId: updated.id, password: passwordHash },
+      });
+    } else {
+      await prisma.account.create({
+        data: {
+          userId: updated.id,
+          accountId: updated.id,
+          providerId: 'credential',
+          password: passwordHash,
+        },
+      });
+    }
+
     const hasAdminRole = updated.roles.some((r) => r.role === RoleType.ADMIN);
     if (!hasAdminRole) {
       await prisma.userRole.create({
@@ -98,10 +117,9 @@ export async function upsertAdminFromEnv(
       });
     }
 
-    // Cabut sesi refresh token lama agar kredensial baru langsung berlaku
-    await prisma.refreshToken.updateMany({
-      where: { userId: updated.id, revokedAt: null },
-      data: { revokedAt: new Date() },
+    // Cabut seluruh sesi aktif admin saat kredensial diperbarui
+    await prisma.session.deleteMany({
+      where: { userId: updated.id },
     });
 
     console.log(`🔐 Admin diperbarui dari .env: ${email} (id: ${updated.id})`);
@@ -111,10 +129,18 @@ export async function upsertAdminFromEnv(
   const created = await prisma.user.create({
     data: {
       id: ADMIN_USER_ID,
+      name: fullName,
       email,
-      passwordHash,
+      image: avatarUrl ?? null,
       isActive: true,
       emailVerified: true,
+      accounts: {
+        create: {
+          accountId: ADMIN_USER_ID,
+          providerId: 'credential',
+          password: passwordHash,
+        },
+      },
       profile: {
         create: {
           fullName,

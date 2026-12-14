@@ -1,6 +1,7 @@
 import { describe, expect, it, beforeAll } from 'bun:test';
 import { app } from '../../src/app.js';
 import { prisma } from '../../src/config/db.js';
+import { signInTestUser, signUpTestUser } from '../helpers/auth.js';
 
 describe('Integration Test: Cart Operations & Anti-IDOR API', () => {
   let userAToken = '';
@@ -11,31 +12,17 @@ describe('Integration Test: Cart Operations & Anti-IDOR API', () => {
 
   beforeAll(async () => {
     // 1. Login user A (Budi)
-    const resA = await app.handle(
-      new Request('http://localhost/api/v1/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'budi@kampus.ac.id', password: 'password123' }),
-      })
-    );
-    const jsonA: any = await resA.json();
-    userAToken = jsonA.data.access_token;
+    const userA = await signInTestUser(app, 'budi@kampus.ac.id', 'password123');
+    userAToken = userA.token;
 
     // 2. Register/Login user B (Pengguna terpisah untuk Anti-IDOR)
     const userBEmail = `user_b_${Date.now()}@unida.gontor.ac.id`;
-    const resB = await app.handle(
-      new Request('http://localhost/api/v1/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: userBEmail,
-          password: 'Password123!',
-          full_name: 'User B Tester',
-        }),
-      })
-    );
-    const jsonB: any = await resB.json();
-    userBToken = jsonB.data.access_token;
+    const userB = await signUpTestUser(app, {
+      email: userBEmail,
+      password: 'Password123!',
+      name: 'User B Tester',
+    });
+    userBToken = userB.token;
 
     // 3. Find an active variant with stock
     const variant = await prisma.productVariant.findFirst({

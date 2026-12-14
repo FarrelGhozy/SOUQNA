@@ -95,9 +95,8 @@ export class AdminService {
       });
 
       if (!isActive) {
-        await tx.refreshToken.updateMany({
-          where: { userId: targetUserId, revokedAt: null },
-          data: { revokedAt: new Date() },
+        await tx.session.deleteMany({
+          where: { userId: targetUserId },
         });
       }
 
@@ -160,11 +159,13 @@ export class AdminService {
     }
 
     await prisma.$transaction(async (tx) => {
-      // 1. Nonaktifkan akun user
+      // 1. Nonaktifkan akun user dan anonimkan nama/avatar inti
       await tx.user.update({
         where: { id: targetUserId },
         data: {
           isActive: false,
+          name: 'Pengguna Dinonaktifkan (Anonim)',
+          image: null,
         },
       });
 
@@ -191,10 +192,12 @@ export class AdminService {
         });
       }
 
-      // 4. Revoke semua sesi token aktif
-      await tx.refreshToken.updateMany({
-        where: { userId: targetUserId, revokedAt: null },
-        data: { revokedAt: new Date() },
+      // 4. Hapus seluruh sesi aktif dan kredensial login Better Auth
+      await tx.session.deleteMany({
+        where: { userId: targetUserId },
+      });
+      await tx.account.deleteMany({
+        where: { userId: targetUserId },
       });
 
       // 5. Catat audit log penghapusan & anonimisasi akun
