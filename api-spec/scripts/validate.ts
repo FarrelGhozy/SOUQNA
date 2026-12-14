@@ -139,9 +139,14 @@ function scanBruno(dir: string) {
       try {
         const parsedBody = JSON.parse(rawData);
         if (status >= 400) {
-          if (parsedBody?.success !== false || typeof parsedBody?.code !== 'string' || !parsedBody?.message) {
+          const isAuthRoute = normKey.includes('/auth/');
+          const validStandard =
+            parsedBody?.success === false && typeof parsedBody?.code === 'string' && Boolean(parsedBody?.message);
+          const validBetterAuth =
+            isAuthRoute && typeof parsedBody?.code === 'string' && Boolean(parsedBody?.message);
+          if (!validStandard && !validBetterAuth) {
             errors.push(
-              `Contoh error status ${status} harus memiliki { success: false, message, code } pada ${full} (${ex?.name})`
+              `Contoh error status ${status} harus mengikuti format response error standar pada ${full} (${ex?.name})`
             );
           }
         }

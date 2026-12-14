@@ -6,8 +6,6 @@ variables:
     value: "http://localhost:3000/api/v1"
   - name: accessToken
     value: ""
-  - name: refreshToken
-    value: ""
   - name: buyerEmail
     value: "budi@kampus.ac.id"
   - name: merchantEmail

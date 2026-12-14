@@ -127,7 +127,7 @@ runtime:
       operator: eq
       value: true
 docs: |-
-  ## Mengambil profil akun yang sedang login
+  ## Mengambil profil bisnis, peran, dan status toko akun yang sedang login
 
   - **Endpoint:** `GET /api/v1/me`
   - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)

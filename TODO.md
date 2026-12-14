@@ -240,8 +240,8 @@ Bukti 2026-11-14 (M20):
 
 > Hasil validasi 2026-11-14 atas klaim M20. M20 mayoritas benar dan hijau stabil sekuensial (backend 77/77, frontend 61/61, `demo-e2e.sh` LOLOS). Item di bawah luput / baru muncul. Gate sekuensial (jangan paralel): `cd backend && bun run verify`, lalu `cd frontend && bun run verify`, lalu `./scripts/demo-e2e.sh`.
 
-- [ ] W1 roles fallback basi: `auth.middleware.ts` pakai `liveRoles.length > 0 ? liveRoles : payload.roles`. Jika semua role dicabut (live kosong), fallback ke JWT basi → ex-admin tetap admin sampai token expired. Fix: pakai `liveRoles` langsung tanpa fallback.
-- [ ] W2 audit pelunasan hilang: `merchant.service.ts markPaid` kini skip history bila status tidak berubah. Lunas dini (`ACCEPTED/READY/OUT`) tidak tinggalkan jejak. Fix: catat event pembayaran (audit log / kolom `payment_status` history) walau status sama.
+- [x] W1 roles fallback basi: diselesaikan di M23 — `backend/src/middlewares/auth.middleware.ts` selalu membaca sesi via `auth.api.getSession` dan me-load `isActive`, `roles`, dan `store` langsung dari database tanpa fallback klaim token.
+- [x] W2 audit pelunasan hilang: diselesaikan di M23 — `backend/src/modules/merchant/merchant-order.service.ts` (`markPaid`) selalu mencatat entri `OrderStatusHistory` saat pelunasan tunai COD dikonfirmasi.
 - [ ] W3 isolasi test: M18 `beforeAll` reseed DB (`m18_real_api_integration.test.ts:16-22`) + jalan paralel dengan backend test = flaky (backend 62+7 fail, frontend 59+2 fail dalam satu window; sekuensial hijau). Fix: dokumentasikan gate sekuensial di `docs/backend-testing-strategy.md` / `docs/testing-deploy.md`, atau M18 tanpa reseed destruktif.
 - [ ] W4 Flutter real roadmap: cart/checkout/orders/wishlist/review/chat masih mock-only (real baru katalog+auth+produk/toko detail). Sudah jujur di `flutter/AGENTS.md` + `docs/flutter-mock.md`. Lanjut: branch real bertahap per modul + test Dio.
 - [ ] W5 voucher limit seed: `HEMAT5K` seed tanpa `usage_limit`, jadi uji persist hanya uji increment, bukan penolakan limit. Fix: seed/test voucher berlimit + uji tolak saat habis (web mock, Flutter, backend).
@@ -254,6 +254,14 @@ Bukti 2026-11-14 (M20):
 - [x] Stage 3: State management Zustand (`useAuthStore`, `useCartStore`, `useWishlistStore`, `useCheckoutStore`, `useChatStore`, `useUIStore`), pemecahan `layouts/*`, lazy route chunks Merchant/Admin, `ToastViewport` & `ErrorBoundary`.
 - [x] Stage 4 (Batch 4A–4F): Pemecahan & relokasi seluruh halaman ke `src/pages/{public,auth,buyer,merchant,admin}/` + komponen fitur di `src/features/*` tanpa dialog native (`alert`/`confirm`/`prompt`).
 - [x] Stage 5: Migrasi seluruh test ke `services/` & `stores/` (+ test `stores.test.ts` & `api_error.test.ts`), hapus legacy `src/lib/`, aktifkan gate ketat `oxlint --deny-warnings src`, perbarui `scripts/demo-e2e.sh` serta dokumentasi.
+
+## M23 — Refactor `backend/` & Migrasi Better Auth (Selesai)
+
+- [x] Migrasi autentikasi dari custom JWT (`jose`, `auth-crypto.ts`, `RefreshToken`, `PasswordResetToken`) ke **Better Auth** (`prismaAdapter` MySQL, `bearer()`, `openAPI()`, hashing `Argon2id`, `socialProviders.google` kondisional, tabel `sessions`/`accounts`/`verifications`, hook auto-Profile & validasi `isActive`).
+- [x] Pembaruan skema Prisma & seed (`seed-admin.ts`, `seed-demo.ts`), migrasi bersih `20261214070024_migrate_better_auth`, serta integrasi `/me` ke `modules/users/`.
+- [x] Modularisasi seluruh domain backend (`users/`, `upload/`, `catalog/`, `cart/`, `checkout/` + `checkout.pricing.ts`, `orders/`, `merchant/`, `wishlist/`, `reviews/`, `chat/`, `admin/`) dengan pola seragam `routes -> schema -> service -> repository`, centralized error handling + Prisma error mapping, dan penutupan M21 `W1` & `W2`.
+- [x] Quality gate ketat `oxlint --deny-warnings src tests prisma` (`0 warnings`, `0 errors`), penghapusan `backend/bruno-collection/`, penambahan CI `backend-quality` di `.github/workflows/ci.yml`, serta sinkronisasi penuh `api-spec/` + `docs/openapi.yaml` + koleksi Bruno `02-auth/`.
+- [ ] Fase berikutnya (Frontend & Mobile): selaraskan `frontend/src/services/auth.service.ts`, `axios-instance.ts`, `useAuthStore.ts`, `m18_real_api_integration.test.ts`, dan `flutter/lib/core/api/api_client.dart` terhadap endpoint Better Auth (`/auth/sign-in/email`, `/auth/sign-up/email`, `/auth/sign-out`, `/auth/request-password-reset`, `/auth/reset-password`, `/auth/change-password`).
 
 ## Definition of Done demo akhir
 

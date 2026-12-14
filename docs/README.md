@@ -27,7 +27,7 @@ satunya harus diperbaiki lewat issue — lihat `implementation-audit.md`.
 | `ERD.md` | ERD visual & atribut kunci MySQL 8.0 | Diperbarui M14 |
 | `business-rules.md` | Harga, stok, voucher, metrik, otorisasi, snapshot historis | Baseline §9 |
 | `api-contract.md` | Ringkasan endpoint REST `/api/v1` (merujuk ke `../api-spec/`) | Disinkronkan ke `api-spec/` |
-| `auth-security-spec.md` | Native JWT, Argon2id hashing, rotasi token, RBAC & anti-IDOR | Baru M14 |
+| `auth-security-spec.md` | Keamanan, hashing Argon2id, RBAC & anti-IDOR (M14 baseline; auth aktif via Better Auth lihat `../api-spec/standards/auth-jwt-lifecycle.md`) | Diperbarui M23 |
 | `auth-issues-and-google-login-design.md` | Audit logika auth mock vs real + rancangan Google OAuth native / recovery / hapus akun (L1–L9, D13–D18) | Baru 2026-11-14 |
 | `logic-bugs-audit-2026-11-14.md` | Audit bug logic & flow data vs real usage (P0/P1/P2, auth→checkout→chat→admin, parity web↔Flutter) | Baru 2026-11-14 |
 | `openapi.yaml` | Mirror spesifikasi OpenAPI 3.1 (SSOT aktif di `../api-spec/openapi.yaml`) | Disinkronkan ke `api-spec/` |

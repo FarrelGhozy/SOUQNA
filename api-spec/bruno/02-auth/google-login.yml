@@ -1,17 +1,18 @@
 info:
-  name: Google OAuth Login
+  name: Google Social Sign-In
   type: http
   seq: 7
   tags:
     - 02-auth
 http:
   method: POST
-  url: "{{apiBaseUrl}}/auth/google"
+  url: "{{apiBaseUrl}}/auth/sign-in/social"
   body:
     type: json
     data: |-
       {
-        "id_token": "paste-google-id-token-here"
+        "provider": "google",
+        "callbackURL": "http://localhost:5173/"
       }
 settings:
   encodeUrl: true
@@ -21,15 +22,16 @@ settings:
   forwardAuthorizationHeader: true
 examples:
   - name: 200 Response
-    description: Login Google berhasil
+    description: Redirect URL atau sesi sosial berhasil dibuat
     request:
-      url: "{{apiBaseUrl}}/auth/google"
+      url: "{{apiBaseUrl}}/auth/sign-in/social"
       method: POST
       body:
         type: json
         data: |-
           {
-            "id_token": "paste-google-id-token-here"
+            "provider": "google",
+            "callbackURL": "http://localhost:5173/"
           }
     response:
       status: 200
@@ -41,37 +43,20 @@ examples:
         type: json
         data: |-
           {
-            "success": true,
-            "message": "Berhasil masuk dengan akun Google.",
-            "data": {
-              "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-              "refresh_token": "rt_google_12345...",
-              "user": {
-                "id": "user-google-01",
-                "email": "google.civitas@kampus.ac.id",
-                "roles": [],
-                "has_store": false,
-                "store_id": null
-              },
-              "profile": {
-                "id": "prof-google-01",
-                "full_name": "Civitas Kampus",
-                "phone": null,
-                "avatar_url": "/images/avatars/avatar-student-m1.svg",
-                "default_location": null
-              }
-            }
+            "redirect": true,
+            "url": "https://accounts.google.com/o/oauth2/v2/auth?client_id=..."
           }
   - name: 400 Response
-    description: Google ID-Token tidak valid atau kosong
+    description: Provider sosial tidak valid atau belum dikonfigurasi
     request:
-      url: "{{apiBaseUrl}}/auth/google"
+      url: "{{apiBaseUrl}}/auth/sign-in/social"
       method: POST
       body:
         type: json
         data: |-
           {
-            "id_token": "paste-google-id-token-here"
+            "provider": "google",
+            "callbackURL": "http://localhost:5173/"
           }
     response:
       status: 400
@@ -83,20 +68,20 @@ examples:
         type: json
         data: |-
           {
-            "success": false,
-            "message": "Google ID Token wajib disertakan.",
-            "code": "BAD_REQUEST"
+            "code": "PROVIDER_NOT_FOUND",
+            "message": "Provider not found"
           }
   - name: 403 Response
     description: Akun dinonaktifkan oleh administrator
     request:
-      url: "{{apiBaseUrl}}/auth/google"
+      url: "{{apiBaseUrl}}/auth/sign-in/social"
       method: POST
       body:
         type: json
         data: |-
           {
-            "id_token": "paste-google-id-token-here"
+            "provider": "google",
+            "callbackURL": "http://localhost:5173/"
           }
     response:
       status: 403
@@ -108,20 +93,20 @@ examples:
         type: json
         data: |-
           {
-            "success": false,
-            "message": "Akun Anda dinonaktifkan oleh Administrator kampus.",
-            "code": "FORBIDDEN"
+            "code": "FORBIDDEN",
+            "message": "Akun Anda dinonaktifkan oleh Administrator kampus."
           }
   - name: 500 Response
     description: Kesalahan internal tak terduga pada server
     request:
-      url: "{{apiBaseUrl}}/auth/google"
+      url: "{{apiBaseUrl}}/auth/sign-in/social"
       method: POST
       body:
         type: json
         data: |-
           {
-            "id_token": "paste-google-id-token-here"
+            "provider": "google",
+            "callbackURL": "http://localhost:5173/"
           }
     response:
       status: 500
@@ -138,80 +123,47 @@ examples:
             "code": "INTERNAL_ERROR"
           }
 runtime:
-  scripts:
-    - type: after-response
-      code: |-
-        const data = res.body?.data;
-        if (res.status === 200 && data?.access_token) {
-          bru.setEnvVar("accessToken", data.access_token);
-          if (data.refresh_token) {
-            bru.setEnvVar("refreshToken", data.refresh_token);
-          }
-        }
   assertions:
     - expression: res.status
       operator: eq
       value: 200
-    - expression: res.body.success
-      operator: eq
-      value: true
 docs: |-
-  ## Masuk atau daftar via Google OAuth ID-Token
+  ## Masuk atau daftar via Social OAuth Provider (Google)
 
-  - **Endpoint:** `POST /api/v1/auth/google`
+  - **Endpoint:** `POST /api/v1/auth/sign-in/social`
   - **Autentikasi:** Publik (tanpa token)
 
-  Memverifikasi Google ID-Token, menautkan atau membuat akun civitas baru, dan mengembalikan pasangan token SOUQNA.
+  Memulai alur OAuth redirect atau memverifikasi ID Token Google melalui Better Auth socialProviders.google (aktif bila kredensial Google dikonfigurasi).
 
   ### Daftar Kode Response
   | HTTP | Kode (`code`) | Keterangan |
   |---|---|---|
-  | `200` | — (`success`) | Login Google berhasil |
-  | `400` | `BAD_REQUEST` | Google ID-Token tidak valid atau kosong |
+  | `200` | — (`success`) | Redirect URL atau sesi sosial berhasil dibuat |
+  | `400` | `PROVIDER_NOT_FOUND` | Provider sosial tidak valid atau belum dikonfigurasi |
   | `403` | `FORBIDDEN` | Akun dinonaktifkan oleh administrator |
   | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
 
   ### Contoh Response Sukses (`200 Response`)
   ```json
   {
-    "success": true,
-    "message": "Berhasil masuk dengan akun Google.",
-    "data": {
-      "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-      "refresh_token": "rt_google_12345...",
-      "user": {
-        "id": "user-google-01",
-        "email": "google.civitas@kampus.ac.id",
-        "roles": [],
-        "has_store": false,
-        "store_id": null
-      },
-      "profile": {
-        "id": "prof-google-01",
-        "full_name": "Civitas Kampus",
-        "phone": null,
-        "avatar_url": "/images/avatars/avatar-student-m1.svg",
-        "default_location": null
-      }
-    }
+    "redirect": true,
+    "url": "https://accounts.google.com/o/oauth2/v2/auth?client_id=..."
   }
   ```
 
   ### Contoh Response Error (`400 Response`)
   ```json
   {
-    "success": false,
-    "message": "Google ID Token wajib disertakan.",
-    "code": "BAD_REQUEST"
+    "code": "PROVIDER_NOT_FOUND",
+    "message": "Provider not found"
   }
   ```
 
   ### Contoh Response Error (`403 Response`)
   ```json
   {
-    "success": false,
-    "message": "Akun Anda dinonaktifkan oleh Administrator kampus.",
-    "code": "FORBIDDEN"
+    "code": "FORBIDDEN",
+    "message": "Akun Anda dinonaktifkan oleh Administrator kampus."
   }
   ```
 

@@ -103,17 +103,26 @@ shared/
 └── widgets/                  # AppButton, AppCard, StatusBadge, EmptyState, dll.
 ```
 
-## 4.6 `backend/` dan `db/` (aktif M16–M18)
+## 4.6 `backend/` dan `db/` (aktif M16–M23)
 
 ```text
-backend/                     # Bun + Elysia.js + Prisma, /api/v1
+backend/                     # Bun + Elysia.js + Prisma + Better Auth, /api/v1
 ├── prisma/
-│   ├── schema.prisma        # profiles, stores, products, orders, dst.
+│   ├── schema.prisma        # users/sessions/accounts/verifications + model bisnis SOUQNA
 │   ├── migrations/
-│   └── seed.ts
-└── src/modules/             # auth, catalog, cart-checkout, order, merchant, admin
+│   ├── seed.ts
+│   ├── seed-admin.ts
+│   └── seed-demo.ts
+├── src/
+│   ├── config/              # db.ts, env.ts (fail-fast config)
+│   ├── lib/                 # auth.ts (Better Auth), errors.ts, logger.ts
+│   ├── middlewares/         # auth.middleware.ts, error.middleware.ts
+│   ├── modules/             # users, upload, catalog, cart, checkout, orders, merchant, wishlist, reviews, chat, admin
+│   ├── services/storage/    # Dual-driver LocalDisk & S3
+│   └── utils/               # response.ts, slug.ts
+└── tests/                   # unit/ & integration/ + helpers/
 db/                          # README pointer MySQL/Prisma (lihat backend/prisma)
 ```
 
-Backend/DB/Auth real aktif M16–M18 (Native JWT + MySQL 8.0). Kontrak interface
-tetap mengikuti `docs/api-contract.md`.
+Backend/DB/Auth real aktif (Better Auth + MySQL 8.0) dengan pola modular
+`routes -> schema -> service -> repository` dan kontrak terpusat di `api-spec/`.

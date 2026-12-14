@@ -1,0 +1,118 @@
+info:
+  name: Get Active Session
+  type: http
+  seq: 5
+  tags:
+    - 02-auth
+http:
+  method: GET
+  url: "{{apiBaseUrl}}/auth/get-session"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Data sesi aktif atau null bila tidak terautentikasi
+    request:
+      url: "{{apiBaseUrl}}/auth/get-session"
+      method: GET
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "session": {
+              "id": "sess_9a8f7c6b5e4d3c2b1a",
+              "token": "ba_tok_9a8f7c6b5e4d...",
+              "userId": "user-buyer-1",
+              "expiresAt": "2026-12-14T08:00:00.000Z"
+            },
+            "user": {
+              "id": "user-buyer-1",
+              "name": "Budi Santoso",
+              "email": "budi@kampus.ac.id",
+              "image": "/images/avatars/avatar-student-m1.svg",
+              "emailVerified": true,
+              "createdAt": "2026-11-14T08:00:00.000Z",
+              "updatedAt": "2026-11-14T08:00:00.000Z"
+            }
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/auth/get-session"
+      method: GET
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: 200
+docs: |-
+  ## Mengambil sesi autentikasi aktif Better Auth
+
+  - **Endpoint:** `GET /api/v1/auth/get-session`
+  - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
+
+  Membaca sesi aktif berdasarkan session cookie atau header Authorization Bearer token.
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Data sesi aktif atau null bila tidak terautentikasi |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "session": {
+      "id": "sess_9a8f7c6b5e4d3c2b1a",
+      "token": "ba_tok_9a8f7c6b5e4d...",
+      "userId": "user-buyer-1",
+      "expiresAt": "2026-12-14T08:00:00.000Z"
+    },
+    "user": {
+      "id": "user-buyer-1",
+      "name": "Budi Santoso",
+      "email": "budi@kampus.ac.id",
+      "image": "/images/avatars/avatar-student-m1.svg",
+      "emailVerified": true,
+      "createdAt": "2026-11-14T08:00:00.000Z",
+      "updatedAt": "2026-11-14T08:00:00.000Z"
+    }
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

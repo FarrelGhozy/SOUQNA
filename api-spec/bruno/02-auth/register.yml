@@ -6,16 +6,14 @@ info:
     - 02-auth
 http:
   method: POST
-  url: "{{apiBaseUrl}}/auth/register"
+  url: "{{apiBaseUrl}}/auth/sign-up/email"
   body:
     type: json
     data: |-
       {
+        "name": "Mahasiswa Baru",
         "email": "mahasiswa.baru@unida.gontor.ac.id",
-        "password": "password123",
-        "full_name": "Mahasiswa Baru",
-        "phone": "081234567899",
-        "default_location": "Asrama Al-Ghazali Lt. 2"
+        "password": "password123"
       }
 settings:
   encodeUrl: true
@@ -27,17 +25,15 @@ examples:
   - name: 200 Response
     description: Pendaftaran akun berhasil
     request:
-      url: "{{apiBaseUrl}}/auth/register"
+      url: "{{apiBaseUrl}}/auth/sign-up/email"
       method: POST
       body:
         type: json
         data: |-
           {
+            "name": "Mahasiswa Baru",
             "email": "mahasiswa.baru@unida.gontor.ac.id",
-            "password": "password123",
-            "full_name": "Mahasiswa Baru",
-            "phone": "081234567899",
-            "default_location": "Asrama Al-Ghazali Lt. 2"
+            "password": "password123"
           }
     response:
       status: 200
@@ -49,41 +45,29 @@ examples:
         type: json
         data: |-
           {
-            "success": true,
-            "message": "Pendaftaran akun berhasil.",
-            "data": {
-              "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-              "refresh_token": "rt_a1b2c3d4e5f6...",
-              "user": {
-                "id": "user-new-01",
-                "email": "mahasiswa.baru@unida.gontor.ac.id",
-                "roles": [],
-                "has_store": false,
-                "store_id": null
-              },
-              "profile": {
-                "id": "prof-new-01",
-                "full_name": "Ahmad Fauzi",
-                "phone": "081234567899",
-                "avatar_url": null,
-                "default_location": "Asrama Umar bin Khattab"
-              }
+            "token": "ba_tok_a1b2c3d4e5f6...",
+            "user": {
+              "id": "user-new-01",
+              "name": "Ahmad Fauzi",
+              "email": "mahasiswa.baru@unida.gontor.ac.id",
+              "image": null,
+              "emailVerified": false,
+              "createdAt": "2026-11-14T08:00:00.000Z",
+              "updatedAt": "2026-11-14T08:00:00.000Z"
             }
           }
-  - name: 400 Response (Validation Error)
-    description: 400 Validation Error
+  - name: 400 Response (Invalid Email)
+    description: 400 Invalid Email
     request:
-      url: "{{apiBaseUrl}}/auth/register"
+      url: "{{apiBaseUrl}}/auth/sign-up/email"
       method: POST
       body:
         type: json
         data: |-
           {
+            "name": "Mahasiswa Baru",
             "email": "mahasiswa.baru@unida.gontor.ac.id",
-            "password": "password123",
-            "full_name": "Mahasiswa Baru",
-            "phone": "081234567899",
-            "default_location": "Asrama Al-Ghazali Lt. 2"
+            "password": "password123"
           }
     response:
       status: 400
@@ -95,30 +79,21 @@ examples:
         type: json
         data: |-
           {
-            "success": false,
-            "message": "Validasi data masukan tidak sesuai spesifikasi.",
-            "code": "VALIDATION_ERROR",
-            "errors": [
-              {
-                "field": "/email",
-                "message": "Expected string to match 'email' format"
-              }
-            ]
+            "code": "INVALID_EMAIL",
+            "message": "Invalid email"
           }
   - name: 400 Response (Password Too Short)
     description: 400 Password Too Short
     request:
-      url: "{{apiBaseUrl}}/auth/register"
+      url: "{{apiBaseUrl}}/auth/sign-up/email"
       method: POST
       body:
         type: json
         data: |-
           {
+            "name": "Mahasiswa Baru",
             "email": "mahasiswa.baru@unida.gontor.ac.id",
-            "password": "password123",
-            "full_name": "Mahasiswa Baru",
-            "phone": "081234567899",
-            "default_location": "Asrama Al-Ghazali Lt. 2"
+            "password": "password123"
           }
     response:
       status: 400
@@ -130,28 +105,25 @@ examples:
         type: json
         data: |-
           {
-            "success": false,
-            "message": "Kata sandi minimal 6 karakter.",
-            "code": "VALIDATION_ERROR"
+            "code": "PASSWORD_TOO_SHORT",
+            "message": "Password is too short"
           }
-  - name: 409 Response
-    description: Konflik data (mis. email sudah terdaftar)
+  - name: 422 Response
+    description: Email sudah terdaftar
     request:
-      url: "{{apiBaseUrl}}/auth/register"
+      url: "{{apiBaseUrl}}/auth/sign-up/email"
       method: POST
       body:
         type: json
         data: |-
           {
+            "name": "Mahasiswa Baru",
             "email": "mahasiswa.baru@unida.gontor.ac.id",
-            "password": "password123",
-            "full_name": "Mahasiswa Baru",
-            "phone": "081234567899",
-            "default_location": "Asrama Al-Ghazali Lt. 2"
+            "password": "password123"
           }
     response:
-      status: 409
-      statusText: Conflict
+      status: 422
+      statusText: Unprocessable Entity
       headers:
         - name: Content-Type
           value: application/json
@@ -159,24 +131,21 @@ examples:
         type: json
         data: |-
           {
-            "success": false,
-            "message": "Email sudah terdaftar dalam sistem.",
-            "code": "CONFLICT"
+            "code": "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL",
+            "message": "User already exists. Use another email."
           }
   - name: 500 Response
     description: Kesalahan internal tak terduga pada server
     request:
-      url: "{{apiBaseUrl}}/auth/register"
+      url: "{{apiBaseUrl}}/auth/sign-up/email"
       method: POST
       body:
         type: json
         data: |-
           {
+            "name": "Mahasiswa Baru",
             "email": "mahasiswa.baru@unida.gontor.ac.id",
-            "password": "password123",
-            "full_name": "Mahasiswa Baru",
-            "phone": "081234567899",
-            "default_location": "Asrama Al-Ghazali Lt. 2"
+            "password": "password123"
           }
     response:
       status: 500
@@ -196,93 +165,68 @@ runtime:
   scripts:
     - type: after-response
       code: |-
-        const data = res.body?.data;
-        if (res.status === 200 && data?.access_token) {
-          bru.setEnvVar("accessToken", data.access_token);
-          if (data.refresh_token) {
-            bru.setEnvVar("refreshToken", data.refresh_token);
-          }
+        const token = res.getHeader?.("set-auth-token") || res.body?.token;
+        if (res.status === 200 && token) {
+          bru.setEnvVar("accessToken", token);
         }
   assertions:
     - expression: res.status
       operator: eq
       value: 200
-    - expression: res.body.success
-      operator: eq
-      value: true
 docs: |-
-  ## Registrasi akun baru civitas kampus
+  ## Registrasi akun baru civitas kampus (Better Auth)
 
-  - **Endpoint:** `POST /api/v1/auth/register`
+  - **Endpoint:** `POST /api/v1/auth/sign-up/email`
   - **Autentikasi:** Publik (tanpa token)
 
-  Mendaftarkan pengguna baru dengan email unik (normalisasi lowercase) dan hash Argon2id, lalu menerbitkan pasangan JWT access_token dan refresh_token.
+  Mendaftarkan pengguna baru melalui Better Auth email & password (Argon2id), memicu hook pembuatan Profile awal secara otomatis, dan mengembalikan session token (cookie + header set-auth-token + JSON token).
 
   ### Daftar Kode Response
   | HTTP | Kode (`code`) | Keterangan |
   |---|---|---|
   | `200` | — (`success`) | Pendaftaran akun berhasil |
-  | `400` | `VALIDATION_ERROR` | 400 Validation Error |
-  | `400` | `VALIDATION_ERROR` | 400 Password Too Short |
-  | `409` | `CONFLICT` | Konflik data (mis. email sudah terdaftar) |
+  | `400` | `INVALID_EMAIL` | 400 Invalid Email |
+  | `400` | `PASSWORD_TOO_SHORT` | 400 Password Too Short |
+  | `422` | `USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL` | Email sudah terdaftar |
   | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
 
   ### Contoh Response Sukses (`200 Response`)
   ```json
   {
-    "success": true,
-    "message": "Pendaftaran akun berhasil.",
-    "data": {
-      "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-      "refresh_token": "rt_a1b2c3d4e5f6...",
-      "user": {
-        "id": "user-new-01",
-        "email": "mahasiswa.baru@unida.gontor.ac.id",
-        "roles": [],
-        "has_store": false,
-        "store_id": null
-      },
-      "profile": {
-        "id": "prof-new-01",
-        "full_name": "Ahmad Fauzi",
-        "phone": "081234567899",
-        "avatar_url": null,
-        "default_location": "Asrama Umar bin Khattab"
-      }
+    "token": "ba_tok_a1b2c3d4e5f6...",
+    "user": {
+      "id": "user-new-01",
+      "name": "Ahmad Fauzi",
+      "email": "mahasiswa.baru@unida.gontor.ac.id",
+      "image": null,
+      "emailVerified": false,
+      "createdAt": "2026-11-14T08:00:00.000Z",
+      "updatedAt": "2026-11-14T08:00:00.000Z"
     }
   }
   ```
 
-  ### Contoh Response Error (`400 Response (Validation Error)`)
+  ### Contoh Response Error (`400 Response (Invalid Email)`)
   ```json
   {
-    "success": false,
-    "message": "Validasi data masukan tidak sesuai spesifikasi.",
-    "code": "VALIDATION_ERROR",
-    "errors": [
-      {
-        "field": "/email",
-        "message": "Expected string to match 'email' format"
-      }
-    ]
+    "code": "INVALID_EMAIL",
+    "message": "Invalid email"
   }
   ```
 
   ### Contoh Response Error (`400 Response (Password Too Short)`)
   ```json
   {
-    "success": false,
-    "message": "Kata sandi minimal 6 karakter.",
-    "code": "VALIDATION_ERROR"
+    "code": "PASSWORD_TOO_SHORT",
+    "message": "Password is too short"
   }
   ```
 
-  ### Contoh Response Error (`409 Response`)
+  ### Contoh Response Error (`422 Response`)
   ```json
   {
-    "success": false,
-    "message": "Email sudah terdaftar dalam sistem.",
-    "code": "CONFLICT"
+    "code": "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL",
+    "message": "User already exists. Use another email."
   }
   ```
 

@@ -1,41 +1,39 @@
 # Audit Sinkronisasi Kontrak (`api-spec/` vs Backend, Frontend, Docs)
 
-Dokumen ini merangkum ketidaksinkronan yang ditemukan saat konsolidasi `docs/openapi.yaml`, `docs/api-contract.md`, `backend/src/modules/*`, dan `frontend/src/lib/api-client.ts`.
-Pada fase refactor frontend ini, `backend/` dan `flutter/` **tidak diubah**; temuan berstatus `Gap Backend` menjadi acuan perbaikan pada fase penyesuaian Backend & Mobile berikutnya.
+Dokumen ini merangkum status keselarasan kontrak di `api-spec/` terhadap implementasi `backend/`, `frontend/`, dan `flutter/`.
 
 ## 1. Endpoint Lama di `docs/openapi.yaml` yang Dihapus / Diperbaiki
 
-| Path Lama (`docs/openapi.yaml`) | Status di `backend/src/modules/*` | Tindak Lanjut di `api-spec/` |
+| Path Lama | Status | Tindak Lanjut di `api-spec/` |
 |---|---|---|
-| `POST /checkout/validate` | Tidak ada (aktual: `POST /checkout/preview`) | Diganti ke `POST /checkout/preview` |
-| `POST /me/delete-request` | Tidak ada | Dihilangkan dari `openapi.yaml`; dicatat sebagai opsional UX masa depan |
-| `POST /uploads/sign` | Tidak ada (aktual: multipart `POST /uploads`) | Diganti ke `POST /uploads` |
-| `POST /admin/users/{id}/send-password-recovery` | Tidak ada (diganti alur `POST /auth/forgot-password`) | Dihilangkan dari `openapi.yaml` |
-| `GET/POST/PATCH/DELETE /admin/categories*` | Belum ada di `admin.routes.ts` | Dicatat sebagai **Gap Backend** (lihat §3) |
-| `POST /admin/products/{id}/hide` & `/publish` | Tidak ada (aktual: `PATCH /admin/products/{id}/status`) | Diganti ke `PATCH /admin/products/{id}/status` |
-| `DELETE /admin/vouchers/{id}` | Tidak ada (aktual: `PATCH /admin/vouchers/{id}` dengan `is_active: false`) | Dihilangkan dari `openapi.yaml` |
+| `POST /checkout/validate` | Tidak dipakai | Diganti ke `POST /checkout/preview` |
+| `POST /me/delete-request` | Tidak ada | Dihilangkan dari OpenAPI |
+| `POST /uploads/sign` | Tidak ada | Diganti ke multipart `POST /uploads` |
+| `POST /admin/users/{id}/send-password-recovery` | Tidak ada | Diganti alur Better Auth `/auth/request-password-reset` |
+| `GET/POST/PATCH/DELETE /admin/categories*` | Belum ada di backend | **Gap Backend** (tetap di luar scope fase M23) |
+| `POST /admin/products/{id}/hide` & `/publish` | Tidak ada | Diganti ke `PATCH /admin/products/{id}/status` |
+| `DELETE /admin/vouchers/{id}` | Tidak ada | Diganti `PATCH /admin/vouchers/{id}` (`is_active: false`) |
 
-## 2. Endpoint Aktif di `backend/` yang Kini Lengkap di `api-spec/`
+## 2. Perubahan Kontrak Auth pada Migrasi Better Auth (M23)
 
-- `POST /auth/google`
-- `POST /auth/forgot-password`
-- `POST /auth/reset-password`
-- `PUT /me/password`
-- `GET /stores`
-- `GET /admin/dashboard`
-- `PATCH /admin/users/{id}/status`
-- `GET /admin/stores` dan `PATCH /admin/stores/{id}/status`
-- `GET /admin/products` dan `PATCH /admin/products/{id}/status`
+Migrasi sistem autentikasi `backend/` dari Native JWT manual (`jose`) ke **Better Auth** (`prismaAdapter` MySQL + `bearer()` + `openAPI()`) mengubah endpoint dan format respons khusus rute `/api/v1/auth/*`:
 
-## 3. Gap Aktif antara `frontend/` vs `backend/` (Acuan Refactor Service & Fase Backend)
+| Kontrak Lama (JWT Manual) | Kontrak Baru (Better Auth) | Catatan Perubahan |
+|---|---|---|
+| `POST /auth/register` (`full_name`) | `POST /auth/sign-up/email` (`name`, `email`, `password`) | Hook membuat `Profile` otomatis; duplikat mengembalikan HTTP `422` (`USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL`) |
+| `POST /auth/login` | `POST /auth/sign-in/email` | Return native Better Auth `{ redirect, token, user }` + header `set-auth-token` |
+| `POST /auth/refresh` (rotation) | Dihapus (`GET /auth/get-session` untuk cek sesi) | Stateful `sessions` table via Session Cookie atau `Authorization: Bearer <token>` |
+| `POST /auth/logout` | `POST /auth/sign-out` | Requires Bearer/Cookie + `{}` -> menghapus record `sessions` |
+| `POST /auth/google` (`id_token`) | `POST /auth/sign-in/social` (`provider: "google"`) | Aktif kondisional bila `GOOGLE_CLIENT_ID` & `GOOGLE_CLIENT_SECRET` non-placeholder terisi |
+| `POST /auth/forgot-password` | `POST /auth/request-password-reset` | Request `{ email, redirectTo }`; response native `{ status, message }` |
+| `POST /auth/reset-password` (`new_password`) | `POST /auth/reset-password` (`newPassword`) | Field camelCase `newPassword`; response native `{ status: true }` |
+| `PUT /me/password` | `POST /auth/change-password` | Request `{ currentPassword, newPassword, revokeOtherSessions }` |
 
-| Area | Kondisi Backend Aktual | Kondisi Frontend Aktual (`api-client.ts`) | Resolusi Fase Ini (Frontend) & Fase Berikutnya (Backend) |
-|---|---|---|---|
-| **Sort `GET /products`** | `catalog.service.ts` hanya memproses `price_asc`, `price_desc`, `rating`, selain itu fallback `createdAt: desc` | Mengirim `created_desc`, `name_asc`, `price_asc`, `price_desc` | Frontend mapper mengirim `latest \| price_asc \| price_desc \| rating`; dukung `name_asc` ditambahkan di fase Backend. |
-| **Login/Register `profile`** | `auth.service.ts` return `{ access_token, refresh_token, user, profile }` | `mapUserFromBackend(data.data.user)` melewatkan `data.data.profile` | **Diperbaiki di `frontend/src/services/mappers/auth.mapper.ts`** (gabungkan `user` + `profile`). |
-| **Admin Vouchers** | `admin.service.ts` return `snake_case` (`discount_type`, `discount_value`, `minimum_subtotal`, `starts_at`, `ends_at`, `is_active`) | `api-client.ts` membaca `camelCase` (`v.discountValue`, `v.isActive`) | **Diperbaiki di `frontend/src/services/mappers/admin.mapper.ts`**. |
-| **Admin Audit Logs** | `admin.service.ts` return `{ id, admin_name, action, target_type, target_id, metadata, created_at }` | `api-client.ts` membaca `l.adminUserId`, `l.targetType`, `l.createdAt` | **Diperbaiki di `frontend/src/services/mappers/admin.mapper.ts`**. |
-| **Admin Stores Filter** | `admin.routes.ts` menerima query `?status=...` | `api-client.ts` mengirim `?q=...` | Frontend `admin.service.ts` mendukung parameter `status` dan melakukan filter pencarian lokal bila `q` diberikan hingga backend mendukung `?q=`. |
-| **Admin Categories CRUD** | `admin.routes.ts` belum menyediakan `/admin/categories` | `api-client.ts` memanggil `/admin/categories` saat real mode | `frontend/src/services/admin.service.ts` mendeteksi 404/belum tersedia dengan pesan informatif tanpa crash; implementasi `/admin/categories` masuk agenda fase Backend. |
-| **Auth Middleware `roles` Fallback** | `auth.middleware.ts:47` memakai fallback `payload.roles` bila `liveRoles` kosong (W1 di `TODO.md`) | — | Perbaikan `auth.middleware.ts` dilakukan pada fase Backend berikutnya. |
-| **Jumlah Kategori Seed** | `categories.json` berisi 5 kategori (`cat-01` s/d `cat-05`) | `m18_real_api_integration.test.ts` assert `>= 6` | Diselaraskan di test integrasi (`>= 5`). |
+## 3. Penyelesaian Temuan Backend (M23) & Dampak ke Client
+
+| Area | Status Sekarang |
+|---|---|
+| **Auth Middleware `roles` & `isActive` (W1)** | Selesai di `backend/src/middlewares/auth.middleware.ts`: selalu baca sesi Better Auth + `isActive`, `roles`, dan `store` langsung dari database tanpa fallback klaim basi. |
+| **Audit Trail `markPaid` Awal (W2)** | Selesai di `backend/src/modules/merchant/merchant-order.service.ts`: pelunasan dini sebelum `confirmReceived` tetap menulis `OrderStatusHistory`. |
+| **Modularisasi Domain Backend** | Selesai memisahkan `users/`, `upload/`, `catalog/`, `cart/`, `checkout/` (`checkout.pricing.ts`), `orders/`, `merchant/`, `wishlist/`, `reviews/`, `chat/`, `admin/` menjadi pola `routes -> schema -> service -> repository` + `oxlint --deny-warnings`. |
+| **Client Frontend & Flutter (Fase Berikutnya)** | **Belum diubah pada M23**: `frontend/` (`auth.service.ts`, `axios-instance.ts`, `useAuthStore.ts`, `m18_real_api_integration.test.ts`) dan `flutter/` perlu diadaptasi ke endpoint Better Auth pada fase integrasi client berikutnya. |

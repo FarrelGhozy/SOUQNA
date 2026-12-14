@@ -463,6 +463,269 @@ components:
           type: string
           format: date-time
           example: 2026-11-14T10:15:00.000Z
+    BetterAuthUser:
+      type: object
+      required:
+        - id
+        - name
+        - email
+        - emailVerified
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          example: user-buyer-1
+        name:
+          type: string
+          example: Budi Santoso
+        email:
+          type: string
+          format: email
+          example: budi@kampus.ac.id
+        image:
+          type: string
+          nullable: true
+          example: /images/avatars/avatar-student-m1.svg
+        emailVerified:
+          type: boolean
+          example: true
+        createdAt:
+          type: string
+          format: date-time
+          example: 2026-11-14T08:00:00.000Z
+        updatedAt:
+          type: string
+          format: date-time
+          example: 2026-11-14T08:00:00.000Z
+    BetterAuthSession:
+      type: object
+      required:
+        - id
+        - token
+        - userId
+        - expiresAt
+      properties:
+        id:
+          type: string
+          example: sess_9a8f7c6b5e4d3c2b1a
+        token:
+          type: string
+          example: ba_tok_9a8f7c6b5e4d3c2b1a
+        userId:
+          type: string
+          example: user-buyer-1
+        expiresAt:
+          type: string
+          format: date-time
+          example: 2026-12-14T08:00:00.000Z
+        ipAddress:
+          type: string
+          nullable: true
+          example: 127.0.0.1
+        userAgent:
+          type: string
+          nullable: true
+          example: Mozilla/5.0
+    BetterAuthErrorResponse:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          example: INVALID_EMAIL_OR_PASSWORD
+        message:
+          type: string
+          example: Invalid email or password
+    SignUpEmailRequest:
+      type: object
+      required:
+        - name
+        - email
+        - password
+      properties:
+        name:
+          type: string
+          minLength: 1
+          example: Ahmad Fauzi
+        email:
+          type: string
+          format: email
+          example: mahasiswa.baru@unida.gontor.ac.id
+        password:
+          type: string
+          minLength: 6
+          example: password123
+        image:
+          type: string
+          example: /images/avatars/avatar-student-m1.svg
+    SignUpEmailResponse:
+      type: object
+      required:
+        - token
+        - user
+      properties:
+        token:
+          type: string
+          nullable: true
+          example: "ba_tok_a1b2c3d4e5f6..."
+        user:
+          $ref: "#/components/schemas/BetterAuthUser"
+    SignInEmailRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: budi@kampus.ac.id
+        password:
+          type: string
+          example: password123
+        rememberMe:
+          type: boolean
+          example: true
+    SignInEmailResponse:
+      type: object
+      required:
+        - redirect
+        - token
+        - user
+      properties:
+        redirect:
+          type: boolean
+          example: false
+        token:
+          type: string
+          example: "ba_tok_9a8f7c6b5e4d..."
+        url:
+          type: string
+          nullable: true
+          example: null
+        user:
+          $ref: "#/components/schemas/BetterAuthUser"
+    GetSessionResponse:
+      type: object
+      nullable: true
+      properties:
+        session:
+          $ref: "#/components/schemas/BetterAuthSession"
+        user:
+          $ref: "#/components/schemas/BetterAuthUser"
+    SocialSignInRequest:
+      type: object
+      required:
+        - provider
+      properties:
+        provider:
+          type: string
+          example: google
+        callbackURL:
+          type: string
+          example: http://localhost:5173/
+        disableRedirect:
+          type: boolean
+          example: false
+        idToken:
+          type: object
+          required:
+            - token
+          properties:
+            token:
+              type: string
+              example: "eyJhbGciOiJSUzI1NiIsImtpZCI6..."
+    SocialSignInResponse:
+      type: object
+      properties:
+        redirect:
+          type: boolean
+          example: true
+        url:
+          type: string
+          example: "https://accounts.google.com/o/oauth2/v2/auth?..."
+        token:
+          type: string
+          nullable: true
+          example: null
+        user:
+          $ref: "#/components/schemas/BetterAuthUser"
+    RequestPasswordResetRequest:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+          example: budi@kampus.ac.id
+        redirectTo:
+          type: string
+          example: http://localhost:5173/reset-password
+    RequestPasswordResetResponse:
+      type: object
+      required:
+        - status
+        - message
+      properties:
+        status:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "If this email exists in our system, check your email for the reset link"
+    ResetPasswordRequest:
+      type: object
+      required:
+        - token
+        - newPassword
+      properties:
+        token:
+          type: string
+          minLength: 1
+          example: rst_token_123456
+        newPassword:
+          type: string
+          minLength: 6
+          example: sandibaru123
+    ResetPasswordResponse:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: boolean
+          example: true
+    ChangePasswordRequest:
+      type: object
+      required:
+        - currentPassword
+        - newPassword
+      properties:
+        currentPassword:
+          type: string
+          example: password123
+        newPassword:
+          type: string
+          minLength: 6
+          example: passwordBaru456
+        revokeOtherSessions:
+          type: boolean
+          example: true
+    ChangePasswordResponse:
+      type: object
+      required:
+        - user
+      properties:
+        token:
+          type: string
+          nullable: true
+          example: ba_tok_new_session
+        user:
+          $ref: "#/components/schemas/BetterAuthUser"
     AuthUserSummary:
       type: object
       required:
@@ -513,134 +776,6 @@ components:
           type: string
           nullable: true
           example: "Asrama Abu Bakar, UNIDA Siman"
-    AuthSessionPayload:
-      type: object
-      required:
-        - access_token
-        - refresh_token
-        - user
-        - profile
-      properties:
-        access_token:
-          type: string
-          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-        refresh_token:
-          type: string
-          example: "rt_9a8f7c6b5e4d3c2b1a..."
-        user:
-          $ref: "#/components/schemas/AuthUserSummary"
-        profile:
-          $ref: "#/components/schemas/UserProfile"
-    RegisterRequest:
-      type: object
-      required:
-        - email
-        - password
-        - full_name
-      properties:
-        email:
-          type: string
-          format: email
-          example: mahasiswa.baru@unida.gontor.ac.id
-        password:
-          type: string
-          minLength: 6
-          example: password123
-        full_name:
-          type: string
-          minLength: 1
-          example: Ahmad Fauzi
-        phone:
-          type: string
-          example: "081234567899"
-        default_location:
-          type: string
-          example: Asrama Umar bin Khattab
-    LoginRequest:
-      type: object
-      required:
-        - email
-        - password
-      properties:
-        email:
-          type: string
-          example: budi@kampus.ac.id
-        password:
-          type: string
-          example: password123
-    GoogleLoginRequest:
-      type: object
-      required:
-        - id_token
-      properties:
-        id_token:
-          type: string
-          minLength: 1
-          example: "eyJhbGciOiJSUzI1NiIsImtpZCI6..."
-    RefreshTokenRequest:
-      type: object
-      required:
-        - refresh_token
-      properties:
-        refresh_token:
-          type: string
-          example: "rt_9a8f7c6b5e4d3c2b1a..."
-    RefreshTokenResponse:
-      type: object
-      required:
-        - access_token
-        - refresh_token
-      properties:
-        access_token:
-          type: string
-          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-        refresh_token:
-          type: string
-          example: "rt_new_1b2c3d4e5f..."
-    LogoutRequest:
-      type: object
-      properties:
-        refresh_token:
-          type: string
-          example: "rt_9a8f7c6b5e4d3c2b1a..."
-    ForgotPasswordRequest:
-      type: object
-      required:
-        - email
-      properties:
-        email:
-          type: string
-          format: email
-          example: budi@kampus.ac.id
-    ResetPasswordRequest:
-      type: object
-      required:
-        - token
-        - new_password
-      properties:
-        token:
-          type: string
-          minLength: 1
-          example: rst_token_123456
-        new_password:
-          type: string
-          minLength: 6
-          example: sandibaru123
-    MessageStatusResult:
-      type: object
-      required:
-        - ok
-        - message
-      properties:
-        ok:
-          type: boolean
-          example: true
-        message:
-          type: string
-          example: Operasi berhasil.
-        debug_token:
-          type: string
-          description: Hanya dikembalikan pada NODE_ENV=test
     MeResponse:
       type: object
       required:
@@ -687,19 +822,6 @@ components:
         avatar_url:
           type: string
           example: /images/avatars/avatar-student-m1.svg
-    ChangePasswordRequest:
-      type: object
-      required:
-        - current_password
-        - new_password
-      properties:
-        current_password:
-          type: string
-          example: password123
-        new_password:
-          type: string
-          minLength: 6
-          example: passwordBaru456
     UploadResult:
       type: object
       required:
@@ -1017,6 +1139,18 @@ components:
         success:
           type: boolean
           example: true
+    MessageStatusResult:
+      type: object
+      required:
+        - ok
+        - message
+      properties:
+        ok:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Operasi berhasil.
     RoleType:
       type: string
       enum:
@@ -2297,102 +2431,81 @@ paths:
                 timestamp: 2026-11-14T09:00:00.000Z
         "500":
           $ref: "#/components/responses/InternalServerError"
-  /auth/register:
+  /auth/sign-up/email:
     post:
       tags:
         - Authentication
-      operationId: registerUser
-      summary: Registrasi akun baru civitas kampus
-      description: "Mendaftarkan pengguna baru dengan email unik (normalisasi lowercase) dan hash Argon2id, lalu menerbitkan pasangan JWT access_token dan refresh_token."
+      operationId: signUpEmail
+      summary: Registrasi akun baru civitas kampus (Better Auth)
+      description: "Mendaftarkan pengguna baru melalui Better Auth email & password (Argon2id), memicu hook pembuatan Profile awal secara otomatis, dan mengembalikan session token (cookie + header set-auth-token + JSON token)."
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/RegisterRequest"
+              $ref: "#/components/schemas/SignUpEmailRequest"
             example:
+              name: Ahmad Fauzi
               email: mahasiswa.baru@unida.gontor.ac.id
               password: password123
-              full_name: Ahmad Fauzi
-              phone: "081234567899"
-              default_location: Asrama Umar bin Khattab
       responses:
         "200":
           description: Pendaftaran akun berhasil
           content:
             application/json:
               schema:
-                type: object
-                required:
-                  - success
-                  - message
-                  - data
-                properties:
-                  success:
-                    type: boolean
-                    enum:
-                      - true
-                  message:
-                    type: string
-                  data:
-                    $ref: "#/components/schemas/AuthSessionPayload"
+                $ref: "#/components/schemas/SignUpEmailResponse"
               example:
-                success: true
-                message: Pendaftaran akun berhasil.
-                data:
-                  access_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                  refresh_token: "rt_a1b2c3d4e5f6..."
-                  user:
-                    id: user-new-01
-                    email: mahasiswa.baru@unida.gontor.ac.id
-                    roles: []
-                    has_store: false
-                    store_id: null
-                  profile:
-                    id: prof-new-01
-                    full_name: Ahmad Fauzi
-                    phone: "081234567899"
-                    avatar_url: null
-                    default_location: Asrama Umar bin Khattab
+                token: "ba_tok_a1b2c3d4e5f6..."
+                user:
+                  id: user-new-01
+                  name: Ahmad Fauzi
+                  email: mahasiswa.baru@unida.gontor.ac.id
+                  image: null
+                  emailVerified: false
+                  createdAt: 2026-11-14T08:00:00.000Z
+                  updatedAt: 2026-11-14T08:00:00.000Z
         "400":
           description: Data pendaftaran tidak valid
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
+                $ref: "#/components/schemas/BetterAuthErrorResponse"
               examples:
-                ValidationError:
-                  summary: 400 Validation Error
+                InvalidEmail:
+                  summary: 400 Invalid Email
                   value:
-                    success: false
-                    message: Validasi data masukan tidak sesuai spesifikasi.
-                    code: VALIDATION_ERROR
-                    errors:
-                      - field: /email
-                        message: "Expected string to match 'email' format"
+                    code: INVALID_EMAIL
+                    message: Invalid email
                 ShortPassword:
                   summary: 400 Password Too Short
                   value:
-                    success: false
-                    message: Kata sandi minimal 6 karakter.
-                    code: VALIDATION_ERROR
-        "409":
-          $ref: "#/components/responses/ConflictError"
+                    code: PASSWORD_TOO_SHORT
+                    message: Password is too short
+        "422":
+          description: Email sudah terdaftar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BetterAuthErrorResponse"
+              example:
+                code: USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL
+                message: User already exists. Use another email.
         "500":
           $ref: "#/components/responses/InternalServerError"
-  /auth/login:
+  /auth/sign-in/email:
     post:
       tags:
         - Authentication
-      operationId: loginUser
-      summary: Masuk akun civitas dengan email & kata sandi
-      description: Memverifikasi kredensial email + password. Mengembalikan access_token JWT dan refresh_token (berlaku 30 hari).
+      operationId: signInEmail
+      summary: Masuk akun civitas dengan email & kata sandi (Better Auth)
+      description: "Memverifikasi kredensial email + password via Better Auth, memeriksa status aktif user melalui session hook, dan menerbitkan session token (cookie + header set-auth-token + JSON token)."
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/LoginRequest"
+              $ref: "#/components/schemas/SignInEmailRequest"
             example:
               email: budi@kampus.ac.id
               password: password123
@@ -2402,306 +2515,196 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                required:
-                  - success
-                  - message
-                  - data
-                properties:
-                  success:
-                    type: boolean
-                    enum:
-                      - true
-                  message:
-                    type: string
-                  data:
-                    $ref: "#/components/schemas/AuthSessionPayload"
+                $ref: "#/components/schemas/SignInEmailResponse"
               example:
-                success: true
-                message: Berhasil masuk.
-                data:
-                  access_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                  refresh_token: "rt_9a8f7c6b5e4d..."
-                  user:
-                    id: user-buyer-1
-                    email: budi@kampus.ac.id
-                    roles: []
-                    has_store: false
-                    store_id: null
-                  profile:
-                    id: prof-buyer-1
-                    full_name: Budi Santoso
-                    phone: "081234567890"
-                    avatar_url: /images/avatars/avatar-student-m1.svg
-                    default_location: "Asrama Abu Bakar, UNIDA Siman"
+                redirect: false
+                token: "ba_tok_9a8f7c6b5e4d..."
+                user:
+                  id: user-buyer-1
+                  name: Budi Santoso
+                  email: budi@kampus.ac.id
+                  image: /images/avatars/avatar-student-m1.svg
+                  emailVerified: true
+                  createdAt: 2026-11-14T08:00:00.000Z
+                  updatedAt: 2026-11-14T08:00:00.000Z
         "400":
-          $ref: "#/components/responses/BadRequestError"
+          description: Payload masukan tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BetterAuthErrorResponse"
+              example:
+                code: INVALID_EMAIL_OR_PASSWORD
+                message: Invalid email or password
         "401":
           description: Email atau kata sandi salah
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
+                $ref: "#/components/schemas/BetterAuthErrorResponse"
               example:
-                success: false
-                message: Email atau kata sandi tidak cocok.
-                code: UNAUTHORIZED
+                code: INVALID_EMAIL_OR_PASSWORD
+                message: Invalid email or password
         "403":
           description: Akun dinonaktifkan oleh admin
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
+                $ref: "#/components/schemas/BetterAuthErrorResponse"
               example:
-                success: false
-                message: Akun Anda dinonaktifkan oleh Administrator kampus.
                 code: FORBIDDEN
+                message: Akun Anda dinonaktifkan oleh Administrator kampus.
         "500":
           $ref: "#/components/responses/InternalServerError"
-  /auth/refresh:
-    post:
+  /auth/get-session:
+    get:
       tags:
         - Authentication
-      operationId: refreshToken
-      summary: Rotasi access token dengan refresh token
-      description: "Mencabut refresh_token lama dan menerbitkan pasangan access_token + refresh_token baru. Jika refresh_token yang sudah dicabut dipakai ulang (reuse detection), seluruh token aktif user dicabut."
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/RefreshTokenRequest"
-            example:
-              refresh_token: "rt_9a8f7c6b5e4d..."
+      operationId: getBetterAuthSession
+      summary: Mengambil sesi autentikasi aktif Better Auth
+      description: Membaca sesi aktif berdasarkan session cookie atau header Authorization Bearer token.
+      security:
+        - bearerAuth: []
       responses:
         "200":
-          description: Token berhasil diperbarui
+          description: Data sesi aktif atau null bila tidak terautentikasi
           content:
             application/json:
               schema:
-                type: object
-                required:
-                  - success
-                  - message
-                  - data
-                properties:
-                  success:
-                    type: boolean
-                    enum:
-                      - true
-                  message:
-                    type: string
-                  data:
-                    $ref: "#/components/schemas/RefreshTokenResponse"
+                $ref: "#/components/schemas/GetSessionResponse"
               example:
-                success: true
-                message: Token berhasil diperbarui.
-                data:
-                  access_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                  refresh_token: "rt_rotated_1a2b3c..."
-        "400":
-          description: Refresh token tidak disertakan
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
-              example:
-                success: false
-                message: Refresh token wajib disertakan.
-                code: VALIDATION_ERROR
-        "401":
-          description: "Refresh token tidak valid, kedaluwarsa, atau terdeteksi reuse"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
-              examples:
-                InvalidToken:
-                  summary: 401 Invalid or Expired Refresh Token
-                  value:
-                    success: false
-                    message: Sesi refresh token telah kadaluarsa.
-                    code: UNAUTHORIZED
-                TokenReuseDetected:
-                  summary: 401 Refresh Token Reuse Detected
-                  value:
-                    success: false
-                    message: Deteksi pemakaian ulang refresh token. Seluruh sesi dicabut demi keamanan.
-                    code: UNAUTHORIZED
-        "403":
-          description: Akun telah dinonaktifkan
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
-              example:
-                success: false
-                message: Akun telah dinonaktifkan.
-                code: FORBIDDEN
+                session:
+                  id: sess_9a8f7c6b5e4d3c2b1a
+                  token: "ba_tok_9a8f7c6b5e4d..."
+                  userId: user-buyer-1
+                  expiresAt: 2026-12-14T08:00:00.000Z
+                user:
+                  id: user-buyer-1
+                  name: Budi Santoso
+                  email: budi@kampus.ac.id
+                  image: /images/avatars/avatar-student-m1.svg
+                  emailVerified: true
+                  createdAt: 2026-11-14T08:00:00.000Z
+                  updatedAt: 2026-11-14T08:00:00.000Z
         "500":
           $ref: "#/components/responses/InternalServerError"
-  /auth/logout:
+  /auth/sign-out:
     post:
       tags:
         - Authentication
-      operationId: logoutUser
-      summary: Keluar dan mencabut sesi refresh token
-      description: Mencabut refresh_token yang dikirim di body agar tidak bisa dirotasi kembali.
+      operationId: signOut
+      summary: Keluar dan mencabut sesi Better Auth aktif
+      description: Menghapus sesi aktif pada tabel sessions di MySQL sehingga Bearer token dan session cookie langsung tidak berlaku.
+      security:
+        - bearerAuth: []
       requestBody:
         required: false
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/LogoutRequest"
-            example:
-              refresh_token: "rt_9a8f7c6b5e4d..."
+              type: object
+            example: {}
       responses:
         "200":
           description: Logout berhasil
           content:
             application/json:
               schema:
-                type: object
-                required:
-                  - success
-                  - message
-                  - data
-                properties:
-                  success:
-                    type: boolean
-                    enum:
-                      - true
-                  message:
-                    type: string
-                  data:
-                    $ref: "#/components/schemas/SuccessFlagResult"
+                $ref: "#/components/schemas/SuccessFlagResult"
               example:
                 success: true
-                message: Berhasil keluar.
-                data:
-                  success: true
         "500":
           $ref: "#/components/responses/InternalServerError"
-  /auth/google:
+  /auth/sign-in/social:
     post:
       tags:
         - Authentication
-      operationId: loginWithGoogle
-      summary: Masuk atau daftar via Google OAuth ID-Token
-      description: "Memverifikasi Google ID-Token, menautkan atau membuat akun civitas baru, dan mengembalikan pasangan token SOUQNA."
+      operationId: signInSocial
+      summary: Masuk atau daftar via Social OAuth Provider (Google)
+      description: Memulai alur OAuth redirect atau memverifikasi ID Token Google melalui Better Auth socialProviders.google (aktif bila kredensial Google dikonfigurasi).
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/GoogleLoginRequest"
+              $ref: "#/components/schemas/SocialSignInRequest"
             example:
-              id_token: "eyJhbGciOiJSUzI1NiIsImtpZCI6..."
+              provider: google
+              callbackURL: http://localhost:5173/
       responses:
         "200":
-          description: Login Google berhasil
+          description: Redirect URL atau sesi sosial berhasil dibuat
           content:
             application/json:
               schema:
-                type: object
-                required:
-                  - success
-                  - message
-                  - data
-                properties:
-                  success:
-                    type: boolean
-                    enum:
-                      - true
-                  message:
-                    type: string
-                  data:
-                    $ref: "#/components/schemas/AuthSessionPayload"
+                $ref: "#/components/schemas/SocialSignInResponse"
               example:
-                success: true
-                message: Berhasil masuk dengan akun Google.
-                data:
-                  access_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                  refresh_token: "rt_google_12345..."
-                  user:
-                    id: user-google-01
-                    email: google.civitas@kampus.ac.id
-                    roles: []
-                    has_store: false
-                    store_id: null
-                  profile:
-                    id: prof-google-01
-                    full_name: Civitas Kampus
-                    phone: null
-                    avatar_url: /images/avatars/avatar-student-m1.svg
-                    default_location: null
+                redirect: true
+                url: "https://accounts.google.com/o/oauth2/v2/auth?client_id=..."
         "400":
-          description: Google ID-Token tidak valid atau kosong
+          description: Provider sosial tidak valid atau belum dikonfigurasi
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
+                $ref: "#/components/schemas/BetterAuthErrorResponse"
               example:
-                success: false
-                message: Google ID Token wajib disertakan.
-                code: BAD_REQUEST
+                code: PROVIDER_NOT_FOUND
+                message: Provider not found
         "403":
           description: Akun dinonaktifkan oleh administrator
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
+                $ref: "#/components/schemas/BetterAuthErrorResponse"
               example:
-                success: false
-                message: Akun Anda dinonaktifkan oleh Administrator kampus.
                 code: FORBIDDEN
+                message: Akun Anda dinonaktifkan oleh Administrator kampus.
         "500":
           $ref: "#/components/responses/InternalServerError"
-  /auth/forgot-password:
+  /auth/request-password-reset:
     post:
       tags:
         - Authentication
-      operationId: forgotPassword
-      summary: Permintaan token pemulihan kata sandi
-      description: Membuat token reset 1 jam (dibatasi rate limit 5 permintaan/jam per IP + email). Selalu mengembalikan pesan netral agar tidak membocorkan eksistensi email.
+      operationId: requestPasswordReset
+      summary: Permintaan tautan/token pemulihan kata sandi
+      description: Membuat token verifikasi reset kata sandi melalui Better Auth (tanpa membocorkan eksistensi email pada pesan sukses).
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ForgotPasswordRequest"
+              $ref: "#/components/schemas/RequestPasswordResetRequest"
             example:
               email: budi@kampus.ac.id
+              redirectTo: http://localhost:5173/reset-password
       responses:
         "200":
           description: Permintaan pemulihan diproses
           content:
             application/json:
               schema:
-                type: object
-                required:
-                  - success
-                  - message
-                  - data
-                properties:
-                  success:
-                    type: boolean
-                    enum:
-                      - true
-                  message:
-                    type: string
-                  data:
-                    $ref: "#/components/schemas/MessageStatusResult"
+                $ref: "#/components/schemas/RequestPasswordResetResponse"
               example:
-                success: true
-                message: "Jika alamat email terdaftar dalam sistem, petunjuk pemulihan kata sandi telah dikirimkan."
-                data:
-                  ok: true
-                  message: "Jika alamat email terdaftar dalam sistem, petunjuk pemulihan kata sandi telah dikirimkan."
+                status: true
+                message: "If this email exists in our system, check your email for the reset link"
         "400":
-          $ref: "#/components/responses/BadRequestError"
+          description: Format email tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BetterAuthErrorResponse"
+              example:
+                code: INVALID_EMAIL
+                message: Invalid email
         "429":
-          $ref: "#/components/responses/TooManyRequestsError"
+          description: Permintaan melebihi batas frekuensi
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BetterAuthErrorResponse"
+              example:
+                code: TOO_MANY_REQUESTS
+                message: Too many requests. Please try again later.
         "500":
           $ref: "#/components/responses/InternalServerError"
   /auth/reset-password:
@@ -2710,7 +2713,7 @@ paths:
         - Authentication
       operationId: resetPassword
       summary: Mengatur ulang kata sandi menggunakan token pemulihan
-      description: "Memvalidasi token pemulihan yang belum dipakai/kedaluwarsa, memperbarui hash kata sandi, dan mencabut seluruh refresh_token aktif."
+      description: Memvalidasi token verifikasi sekali pakai dari Better Auth dan menyimpan hash kata sandi baru (Argon2id).
       requestBody:
         required: true
         content:
@@ -2719,52 +2722,97 @@ paths:
               $ref: "#/components/schemas/ResetPasswordRequest"
             example:
               token: rst_token_123456
-              new_password: sandibaru123
+              newPassword: sandibaru123
       responses:
         "200":
           description: Kata sandi berhasil diatur ulang
           content:
             application/json:
               schema:
-                type: object
-                required:
-                  - success
-                  - message
-                  - data
-                properties:
-                  success:
-                    type: boolean
-                    enum:
-                      - true
-                  message:
-                    type: string
-                  data:
-                    $ref: "#/components/schemas/MessageStatusResult"
+                $ref: "#/components/schemas/ResetPasswordResponse"
               example:
-                success: true
-                message: Kata sandi berhasil diatur ulang. Silakan masuk dengan kata sandi baru Anda.
-                data:
-                  ok: true
-                  message: Kata sandi berhasil diatur ulang. Silakan masuk dengan kata sandi baru Anda.
+                status: true
         "400":
           description: Token pemulihan tidak valid/kedaluwarsa atau kata sandi baru terlalu pendek
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
+                $ref: "#/components/schemas/BetterAuthErrorResponse"
               examples:
                 InvalidResetToken:
                   summary: 400 Invalid or Expired Reset Token
                   value:
-                    success: false
-                    message: Tautan pemulihan kata sandi tidak valid atau telah kedaluwarsa.
-                    code: BAD_REQUEST
+                    code: INVALID_TOKEN
+                    message: Invalid token
                 ShortNewPassword:
                   summary: 400 Password Too Short
                   value:
-                    success: false
-                    message: Kata sandi baru minimal 6 karakter.
-                    code: VALIDATION_ERROR
+                    code: PASSWORD_TOO_SHORT
+                    message: Password is too short
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /auth/change-password:
+    post:
+      tags:
+        - Authentication
+      operationId: changePassword
+      summary: Mengubah kata sandi akun aktif (Better Auth)
+      description: "Memvalidasi currentPassword, menyimpan newPassword dengan hash Argon2id, dan secara opsional mencabut sesi lain (revokeOtherSessions)."
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordRequest"
+            example:
+              currentPassword: password123
+              newPassword: passwordBaru456
+              revokeOtherSessions: true
+      responses:
+        "200":
+          description: Kata sandi berhasil diubah
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChangePasswordResponse"
+              example:
+                token: ba_tok_new_session
+                user:
+                  id: user-buyer-1
+                  name: Budi Santoso
+                  email: budi@kampus.ac.id
+                  image: /images/avatars/avatar-student-m1.svg
+                  emailVerified: true
+                  createdAt: 2026-11-14T08:00:00.000Z
+                  updatedAt: 2026-11-14T08:05:00.000Z
+        "400":
+          description: Kata sandi lama tidak sesuai atau kata sandi baru kurang dari 6 karakter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BetterAuthErrorResponse"
+              examples:
+                WrongCurrentPassword:
+                  summary: 400 Wrong Current Password
+                  value:
+                    code: INVALID_PASSWORD
+                    message: Invalid password
+                ShortNewPassword:
+                  summary: 400 Password Too Short
+                  value:
+                    code: PASSWORD_TOO_SHORT
+                    message: Password is too short
+        "401":
+          description: Sesi tidak ditemukan atau berakhir
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BetterAuthErrorResponse"
+              example:
+                code: UNAUTHORIZED
+                message: Unauthorized
         "500":
           $ref: "#/components/responses/InternalServerError"
   /me:
@@ -2772,7 +2820,7 @@ paths:
       tags:
         - User & Profile
       operationId: getMe
-      summary: Mengambil profil akun yang sedang login
+      summary: "Mengambil profil bisnis, peran, dan status toko akun yang sedang login"
       security:
         - bearerAuth: []
       responses:
@@ -2877,73 +2925,6 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-  /me/password:
-    put:
-      tags:
-        - User & Profile
-      operationId: changePassword
-      summary: Mengubah kata sandi akun aktif
-      description: "Memvalidasi kata sandi saat ini, menyimpan kata sandi baru, dan mencabut seluruh refresh_token aktif."
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ChangePasswordRequest"
-            example:
-              current_password: password123
-              new_password: passwordBaru456
-      responses:
-        "200":
-          description: Kata sandi berhasil diubah
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                  - success
-                  - message
-                  - data
-                properties:
-                  success:
-                    type: boolean
-                    enum:
-                      - true
-                  message:
-                    type: string
-                  data:
-                    nullable: true
-              example:
-                success: true
-                message: Kata sandi berhasil diubah.
-                data: null
-        "400":
-          description: Kata sandi lama tidak sesuai atau kata sandi baru kurang dari 6 karakter
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
-              examples:
-                WrongCurrentPassword:
-                  summary: 400 Wrong Current Password
-                  value:
-                    success: false
-                    message: Kata sandi saat ini tidak sesuai.
-                    code: VALIDATION_ERROR
-                ShortNewPassword:
-                  summary: 400 Password Too Short
-                  value:
-                    success: false
-                    message: Kata sandi baru minimal 6 karakter.
-                    code: VALIDATION_ERROR
-        "401":
-          $ref: "#/components/responses/UnauthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
         "500":
           $ref: "#/components/responses/InternalServerError"
   /uploads:

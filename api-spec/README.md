@@ -35,8 +35,8 @@ Ada dua cara memakai `api-spec/` di **Bruno**:
 1. **Buka Koleksi Langsung (Direkomendasikan — Lengkap dengan Examples per Status Code, Assertions & Docs)**:
    - Di Bruno, pilih **Open Collection** → arahkan ke folder `api-spec/bruno/`.
    - Pilih environment **Local** (`http://localhost:3000/api/v1`).
-   - Jalankan `02 Authentication / Login (Buyer)` (atau Merchant/Admin) — `accessToken` dan `refreshToken` otomatis tersimpan ke environment Bruno.
-   - Buka bagian **Examples** di setiap request untuk melihat contoh payload sukses (`200`) beserta seluruh skenario error beserta HTTP status code dan field `code` (`400`, `401`, `403`, `404`, `409`, `429`, `500`) sebagai acuan baku format response.
+   - Jalankan `02 Authentication / Login (Buyer)` (atau Merchant/Admin) — `accessToken` Bearer dari header `set-auth-token` Better Auth otomatis tersimpan ke environment Bruno.
+   - Buka bagian **Examples** di setiap request untuk melihat contoh payload sukses (`200`) beserta seluruh skenario error beserta HTTP status code (`400`, `401`, `403`, `404`, `409`, `422`, `429`, `500`) sebagai acuan baku format response.
    - Buka tab **Docs** untuk ringkasan aturan bisnis + tabel kode response, dan tab **Assert** / **Tests** untuk memverifikasi status dan envelope response saat pengujian ke server aktif.
 
 2. **Import dari OpenAPI (`api-spec/openapi.yaml`)**:

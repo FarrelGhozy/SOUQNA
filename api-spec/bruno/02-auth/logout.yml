@@ -1,18 +1,19 @@
 info:
-  name: Logout
+  name: Logout (Sign Out)
   type: http
   seq: 6
   tags:
     - 02-auth
 http:
   method: POST
-  url: "{{apiBaseUrl}}/auth/logout"
+  url: "{{apiBaseUrl}}/auth/sign-out"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
   body:
     type: json
-    data: |-
-      {
-        "refresh_token": "{{refreshToken}}"
-      }
+    data: "{}"
 settings:
   encodeUrl: true
   timeout: 0
@@ -23,14 +24,11 @@ examples:
   - name: 200 Response
     description: Logout berhasil
     request:
-      url: "{{apiBaseUrl}}/auth/logout"
+      url: "{{apiBaseUrl}}/auth/sign-out"
       method: POST
       body:
         type: json
-        data: |-
-          {
-            "refresh_token": "{{refreshToken}}"
-          }
+        data: "{}"
     response:
       status: 200
       statusText: OK
@@ -41,23 +39,16 @@ examples:
         type: json
         data: |-
           {
-            "success": true,
-            "message": "Berhasil keluar.",
-            "data": {
-              "success": true
-            }
+            "success": true
           }
   - name: 500 Response
     description: Kesalahan internal tak terduga pada server
     request:
-      url: "{{apiBaseUrl}}/auth/logout"
+      url: "{{apiBaseUrl}}/auth/sign-out"
       method: POST
       body:
         type: json
-        data: |-
-          {
-            "refresh_token": "{{refreshToken}}"
-          }
+        data: "{}"
     response:
       status: 500
       statusText: Internal Server Error
@@ -73,6 +64,12 @@ examples:
             "code": "INTERNAL_ERROR"
           }
 runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.status === 200) {
+          bru.setEnvVar("accessToken", "");
+        }
   assertions:
     - expression: res.status
       operator: eq
@@ -81,12 +78,12 @@ runtime:
       operator: eq
       value: true
 docs: |-
-  ## Keluar dan mencabut sesi refresh token
+  ## Keluar dan mencabut sesi Better Auth aktif
 
-  - **Endpoint:** `POST /api/v1/auth/logout`
-  - **Autentikasi:** Publik (tanpa token)
+  - **Endpoint:** `POST /api/v1/auth/sign-out`
+  - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
 
-  Mencabut refresh_token yang dikirim di body agar tidak bisa dirotasi kembali.
+  Menghapus sesi aktif pada tabel sessions di MySQL sehingga Bearer token dan session cookie langsung tidak berlaku.
 
   ### Daftar Kode Response
   | HTTP | Kode (`code`) | Keterangan |
@@ -97,11 +94,7 @@ docs: |-
   ### Contoh Response Sukses (`200 Response`)
   ```json
   {
-    "success": true,
-    "message": "Berhasil keluar.",
-    "data": {
-      "success": true
-    }
+    "success": true
   }
   ```
 

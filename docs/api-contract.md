@@ -49,14 +49,20 @@
 
 ---
 
-## 7.2 Modul Autentikasi (`/api/v1/auth`)
+## 7.2 Modul Autentikasi (`/api/v1/auth` — Better Auth)
+
+> Rute autentikasi memakai payload native **Better Auth** (`bearer()` + Session Cookie + header `set-auth-token`), tidak dibungkus envelope SOUQNA `{ success, data }`.
 
 | Method | Endpoint | Akses | Deskripsi & Payload |
 |---|---|---|---|
-| `POST` | `/auth/register` | Publik | Mendaftar akun baru civitas.<br>Body: `{ email, password, full_name, phone?, default_location? }` |
-| `POST` | `/auth/login` | Publik | Masuk ke akun.<br>Body: `{ email, password }`<br>Return: `{ access_token, refresh_token, user, profile }` |
-| `POST` | `/auth/refresh` | Publik | Rotasi token baru.<br>Body: `{ refresh_token }`<br>Return: `{ access_token, refresh_token }` |
-| `POST` | `/auth/logout` | Login | Menghapus/mencabut sesi token aktif.<br>Body: `{ refresh_token? }` |
+| `POST` | `/auth/sign-up/email` | Publik | Registrasi akun baru civitas (`name`, `email`, `password`). Auto-create `Profile`.<br>Return: `{ token, user }` (HTTP `422` bila email duplikat) |
+| `POST` | `/auth/sign-in/email` | Publik | Masuk email + password.<br>Return: `{ redirect, token, user }` + header `set-auth-token` |
+| `GET` | `/auth/get-session` | Cookie/Bearer | Mengambil `{ session, user }` aktif atau `null` |
+| `POST` | `/auth/sign-out` | Login | Mencabut sesi aktif di tabel `sessions`. Body `{}` -> `{ success: true }` |
+| `POST` | `/auth/sign-in/social` | Publik | Masuk via Google OAuth (`provider: "google"`, aktif kondisional bila kredensial Google dikonfigurasi) |
+| `POST` | `/auth/request-password-reset` | Publik | Meminta token reset password (`{ email, redirectTo }`) |
+| `POST` | `/auth/reset-password` | Publik | Mengatur ulang kata sandi dengan `{ token, newPassword }` |
+| `POST` | `/auth/change-password` | Login | Mengubah kata sandi akun aktif (`{ currentPassword, newPassword, revokeOtherSessions? }`) |
 
 ---
 
@@ -64,9 +70,8 @@
 
 | Method | Endpoint | Akses | Deskripsi |
 |---|---|---|---|
-| `GET` | `/me` | Login | Mengambil data sesi pengguna aktif, profil, role, dan informasi toko jika merchant. |
+| `GET` | `/me` | Login | Mengambil data sesi pengguna aktif, profil, role live DB, dan informasi toko jika merchant. |
 | `PATCH` | `/me` | Login | Memperbarui profil pribadi.<br>Body: `{ full_name?, phone?, default_location?, avatar_url? }` |
-| `PUT` | `/me/password` | Login | Mengubah kata sandi akun.<br>Body: `{ current_password, new_password }` |
 
 ---
 

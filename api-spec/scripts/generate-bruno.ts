@@ -1,11 +1,10 @@
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dir, '../..');
 const SPEC_ROOT = join(ROOT, 'api-spec');
 const OPENAPI_PATH = join(SPEC_ROOT, 'openapi.yaml');
 const BRUNO_DIR = join(SPEC_ROOT, 'bruno');
-const LEGACY_BRUNO_DIR = join(ROOT, 'backend', 'bruno-collection');
 
 const openapi = Bun.YAML.parse(readFileSync(OPENAPI_PATH, 'utf8')) as Record<string, any>;
 
@@ -18,6 +17,7 @@ const HTTP_STATUS_TEXT: Record<string, string> = {
   '403': 'Forbidden',
   '404': 'Not Found',
   '409': 'Conflict',
+  '422': 'Unprocessable Entity',
   '429': 'Too Many Requests',
   '500': 'Internal Server Error',
 };
@@ -446,6 +446,7 @@ function processDirectory(dir: string) {
     doc.examples = buildExamplesArray(doc.http, entries);
 
     const isHealth = found.pathKey === '/health';
+    const isAuthEndpoint = found.pathKey.startsWith('/auth/');
     doc.runtime = doc.runtime ?? {};
 
     // Perbaiki after-response script checkout-execute sesuai shape backend aktual (checkout_id, orders[0].order_id)
@@ -464,15 +465,34 @@ function processDirectory(dir: string) {
       ];
     }
 
-    doc.runtime.assertions = isHealth
-      ? [
-          { expression: 'res.status', operator: 'eq', value: 200 },
-          { expression: 'res.body.status', operator: 'eq', value: 'ok' },
-        ]
-      : [
+    if (isHealth) {
+      doc.runtime.assertions = [
+        { expression: 'res.status', operator: 'eq', value: 200 },
+        { expression: 'res.body.status', operator: 'eq', value: 'ok' },
+      ];
+    } else if (isAuthEndpoint) {
+      if (found.pathKey === '/auth/sign-out') {
+        doc.runtime.assertions = [
           { expression: 'res.status', operator: 'eq', value: 200 },
           { expression: 'res.body.success', operator: 'eq', value: true },
         ];
+      } else if (
+        found.pathKey === '/auth/request-password-reset' ||
+        found.pathKey === '/auth/reset-password'
+      ) {
+        doc.runtime.assertions = [
+          { expression: 'res.status', operator: 'eq', value: 200 },
+          { expression: 'res.body.status', operator: 'eq', value: true },
+        ];
+      } else {
+        doc.runtime.assertions = [{ expression: 'res.status', operator: 'eq', value: 200 }];
+      }
+    } else {
+      doc.runtime.assertions = [
+        { expression: 'res.status', operator: 'eq', value: 200 },
+        { expression: 'res.body.success', operator: 'eq', value: true },
+      ];
+    }
 
     doc.docs = buildDocsMarkdown(doc.http.method, found.pathKey, found.op, entries);
 
@@ -498,11 +518,7 @@ function processDirectory(dir: string) {
 }
 
 if (!existsSync(BRUNO_DIR)) {
-  if (!existsSync(LEGACY_BRUNO_DIR)) {
-    throw new Error('Direktori sumber bruno-collection tidak ditemukan untuk inisialisasi awal.');
-  }
-  mkdirSync(BRUNO_DIR, { recursive: true });
-  cpSync(LEGACY_BRUNO_DIR, BRUNO_DIR, { recursive: true });
+  throw new Error(`Direktori Bruno tidak ditemukan: ${BRUNO_DIR}`);
 }
 
 const rootMetaPath = join(BRUNO_DIR, 'opencollection.yml');

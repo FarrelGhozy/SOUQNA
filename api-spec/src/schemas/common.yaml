@@ -69,6 +69,17 @@ SuccessFlagResult:
       type: boolean
       example: true
 
+MessageStatusResult:
+  type: object
+  required: [ok, message]
+  properties:
+    ok:
+      type: boolean
+      example: true
+    message:
+      type: string
+      example: "Operasi berhasil."
+
 RoleType:
   type: string
   enum: [ADMIN]

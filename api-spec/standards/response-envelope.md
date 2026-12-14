@@ -1,7 +1,9 @@
 # Standar Response Envelope & Penanganan Error — SOUQNA API v1
 
-Semua endpoint di bawah prefix `/api/v1` wajib menggunakan format JSON `snake_case` dan membungkus payload dalam struktur envelope seragam (`backend/src/utils/response.ts`).
-Pengecualian tunggal adalah `GET /health` di root server yang mengembalikan `{ status, app, runtime, framework, timestamp }`.
+Semua endpoint bisnis SOUQNA di bawah prefix `/api/v1` wajib menggunakan format JSON `snake_case` dan membungkus payload dalam struktur envelope seragam (`backend/src/utils/response.ts`).
+Terdapat dua pengecualian protokol terstandar:
+1. `GET /health` di root server mengembalikan `{ status, app, runtime, framework, timestamp }`.
+2. Endpoint autentikasi Better Auth di bawah `/api/v1/auth/*` mengikuti kontrak JSON native Better Auth (sukses berupa `{ token, user }` / `{ status: true }` / `{ success: true }`, serta error berbentuk `{ code, message }`, dengan header token sesi pada `set-auth-token`).
 
 ## 1. Response Sukses (Single Resource / Action)
 
