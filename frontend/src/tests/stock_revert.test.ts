@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { previewCheckout } from '../lib/api-client.js';
+import { previewCheckout } from '../mocks/adapter/cart-checkout.adapter.js';
 
 describe('Stock Management & Reversion Rules', () => {
   it('throws error when item quantity exceeds available stock', () => {

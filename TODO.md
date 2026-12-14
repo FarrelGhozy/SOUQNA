@@ -246,6 +246,15 @@ Bukti 2026-11-14 (M20):
 - [ ] W4 Flutter real roadmap: cart/checkout/orders/wishlist/review/chat masih mock-only (real baru katalog+auth+produk/toko detail). Sudah jujur di `flutter/AGENTS.md` + `docs/flutter-mock.md`. Lanjut: branch real bertahap per modul + test Dio.
 - [ ] W5 voucher limit seed: `HEMAT5K` seed tanpa `usage_limit`, jadi uji persist hanya uji increment, bukan penolakan limit. Fix: seed/test voucher berlimit + uji tolak saat habis (web mock, Flutter, backend).
 
+## M22 — Refactor `api-spec/` + Web Frontend (Zustand, Axios, Oxlint)
+
+- [x] Stage 0: Konsolidasi `api-spec/` sebagai Single Source of Truth (OpenAPI 3.1 terstruktur 67 endpoint + bundler tanpa dependensi ke `api-spec/openapi.yaml` + Bruno OpenCollection 69 `.yml` + validator `api-spec/scripts/validate.ts`), setup `oxlint` di `frontend/`, sinkronisasi `docs/openapi.yaml` & `docs/api-contract.md`.
+- [x] Stage 1: Modularisasi tipe (`src/types/*`), utilitas (`src/utils/{format,pricing,storage}.ts`), CSS tokens/styles (`src/styles/*`), dan 18 UI primitives + `SafeImage`/`StatusBadges` (`src/components/{ui,common}/*`).
+- [x] Stage 2: Pemecahan `api-client` monolitik menjadi layer `src/services/{http,mappers,*.service.ts}` dengan Axios terpusat dan isolasi mock ke `src/mocks/adapter/*.adapter.ts`.
+- [x] Stage 3: State management Zustand (`useAuthStore`, `useCartStore`, `useWishlistStore`, `useCheckoutStore`, `useChatStore`, `useUIStore`), pemecahan `layouts/*`, lazy route chunks Merchant/Admin, `ToastViewport` & `ErrorBoundary`.
+- [x] Stage 4 (Batch 4A–4F): Pemecahan & relokasi seluruh halaman ke `src/pages/{public,auth,buyer,merchant,admin}/` + komponen fitur di `src/features/*` tanpa dialog native (`alert`/`confirm`/`prompt`).
+- [x] Stage 5: Migrasi seluruh test ke `services/` & `stores/` (+ test `stores.test.ts` & `api_error.test.ts`), hapus legacy `src/lib/`, aktifkan gate ketat `oxlint --deny-warnings src`, perbarui `scripts/demo-e2e.sh` serta dokumentasi.
+
 ## Definition of Done demo akhir
 
 - Web dan Android memakai data/perilaku parity.

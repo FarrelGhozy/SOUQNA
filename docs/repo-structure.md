@@ -10,15 +10,16 @@
 
 ```text
 SOUQNA/
-├── frontend/        # React + Vite + Router (Bun) — demo mock
-├── flutter/         # Flutter Android — demo mock
+├── api-spec/        # Single Source of Truth kontrak API (OpenAPI 3.1 + Bruno + validator)
+├── frontend/        # React + Vite + Router + Zustand + Axios (Bun) — dual mock/real
+├── flutter/         # Flutter Android — dual mock/real (belum direfactor ke modular)
 ├── backend/         # Bun + Elysia + Prisma + MySQL (aktif M16–M18)
 ├── db/              # pointer MySQL/Prisma (lihat backend/prisma)
 ├── docs/
 │   ├── proposal/    # dokumen proposal lama
 │   ├── *.md         # modularisasi MVP + design system + audit
 │   ├── ERD.md       # ERD final
-│   └── openapi.yaml # stub kontrak API
+│   └── openapi.yaml # mirror openapi dari api-spec/openapi.yaml
 ├── scripts/
 │   └── demo-e2e.sh  # cek parity/build
 ├── SOUQNA_MVP.md    # baseline terkunci (jangan hapus)
@@ -34,43 +35,35 @@ Jangan buat `apps/` atau `infra/` baru. Pengganti lama: `apps/web→frontend/`,
 
 ## 4.2 `frontend/src/` aktual
 
+> Sudah dimodularisasi pada fase refactor web (design tokens, UI primitives,
+> service layer Axios + adapter mock, Zustand stores, serta `pages/` terkelompok per peran).
+
 ```text
 App.tsx
 main.tsx
-index.css
-components/ProductCard.tsx
-layouts/layouts.tsx          # Public/Auth/Account/Merchant/Admin
-lib/
-├── api-client.ts            # mock-first, Promise + delay, snake_case
-├── mock-auth.ts             # sesi + override profil/toko
-└── format.ts                # formatIDR, formatDateWIB, delay
-mocks/
-├── categories.json
-├── stores.json
-├── products.json
-├── users.json
-├── vouchers.json
-└── extras.json              # cart awal, order, chat, review, wishlist
-pages/                       # halaman flat, tanpa routing logic
-routes/
-├── router.tsx               # semua route
-└── guards.tsx               # RequireAuth/RequireMerchant/RequireAdmin
-types/index.ts               # tipe snake_case
-```
-
-## 4.3 `frontend/src/` target M10
-
-Target ini **belum ada**; dibuat bertahap lewat issue #12–#15.
-
-```text
-styles/
-├── tokens.css               # palette, spacing, tipografi
-└── base.css                 # reset + style global
 components/
-├── ui/                      # Button, Input, Card, Badge, Alert, Toast, dll.
-├── layout/                   # Header, Sidebar, BottomNav, Container
-└── ProductCard.tsx
-features/                     # opsional: pecah logika per domain bila perlu
+├── common/                  # ErrorBoundary, SafeImage, StatusBadges
+└── ui/                      # Button, Input, Select, Card, Modal, DataTable, ToastViewport, dll.
+features/                    # komponen domain & helpers per fitur
+├── auth/, cart/, catalog/, chat/, checkout/, merchant/, orders/, profile/
+layouts/                     # AppShell, Header, Footer, MobileBottomNav + Public/Auth/Account/Merchant/Admin
+mocks/
+├── *.json                   # categories, stores, products, users, vouchers, extras
+└── adapter/                 # mock-auth, mock-db, *.adapter.ts (terisolasi dari UI)
+pages/
+├── public/, auth/, buyer/, merchant/, admin/
+routes/
+├── router.tsx               # semua route (termasuk lazy chunks merchant/admin)
+└── guards.tsx               # RequireAuth/RequireMerchant/RequireAdmin
+services/
+├── http/                    # axios-instance, api-error, env, token-storage
+├── mappers/                 # mapper snake_case <-> API responses
+└── *.service.ts             # auth, catalog, cart, checkout, orders, merchant, admin, reviews, chat, upload, wishlist
+stores/                      # Zustand (useAuthStore, useCartStore, useWishlistStore, useCheckoutStore, useChatStore, useUIStore)
+styles/                      # tokens.css, base.css, components.css, layouts.css, index.css
+tests/                       # unit tests (*.test.ts) + integration/
+types/                       # auth, catalog, order, social, admin, api, index (snake_case)
+utils/                       # format, pricing, storage
 ```
 
 Jangan memindahkan semua file sekaligus. Refactor hanya jika memberi manfaat

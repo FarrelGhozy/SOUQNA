@@ -36,10 +36,10 @@ else
 fi
 
 say "== 2. UI web tidak import mock langsung =="
-if grep -rn "mocks/" frontend/src/pages frontend/src/components frontend/src/routes frontend/src/features 2>/dev/null | grep -v "^Binary" ; then
-  bad "pages/components/routes/features import mocks langsung (harus via lib/api-client)"
+if grep -rn "mocks/" frontend/src/pages frontend/src/components frontend/src/routes frontend/src/features frontend/src/layouts frontend/src/stores 2>/dev/null | grep -v "^Binary" ; then
+  bad "UI/stores/routes import mocks langsung (harus via src/services/*)"
 else
-  ok "web UI hanya via api-client"
+  ok "web UI hanya via src/services"
 fi
 
 say "== 3. Flutter screens pakai api_client / mock_auth =="
@@ -51,29 +51,31 @@ if [ -e flutter/lib/mocks ]; then bad "folder flutter/lib/mocks lama masih ada";
 if [ -n "$(find frontend/src/mocks -name '*.mock.ts' 2>/dev/null)" ]; then bad "file .mock.ts lama masih ada"; else ok "file .mock.ts lama terhapus"; fi
 
 say "== 4. Tanpa secret di klien =="
-if grep -rniE "service_role|SUPABASE_SERVICE_ROLE|BEGIN PRIVATE KEY|BEGIN RSA" frontend/src flutter/lib docs/openapi.yaml 2>/dev/null; then
+if grep -rniE "service_role|SUPABASE_SERVICE_ROLE|BEGIN PRIVATE KEY|BEGIN RSA" frontend/src flutter/lib docs/openapi.yaml api-spec/openapi.yaml 2>/dev/null; then
   bad "secret terdeteksi di klien"
 else
   ok "tanpa secret server di klien"
 fi
 
-say "== 5. Kontrak api-client grup endpoint =="
+say "== 5. Kontrak services grup endpoint =="
 for fn in getCategories getProducts getProduct getStore getCart checkout getOrders transitionOrder getWishlist getReviews sendMessage getVouchers; do
-  grep -q "$fn" frontend/src/lib/api-client.ts || { bad "web api-client kurang $fn"; continue; }
+  grep -rq "$fn" frontend/src/services || { bad "web services kurang $fn"; continue; }
   grep -q "$fn" flutter/lib/core/api/api_client.dart || { bad "flutter api_client kurang $fn"; continue; }
 done
 ok "grup endpoint mirror (cek detail di docs/parity-audit.md)"
 
-say "== 6. Verifikasi frontend (typecheck, test, build via bun) =="
+say "== 6. Verifikasi api-spec & frontend (typecheck, unit test, build via bun) =="
 if command -v bun >/dev/null 2>&1; then
-  (cd frontend && bun run verify 2>&1 | tail -8) || { bad "bun run verify gagal"; }
-  ok "bun run verify (typecheck, unit test, build) lolos"
+  bun run api-spec/scripts/validate.ts || { bad "api-spec validate gagal"; }
+  ok "api-spec validate lolos"
+  (cd frontend && bun run verify 2>&1 | tail -10) || { bad "bun run verify gagal"; }
+  ok "bun run verify (lint, typecheck, unit test, build) lolos"
 else
   say "  ⚠️ bun tidak ada — lewati build (wajib lolos di mesin dev)"
 fi
 
-say "== 7. Dokumen M8 ada =="
-for f in docs/ERD.md docs/openapi.yaml docs/parity-audit.md docs/demo-e2e.md; do
+say "== 7. Dokumen M8 & api-spec ada =="
+for f in docs/ERD.md docs/openapi.yaml docs/parity-audit.md docs/demo-e2e.md api-spec/openapi.yaml api-spec/README.md; do
   [ -f "$f" ] && ok "$f" || bad "$f hilang"
 done
 

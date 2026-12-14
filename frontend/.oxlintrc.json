@@ -3,7 +3,7 @@
   "plugins": ["react", "typescript", "import", "jsx-a11y", "unicorn", "oxc"],
   "categories": {
     "correctness": "error",
-    "suspicious": "warn"
+    "suspicious": "error"
   },
   "env": {
     "browser": true,
@@ -11,23 +11,24 @@
   },
   "ignorePatterns": ["dist/**", "node_modules/**", "/public/**"],
   "rules": {
-    "no-alert": "warn",
-    "no-unused-vars": "warn",
-    "no-extra-boolean-cast": "warn",
+    "no-alert": "error",
+    "no-unused-vars": "error",
+    "no-extra-boolean-cast": "error",
+    "import/no-unassigned-import": "off",
     "react/rules-of-hooks": "error",
-    "react/exhaustive-deps": "warn",
+    "react/exhaustive-deps": "error",
     "react/react-in-jsx-scope": "off",
-    "react/set-state-in-effect": "warn",
-    "react/purity": "warn",
-    "typescript/no-explicit-any": "warn",
-    "jsx-a11y/anchor-is-valid": "warn",
-    "jsx-a11y/click-events-have-key-events": "warn",
-    "jsx-a11y/no-static-element-interactions": "warn",
-    "jsx-a11y/label-has-associated-control": "warn",
-    "jsx-a11y/control-has-associated-label": "warn",
-    "jsx-a11y/prefer-tag-over-role": "warn",
-    "jsx-a11y/no-noninteractive-element-interactions": "warn",
-    "unicorn/no-single-promise-in-promise-methods": "warn",
+    "react/set-state-in-effect": "error",
+    "react/purity": "error",
+    "typescript/no-explicit-any": "error",
+    "jsx-a11y/anchor-is-valid": "error",
+    "jsx-a11y/click-events-have-key-events": "error",
+    "jsx-a11y/no-static-element-interactions": "error",
+    "jsx-a11y/label-has-associated-control": "error",
+    "jsx-a11y/control-has-associated-label": "error",
+    "jsx-a11y/prefer-tag-over-role": "error",
+    "jsx-a11y/no-noninteractive-element-interactions": "error",
+    "unicorn/no-single-promise-in-promise-methods": "error",
     "unicorn/no-array-sort": "off"
   }
 }

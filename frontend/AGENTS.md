@@ -2,17 +2,19 @@
 
 ## Stack
 
-React 19 + Vite + React Router + TypeScript. Runtime Bun.
-Axios adalah transport HTTP real dengan mode mock vs real via `VITE_USE_MOCK`
-(mock tetap default untuk demo).
+React 19 + Vite + React Router + TypeScript + Zustand + Axios + Oxlint. Runtime Bun.
+Axios (`src/services/http/axios-instance.ts`) adalah transport HTTP real dengan mode
+mock vs real via `VITE_USE_MOCK` (mock tetap default untuk demo).
 
 ## Perintah
 
 ```sh
 bun install
-bun run dev      # vite dev
-bun run build
-bunx tsc --noEmit
+bun run dev        # vite dev
+bun run lint       # oxlint --deny-warnings src
+bun run typecheck  # tsc --noEmit
+bun run test       # bun test src/tests/*.test.ts
+bun run verify     # lint + typecheck + test + vite build
 ```
 
 ## Struktur aktual
@@ -21,57 +23,61 @@ bunx tsc --noEmit
 src/
 ├── App.tsx
 ├── main.tsx
-├── index.css
-├── components/          # ProductCard; komponen UI reusable target M10
-├── layouts/layouts.tsx  # Public/Auth/Account/Merchant/Admin
-├── lib/
-│   ├── api-client.ts    # mock-first, Promise + delay, snake_case
-│   ├── mock-auth.ts     # sesi + override profil/toko
-│   └── format.ts        # formatIDR, formatDateWIB, delay
+├── components/
+│   ├── common/          # ErrorBoundary, SafeImage, StatusBadges
+│   └── ui/              # Primitives reusable (Button, Input, Card, Modal, DataTable, dll.)
+├── features/            # Komponen & helper per domain (auth, cart, catalog, chat, checkout, merchant, orders, profile)
+├── layouts/             # AppShell, Header, Footer, MobileBottomNav + Public/Auth/Account/Merchant/Admin
 ├── mocks/
-│   ├── categories.mock.ts
-│   ├── stores.mock.ts
-│   ├── products.mock.ts
-│   └── extras.mock.ts   # users, cart, order, chat, review, voucher, audit
-├── pages/               # halaman flat (tanpa routing logic)
+│   ├── *.json           # categories, stores, products, users, vouchers, extras
+│   └── adapter/         # mock-auth, mock-db, *.adapter.ts (terisolasi dari UI)
+├── pages/
+│   ├── public/          # Katalog publik, pencarian, detail produk/toko, 404
+│   ├── auth/            # Login, register, reset password
+│   ├── buyer/           # Keranjang, checkout, pesanan, profil, wishlist, chat, buka gerai
+│   ├── merchant/        # Dashboard, toko, produk, pesanan gerai
+│   └── admin/           # Dashboard, users, stores, categories, products, orders, vouchers, audit logs
 ├── routes/
-│   ├── router.tsx       # semua route
-│   └── guards.tsx
-└── types/index.ts       # tipe snake_case
+│   ├── router.tsx       # Semua route (merchant/admin lazy-loaded) + RootApp sync
+│   └── guards.tsx       # RequireAuth / RequireMerchant / RequireAdmin via useAuthStore
+├── services/
+│   ├── http/            # axios-instance, api-error, env, token-storage
+│   ├── mappers/         # Mapper response snake_case API
+│   └── *.service.ts     # Service domain sesuai api-spec/
+├── stores/              # Zustand stores (useAuthStore, useCartStore, useWishlistStore, useCheckoutStore, useChatStore, useUIStore)
+├── styles/              # tokens.css, base.css, components.css, layouts.css, index.css
+├── tests/               # Unit tests + integration/
+├── types/               # Tipe domain & API modular (snake_case)
+└── utils/               # format.ts, pricing.ts, storage.ts
 ```
 
 ## Aturan
 
 - Route hanya di `src/routes/router.tsx`; `pages/` tanpa routing logic.
-- Layout: Public, Auth, Account, Merchant, Admin + `<Outlet/>`.
-- Data: `src/mocks/*.ts` hanya diakses lewat `src/lib/api-client.ts`. Dilarang
-  import mock langsung dari page/component/layout/route.
-- Auth dummy: `src/lib/mock-auth.ts`, sesi di `localStorage souqna:session`.
-  Guard memakai `currentSession()` sinkron. `/me` async adalah target backend,
-  bukan perilaku saat ini.
-- Format: `src/lib/format.ts` — `formatIDR`, `formatDateWIB`. Semua harga IDR.
-- Gambar: `picsum/seed` + `onError` ke `/placeholder.svg`.
-- Env: `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`
-  (dummy dulu). Tanpa secret server.
-- State: localStorage untuk cart/wishlist/session. Simulasi latency
-  `delay(200–400ms)` agar loading state terlihat.
-- Cart/order wajib mengikuti aturan scoping per user (issue #11). Jangan
-  menambah state global baru tanpa mempertimbangkannya.
+- Layout: `PublicLayout`, `AuthLayout`, `AccountLayout`, `MerchantLayout`, `AdminLayout` + `<Outlet/>`.
+- Data: `src/mocks/` hanya boleh diakses dari `src/services/` dan `src/mocks/adapter/`.
+  Dilarang import `mocks/` langsung dari `pages/`, `components/`, `features/`, `layouts/`, `routes/`, atau `stores/`.
+- Auth & state global: dikelola lewat Zustand (`useAuthStore` + stores domain di `src/stores/`),
+  dengan sesi mock di `localStorage souqna:session` dan token real di `souqna:access_token` / `souqna:refresh_token`.
+- Format: `src/utils/format.ts` — `formatIDR`, `formatDateWIB`, `delay`. Semua harga IDR numerik.
+- Gambar: `<SafeImage>` / `<Avatar>` (`picsum/seed`) dengan `onError` fallback ke `/placeholder.svg`.
+- Env: `VITE_API_BASE_URL`, `VITE_USE_MOCK` (`true` default). Tanpa secret server di `VITE_*`.
+- Cart/order wajib mengikuti aturan scoping per user (issue #11) di `mock-db` dan `useCartStore`.
 
 ## Tema & UI
 
 - Token warna/tipografi/komponen: `../docs/design-system.md`.
-- Implementasi target: `src/styles/tokens.css` + komponen di `src/components/ui/`.
+- Implementasi: `src/styles/tokens.css` + CSS modular (`styles/`) + komponen di `src/components/ui/`.
 - Palette: navy `#0B2A4A`, blue `#1E6091`, blue-hover `#164E77`, gold `#D4AF37`,
   bg `#F1F5F9`, text `#0F172A`.
 - Jangan memakai gold untuk teks di atas putih atau teks putih di atas gold.
-- Jangan taruh hex langsung di page/component; gunakan token/class.
-- Feedback utama memakai toast/alert komponen, bukan `alert()`.
+- Jangan taruh hex langsung di page/component; gunakan token/class CSS.
+- Feedback utama memakai toast/modal komponen (`useUIStore` / `ConfirmModal`), bukan `alert()`, `confirm()`, atau `prompt()`.
 - Setiap halaman data wajib punya loading/empty/error/success state.
-- Jangan ubah signature `api-client` atau field snake_case hanya demi tampilan.
+- Jangan ubah kontrak service (`src/services/*.service.ts`) atau field `snake_case` hanya demi tampilan.
 
 ## Standar Kode Bersih, Keterbacaan & Keamanan
 
 - **Tidak berbelit-belit**: Tulis kode langsung, jelas, dan hindari abstraksi tidak perlu.
 - **Human-readable**: Penamaan variabel dan fungsi deskriptif (bukan cryptic), mudah dipahami developer tim.
-- **Aman**: Validasi input, try-catch pada JSON storage, guard kepemilikan di api-client, `rel="noreferrer noopener"` pada link eksternal, dan cleanup semua event listener di useEffect.
+- **Aman**: Validasi input, try-catch pada JSON storage, guard kepemilikan di `services/` dan adapter, `rel="noreferrer noopener"` pada link eksternal, dan cleanup semua event listener di useEffect.

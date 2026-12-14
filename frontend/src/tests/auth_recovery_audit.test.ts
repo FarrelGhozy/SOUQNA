@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach } from 'bun:test';
-import { api } from '../lib/api-client.js';
+import { authService } from '../services/auth.service.js';
 import {
   currentSession,
   loginAs,
@@ -7,7 +7,7 @@ import {
   logout,
   register,
   storage,
-} from '../lib/mock-auth.js';
+} from '../mocks/adapter/mock-auth.js';
 
 describe('Audit Auth, Password Verification & Recovery Mock/Real Parity', () => {
   beforeEach(() => {
@@ -64,25 +64,26 @@ describe('Audit Auth, Password Verification & Recovery Mock/Real Parity', () => 
   });
 
   it('L4-L5: alur pemulihan kata sandi mock (forgot & reset password)', async () => {
-    // 1. Forgot password email sembarang tetap sukses generik
-    const reqGeneric = await api.forgotPassword('siapaaja@kampus.ac.id');
+    const reqGeneric = await authService.forgotPassword('siapaaja@kampus.ac.id');
     expect(reqGeneric.ok).toBe(true);
 
-    // 2. Forgot password email valid menghasilkan token simulasi
-    const reqValid = await api.forgotPassword('budi@kampus.ac.id');
+    const reqValid = await authService.forgotPassword('budi@kampus.ac.id');
     expect(reqValid.ok).toBe(true);
     expect(reqValid.debug_token).toBeDefined();
 
-    // 3. Reset password dengan token yang salah -> gagal
-    expect(api.resetPassword('token-ngawur', 'newpassword123')).rejects.toThrow();
+    await expect(authService.resetPassword('token-ngawur', 'newpassword123')).rejects.toThrow();
 
-    // 4. Reset password dengan token valid -> berhasil
-    const resetRes = await api.resetPassword(reqValid.debug_token!, 'newpassword123');
+    const resetRes = await authService.resetPassword(reqValid.debug_token!, 'newpassword123');
     expect(resetRes.ok).toBe(true);
 
-    // 5. Login menggunakan kata sandi baru yang telah diperbarui
     const userLoggedIn = loginWithEmail('budi@kampus.ac.id', 'newpassword123');
     expect(userLoggedIn.email).toBe('budi@kampus.ac.id');
+
+    // Pulihkan password preset agar test file lain di suite tidak terdampak
+    const restoreReq = await authService.forgotPassword('budi@kampus.ac.id');
+    if (restoreReq.debug_token) {
+      await authService.resetPassword(restoreReq.debug_token, 'password123');
+    }
   });
 
   it('L9: membersihkan token saat pergantian sesi akun demo (loginAs / loginWithEmail)', () => {

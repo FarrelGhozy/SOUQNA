@@ -39,7 +39,7 @@ satunya harus diperbaiki lewat issue — lihat `implementation-audit.md`.
 | `implementation-audit.md` | Audit dokumen vs code + matriks status kapabilitas | M9/M14 |
 | `acceptance-roadmap.md` | Acceptance, status mock/backend, prioritas pengerjaan | Diperbarui M14 |
 | `testing-deploy.md` | Strategi uji frontend, quality gate, env, deployment, risiko | M12 |
-| `frontend-mock.md` | Arsitektur mock web aktual + localStorage | Baseline M9 |
+| `frontend-mock.md` | Arsitektur dual-mode mock/real web, service layer, Zustand & localStorage | Diperbarui |
 | `flutter-mock.md` | Arsitektur mock Android aktual + batasan SDK/persistensi | Baseline M9 |
 | `parity-audit.md` | Audit parity data web ↔ Flutter (ID, slug, stok, status) | M8 |
 | `accessibility-audit.md` | Audit aksesibilitas WCAG 2.2 AA & responsif web/Flutter | M12 |

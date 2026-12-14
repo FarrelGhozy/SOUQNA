@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { productMinPrice, isProductOutOfStock } from '../lib/api-client.js';
-import { formatIDR } from '../lib/format.js';
+import { productMinPrice, isProductOutOfStock } from '../utils/pricing.js';
+import { formatIDR } from '../utils/format.js';
 import type { Product } from '../types/index.js';
 
 describe('Pricing & Currency Helpers', () => {

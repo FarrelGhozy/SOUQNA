@@ -1,32 +1,44 @@
-import { describe, it, expect, beforeAll, afterAll } from 'bun:test';
-import { api, setUseMock, isMockActive, API_BASE_URL } from '../../lib/api-client.js';
-import { clearTokens, getAccessToken, getRefreshToken, saveTokens } from '../../lib/mock-auth.js';
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import {
+  clearTokens,
+  getAccessToken,
+  getRefreshToken,
+  saveTokens,
+} from '../../mocks/adapter/mock-auth.js';
+import { authService } from '../../services/auth.service.js';
+import { cartService } from '../../services/cart.service.js';
+import { catalogService } from '../../services/catalog.service.js';
+import { checkoutService } from '../../services/checkout.service.js';
+import { API_BASE_URL, isMockActive, setUseMock } from '../../services/http/env.js';
+import { ordersService } from '../../services/orders.service.js';
 
 describe('M18 Real API End-to-End Integration Tests (Web to Elysia.js + MySQL)', () => {
   beforeAll(async () => {
-    // Pastikan server backend Elysia aktif di port 3000
     try {
       const res = await fetch('http://localhost:3000/health');
       const health = await res.json();
       expect(health.status).toBe('ok');
     } catch {
-      throw new Error('Server backend Elysia tidak dapat dijangkau di http://localhost:3000. Pastikan server aktif.');
+      throw new Error(
+        'Server backend Elysia tidak dapat dijangkau di http://localhost:3000. Pastikan server aktif.'
+      );
     }
 
-    // Reset database seed ke state deterministik untuk pengujian E2E integrasi
     try {
-      const seedProc = Bun.spawn(['bun', 'run', 'prisma/seed.ts'], { cwd: '../backend' });
-      await seedProc.exited;
-    } catch {
-      // Abaikan jika prisma/seed.ts tidak dapat dijalankan dari test context
+      const seedProc = Bun.spawn(['bun', 'run', 'seed:demo'], { cwd: '../backend' });
+      const exitCode = await seedProc.exited;
+      expect(exitCode).toBe(0);
+    } catch (error) {
+      throw new Error(
+        `Gagal menjalankan seed:demo sebelum integration test: ${String(error)}`,
+        { cause: error }
+      );
     }
 
-    // Aktifkan mode real API (bukan mock)
     setUseMock(false);
-  });
+  }, 45_000);
 
   afterAll(() => {
-    // Kembalikan ke mode default mock agar unit test lain tetap deterministik
     setUseMock(true);
     clearTokens();
   });
@@ -37,7 +49,7 @@ describe('M18 Real API End-to-End Integration Tests (Web to Elysia.js + MySQL)',
   });
 
   it('2. Katalog Publik: GET /categories memuat minimal 5 kategori aktif dari MySQL', async () => {
-    const cats = await api.getCategories();
+    const cats = await catalogService.getCategories();
     expect(Array.isArray(cats)).toBe(true);
     expect(cats.length).toBeGreaterThanOrEqual(5);
     const slugs = cats.map((c) => c.slug);
@@ -47,7 +59,7 @@ describe('M18 Real API End-to-End Integration Tests (Web to Elysia.js + MySQL)',
   });
 
   it('3. Toko Merchant: GET /stores memuat daftar gerai toko aktif dari MySQL', async () => {
-    const stores = await api.getStores();
+    const stores = await catalogService.getStores();
     expect(Array.isArray(stores)).toBe(true);
     expect(stores.length).toBeGreaterThanOrEqual(3);
     const storeIds = stores.map((s) => s.id);
@@ -56,14 +68,14 @@ describe('M18 Real API End-to-End Integration Tests (Web to Elysia.js + MySQL)',
   });
 
   it('4. Produk & Varian: GET /products dan GET /products/:id membaca data riil', async () => {
-    const paged = await api.getProducts({ limit: 5 });
+    const paged = await catalogService.getProducts({ limit: 5 });
     expect(paged.data.length).toBeGreaterThan(0);
     expect(paged.total).toBeGreaterThanOrEqual(15);
 
     const firstProduct = paged.data[0];
     expect(firstProduct.id).toBeDefined();
 
-    const detail = await api.getProduct(firstProduct.id);
+    const detail = await catalogService.getProduct(firstProduct.id);
     expect(detail).not.toBeNull();
     expect(detail!.id).toBe(firstProduct.id);
     expect(Array.isArray(detail!.variants)).toBe(true);
@@ -72,7 +84,7 @@ describe('M18 Real API End-to-End Integration Tests (Web to Elysia.js + MySQL)',
 
   it('5. Autentikasi Nyata: POST /auth/login menyimpan JWT access_token & refresh_token', async () => {
     clearTokens();
-    const user = await api.login('budi@kampus.ac.id', 'password123');
+    const user = await authService.login('budi@kampus.ac.id', 'password123');
     expect(user).toBeDefined();
     expect(user.email).toBe('budi@kampus.ac.id');
     expect(user.role).toBe('buyer');
@@ -85,24 +97,22 @@ describe('M18 Real API End-to-End Integration Tests (Web to Elysia.js + MySQL)',
   });
 
   it('6. Profil Pengguna: GET /me & PATCH /me menggunakan Bearer Token Interceptor', async () => {
-    const me = await api.getMe();
+    const me = await authService.getMe();
     expect(me).not.toBeNull();
     expect(me!.email).toBe('budi@kampus.ac.id');
 
-    const updated = await api.updateMe({ phone: '081299988877' });
+    const updated = await authService.updateMe({ phone: '081299988877' });
     expect(updated.phone).toBe('081299988877');
   });
 
   it('7. Keranjang Belanja: POST /cart/items dan GET /cart', async () => {
-    // Bersihkan keranjang awal
-    await api.clearCart();
+    await cartService.clearCart();
 
-    // Tambah varian var-02a (dari store-01, subtotal 4 * 10.000 = 40.000)
-    const cart = await api.addToCart('var-02a', 4);
+    const cart = await cartService.addToCart('var-02a', 4);
     expect(Array.isArray(cart)).toBe(true);
     expect(cart.some((c) => c.variant_id === 'var-02a')).toBe(true);
 
-    const detailed = await api.getCartDetailed();
+    const detailed = await cartService.getCartDetailed();
     expect(detailed.length).toBeGreaterThan(0);
     const item = detailed.find((d) => d.variant_id === 'var-02a');
     expect(item).toBeDefined();
@@ -111,7 +121,7 @@ describe('M18 Real API End-to-End Integration Tests (Web to Elysia.js + MySQL)',
   });
 
   it('8. Validasi Checkout: POST /checkout/preview menghitung subtotal dan voucher COD', async () => {
-    const preview = await api.validateCheckout({
+    const preview = await checkoutService.validateCheckout({
       items: [{ variant_id: 'var-02a', quantity: 4 }],
       fulfillment: {
         'store-01': { method: 'pickup', location: 'Gedung Utama UNIDA' },
@@ -126,7 +136,7 @@ describe('M18 Real API End-to-End Integration Tests (Web to Elysia.js + MySQL)',
   });
 
   it('9. Transaksi Atomik Checkout COD: POST /checkout membuat pesanan di MySQL', async () => {
-    const res = await api.checkout({
+    const res = await checkoutService.checkout({
       items: [{ variant_id: 'var-02a', quantity: 4 }],
       fulfillment: {
         'store-01': { method: 'pickup', location: 'Gedung Utama UNIDA' },
@@ -139,9 +149,7 @@ describe('M18 Real API End-to-End Integration Tests (Web to Elysia.js + MySQL)',
     expect(res.orders.length).toBeGreaterThan(0);
 
     const orderId = res.orders[0].id;
-
-    // Ambil detail pesanan
-    const orderDetail = await api.getOrder(orderId);
+    const orderDetail = await ordersService.getOrder(orderId);
     expect(orderDetail.order).not.toBeNull();
     expect(orderDetail.order!.id).toBe(orderId);
     expect(orderDetail.items.length).toBeGreaterThan(0);
@@ -151,15 +159,11 @@ describe('M18 Real API End-to-End Integration Tests (Web to Elysia.js + MySQL)',
     const validRefreshToken = getRefreshToken();
     expect(validRefreshToken).toBeTruthy();
 
-    // Simulasikan access_token kedaluwarsa / rusak
     saveTokens('invalid-expired-jwt-token-testing', validRefreshToken!);
 
-    // Panggil endpoint yang butuh autentikasi
-    // Interceptor akan mendeteksi 401, lalu otomatis memanggil /auth/refresh dan retry request
-    const orders = await api.getOrders();
+    const orders = await ordersService.getOrders();
     expect(Array.isArray(orders)).toBe(true);
 
-    // Verifikasi access_token telah diperbarui dengan yang baru dan valid
     const newAccessToken = getAccessToken();
     expect(newAccessToken).toBeTruthy();
     expect(newAccessToken).not.toBe('invalid-expired-jwt-token-testing');

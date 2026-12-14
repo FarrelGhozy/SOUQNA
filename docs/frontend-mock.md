@@ -1,73 +1,67 @@
-# Strategi Mock Web
+# Strategi Mock & Dual-Mode Web
 
-Backend ditunda. Web berjalan penuh dengan data dummy lokal agar UI dan alur
-bisa didemokan. Dokumen ini menjelaskan **kondisi aktual**; target redesign ada
-di `docs/design-system.md` dan issue M10.
+Web mendukung **dual-mode mock/real** lewat `VITE_USE_MOCK` (`true` sebagai default demo offline, `false` untuk memanggil backend `/api/v1` via Axios). Dokumen ini menjelaskan kondisi aktual setelah modularisasi layer API (`services/`), adapter mock terisolasi (`mocks/adapter/`), dan state management Zustand (`stores/`).
 
 ## 1. Lokasi dan tanggung jawab
 
 ```text
 frontend/src/
 ├── mocks/
-│   ├── categories.mock.ts   # 6 kategori
-│   ├── stores.mock.ts       # 4 toko (2 delivery, 1 pickup-only, 1 inactive)
-│   ├── products.mock.ts     # 20 produk + varian + gambar
-│   └── extras.mock.ts       # users, cart seed, checkout, order, order item,
-│                            # wishlist, chat, review, voucher
-├── lib/
-│   ├── api-client.ts        # seluruh operasi bisnis + hitung server-side
-│   ├── mock-auth.ts         # sesi, login/register dummy, override profil
-│   └── format.ts            # formatIDR, formatDateWIB, delay
-└── types/index.ts           # tipe snake_case
+│   ├── categories.json      # 6 kategori
+│   ├── stores.json          # 4 toko (delivery, pickup-only, inactive)
+│   ├── products.json        # 20 produk + varian + gambar
+│   ├── users.json           # akun demo (buyer, merchant, admin)
+│   ├── vouchers.json        # voucher seed
+│   ├── extras.json          # cart seed, checkout, order, order item, wishlist, chat, review, audit
+│   └── adapter/             # adapter simulasi terisolasi dari kode UI/Axios
+│       ├── mock-auth.ts     # sesi, login/register dummy, override profil, mode penjual
+│       ├── mock-db.ts       # agregasi state localStorage (read/write + fallback)
+│       └── *.adapter.ts     # auth, catalog, cart-checkout, orders, merchant, social, admin
+├── services/
+│   ├── http/                # axios-instance, api-error, env, token-storage
+│   ├── mappers/             # mapper payload snake_case API <-> domain
+│   └── *.service.ts         # auth, catalog, cart, checkout, orders, merchant, admin, reviews, chat, upload, wishlist
+├── stores/                  # Zustand stores (useAuthStore, useCartStore, useWishlistStore, useCheckoutStore, useChatStore, useUIStore)
+├── utils/                   # format.ts, pricing.ts, storage.ts
+└── types/                   # tipe modular snake_case (auth, catalog, order, social, admin, api, index)
 ```
 
-Tidak ada `users.mock.ts`, `cart.mock.ts`, `orders.mock.ts`, `wishlist.mock.ts`,
-`chat.mock.ts`, `reviews.mock.ts`, atau `vouchers.mock.ts` terpisah. Seed
-tersebut berada di `extras.mock.ts` dan operasi runtime disimpan di
-`localStorage` oleh `api-client.ts`.
+Saat `VITE_USE_MOCK !== 'false'`, modul di `services/*.service.ts` mendelegasikan operasi ke `mocks/adapter/*.adapter.ts`. Saat `VITE_USE_MOCK=false`, service memanggil `axiosInstance` (`/api/v1`) dengan injeksi JWT + refresh token otomatis.
 
 ## 2. Aturan
 
-- Komponen/page/layout/route **dilarang** import `mocks/` langsung. Semua lewat
-  `src/lib/api-client.ts`.
-- Bentuk field sama dengan `docs/data-model.md` (snake_case).
-- Harga/stok/total/voucher dihitung helper di `api-client`, bukan input komponen.
-- Gambar: `https://picsum.photos/seed/<slug>/600/600` + `onError` fallback
-  `/placeholder.svg`.
-- `ProductCard` terima prop `storeName`; parent ambil `api.getStores()` sekali
-  lalu map `store_id → name`. Jangan `getStore` per card (N+1).
-- Mode penjual: `isSellerMode()` / `setSellerMode()` di `mock-auth.ts`;
-  `MerchantLayout` auto-aktif saat `hasStore`, header/bottom-nav ganti total.
-- Simulasi latency: `delay(200–400ms)` agar loading state terlihat.
-- Voucher divalidasi di `api-client`: aktif, masa berlaku, minimum subtotal.
-- Checkout dummy: hitung ulang, kurangi stok, buat 1 checkout + N order,
-  kosongkan cart. Gagal validasi = tidak ada mutasi.
-- Transisi order hanya legal sesuai `docs/roles-flows.md`; stok kembali sekali
-  saat cancel/reject.
-- Chat: pesan lebih dari 7 hari disembunyikan; thread tetap ada.
+- Komponen/page/feature/layout/route/store **dilarang** import `mocks/` langsung. Semua lewat `src/services/`.
+- Bentuk field sama dengan `api-spec/` dan `docs/data-model.md` (`snake_case`).
+- Harga/stok/total/voucher dihitung helper (`src/utils/pricing.ts` + logika adapter/backend), bukan input komponen.
+- Gambar memakai `<SafeImage>` / `<Avatar>` dengan `onError` fallback `/placeholder.svg`.
+- Mode penjual: `isSellerMode()` / `setSellerMode()` di `mock-auth.ts` disinkronkan lewat `useAuthStore`; `MerchantLayout` aktif saat `hasStore && sellerMode`.
+- Simulasi latency di mock: `delay(...)` agar loading state terlihat.
+- Voucher divalidasi: aktif, masa berlaku, minimum subtotal, dan batas pemakaian (`usage_limit`).
+- Checkout: hitung ulang, kurangi stok, buat 1 checkout + N order per toko, kosongkan cart user aktif. Gagal validasi = tidak ada mutasi.
+- Transisi order hanya legal sesuai `docs/roles-flows.md`; stok kembali sekali secara idempoten saat cancel/reject.
+- Chat: pesan lebih dari 7 hari disembunyikan pada adapter mock; thread tetap ada.
 
-## 3. localStorage
+## 3. localStorage & Storage Keys
 
-Semua key berprefix `souqna:`. Ini adalah simulasi database, bukan kontrak
-backend.
+Key berprefix `souqna:`. Dibaca/ditulis aman via `src/utils/storage.ts` (try-catch + fallback in-memory map).
 
 | Key | Isi |
 |---|---|
-| `souqna:session` | Snapshot user login |
-| `souqna:extra-users` | User yang dibuat lewat email asing |
-| `souqna:profile-overrides` | Override nama/telepon/lokasi/hasStore |
-| `souqna:seller-mode` | Record userId → mode penjual aktif |
-| `souqna:cart` | Cart aktif (catatan: masih global, lihat §5) |
+| `souqna:session`, `souqna:auth-ui` | Snapshot sesi mock & persistensi state UI auth (`sellerMode`) |
+| `souqna:access_token`, `souqna:refresh_token` | Token JWT saat mode backend real (`VITE_USE_MOCK=false`) |
+| `souqna:extra-users`, `souqna:profile-overrides`, `souqna:mock-passwords`, `souqna:mock-reset-tokens` | Akun tambahan, override profil, kata sandi mock, token reset |
+| `souqna:seller-mode` | Record `userId -> mode penjual aktif` |
+| `souqna:cart:<userId>`, `souqna:cart:guest` | Cart aktif **terisolasi per user** (serta migrasi legacy `souqna:cart`) |
 | `souqna:extra-stores`, `souqna:store-overrides` | Toko merchant baru/ubah |
 | `souqna:extra-products`, `souqna:product-overrides` | Produk merchant baru/ubah |
-| `souqna:stock-overrides`, `souqna:stock-returned` | Stok dan idempotensi |
-| `souqna:extra-checkouts`, `souqna:extra-orders`, `souqna:extra-order-items` | Checkout/order baru |
-| `souqna:order-overrides`, `souqna:extra-history` | Status dan histori |
+| `souqna:stock-overrides`, `souqna:stock-returned` | Stok dinamis & flag idempotensi pengembalian stok |
+| `souqna:extra-checkouts`, `souqna:extra-orders`, `souqna:extra-order-items` | Checkout & order baru |
+| `souqna:order-overrides`, `souqna:extra-history` | Perubahan status order & riwayat status |
 | `souqna:wishlist`, `souqna:wishlist-deleted` | Wishlist + tombstone |
-| `souqna:extra-conversations`, `souqna:extra-messages` | Chat |
+| `souqna:extra-conversations`, `souqna:extra-messages`, `souqna:chat_read:<convId>:<userId>` | Thread chat, pesan, & status terbaca per user |
 | `souqna:extra-reviews` | Ulasan baru |
 | `souqna:extra-categories`, `souqna:category-overrides` | Kategori admin |
-| `souqna:extra-vouchers`, `souqna:voucher-overrides` | Voucher admin |
+| `souqna:extra-vouchers`, `souqna:voucher-overrides` | Voucher admin & counter pemakaian |
 | `souqna:extra-audit-logs` | Audit log admin |
 
 ## 4. Reset data demo
@@ -80,21 +74,15 @@ Object.keys(localStorage)
 location.reload();
 ```
 
-## 5. Batasan yang diketahui
+## 5. Status scoping & batasan mock
 
-1. **Cart masih global** (`souqna:cart`), belum per user. Ganti akun masih
-   melihat cart yang sama. Perbaikan: issue #11.
-2. **Order pembeli belum difilter per buyer**; `getOrders()` mengembalikan semua
-   order. Perbaikan: issue #11.
-3. **`getOrder`/`getCheckout` belum memeriksa kepemilikan**. Perbaikan: issue #11.
-4. Beberapa field snapshot backend (`handover_location_snapshot`, snapshot
-   pembeli) belum ada di tipe mock. Akan diselaraskan saat backend dimulai.
-5. Admin delete account/reset password belum ada di UI; lihat issue #21.
+- **Issue #11 scoping per-user selesai**: cart (`souqna:cart:<userId>`), order pembeli (`buyer_id`), wishlist, dan validasi kepemilikan `getOrder`/`getCheckout` sudah dipisah per akun di adapter mock dan disegarkan otomatis oleh `useAuthStore` + `RootApp` saat berganti akun.
+- **Batasan mode mock**: login demo preset (`/login` Dev Role Switcher / demo email) dan token reset mock hanya mensimulasikan sesi lokal; integrasi DB/Argon2id/JWT penuh aktif saat `VITE_USE_MOCK=false` bersama `backend/`.
 
 ## 6. Verifikasi
 
 ```bash
-cd frontend && bun run build
-cd frontend && bunx tsc --noEmit
+bun run api-spec/scripts/validate.ts
+cd frontend && bun run verify
 ./scripts/demo-e2e.sh
 ```
