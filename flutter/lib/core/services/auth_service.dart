@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../auth/mock_auth.dart';
 import '../config/app_config.dart';
@@ -24,6 +25,19 @@ class AuthService {
 
   final DioClient _client;
   final CartService _cart;
+  static bool _googleInitialized = false;
+
+  Future<void> _ensureGoogleInitialized() async {
+    if (_googleInitialized) return;
+    final serverClientId = AppConfig.googleWebClientId.trim();
+    if (serverClientId.isEmpty) {
+      throw const ApiException(
+        'Konfigurasi GOOGLE_WEB_CLIENT_ID belum diisi di flutter/.env.',
+      );
+    }
+    await GoogleSignIn.instance.initialize(serverClientId: serverClientId);
+    _googleInitialized = true;
+  }
 
   Future<UserMock> login(String email, [String password = 'password123']) async {
     if (AppConfig.useMock) {
@@ -185,7 +199,46 @@ class AuthService {
     return me;
   }
 
-  /// Alternatif login Google dengan ID token langsung (mis. uji API / SDK native di masa depan).
+  /// Login Google SDK native untuk Android (Credential Manager, tanpa redirect browser).
+  /// Mengembalikan `null` jika pengguna membatalkan pemilih akun Google.
+  Future<UserMock?> signInWithGoogleNative() async {
+    if (kIsWeb) {
+      throw const ApiException('Gunakan alur OAuth browser pada platform Web.');
+    }
+    if (AppConfig.useMock) {
+      throw const ApiException('Login Google hanya tersedia pada mode backend nyata.');
+    }
+
+    await _ensureGoogleInitialized();
+    final googleSignIn = GoogleSignIn.instance;
+    if (!googleSignIn.supportsAuthenticate()) {
+      throw const ApiException('Perangkat ini tidak mendukung autentikasi Google native.');
+    }
+
+    try {
+      final account = await googleSignIn.authenticate();
+      final idToken = account.authentication.idToken?.trim() ?? '';
+      if (idToken.isEmpty) {
+        throw const ApiException(
+          'Token identitas Google tidak diterima. Pastikan GOOGLE_WEB_CLIENT_ID benar.',
+        );
+      }
+      return await loginWithGoogle(idToken);
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) {
+        return null;
+      }
+      final detail = e.description?.trim();
+      final msg = detail != null && detail.isNotEmpty
+          ? 'Login Google gagal: $detail'
+          : 'Login Google gagal. Pastikan OAuth Client Android dan SHA-1 sudah terdaftar.';
+      throw ApiException(msg, code: e.code.name);
+    } catch (e) {
+      throw ApiException.from(e, 'Login Google gagal.');
+    }
+  }
+
+  /// Alternatif login Google dengan ID token langsung (dipakai SDK native maupun uji API).
   Future<UserMock> loginWithGoogle(String idToken) async {
     if (AppConfig.useMock) {
       throw const ApiException('Login Google hanya tersedia pada mode backend nyata.');
@@ -397,6 +450,11 @@ class AuthService {
       try {
         await _client.dio.post<Map<String, dynamic>>('/auth/sign-out', data: const <String, dynamic>{});
       } catch (_) {}
+      if (!kIsWeb && _googleInitialized) {
+        try {
+          await GoogleSignIn.instance.signOut();
+        } catch (_) {}
+      }
     }
     CartService.cartCount.value = 0;
     await MockAuth.instance.logout();

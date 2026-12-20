@@ -15,6 +15,13 @@ class AppConfig {
     defaultValue: 'souqna',
   );
 
+  /// Client ID Web Google (publik, bukan secret) — dipakai sebagai `serverClientId`
+  /// pada SDK native `google_sign_in` Android agar `idToken` cocok dengan backend.
+  static String googleWebClientId = const String.fromEnvironment(
+    'GOOGLE_WEB_CLIENT_ID',
+    defaultValue: '',
+  );
+
   static String get oauthCallbackUri => '$oauthScheme://auth/callback';
 
   /// Origin tanpa path `/api/v1`, dipakai untuk `/uploads/...` dan `/api/v1/mobile/oauth-callback`.

@@ -65,7 +65,7 @@ Asset lokal berada di `flutter/assets/mocks/*.json` (mirror `frontend/src/mocks/
 | Data | Persist? | Catatan |
 |---|---|---|
 | Token sesi Better Auth | Ya | `TokenStorage` + rotasi header `set-auth-token` (mobile) atau cookie `withCredentials: true` (Web) |
-| Google OAuth | Ya (real) | `url_launcher` + `app_links` `souqna://auth/callback` melalui bridge `GET /api/v1/mobile/oauth-callback` |
+| Google OAuth / Sign-In | Ya (real) | Android: SDK native `google_sign_in: ^7.2.0` (`GOOGLE_WEB_CLIENT_ID` → `idToken`); Web: redirect OAuth Better Auth; bridge `souqna://auth/callback` disimpan sementara sebagai fallback |
 | User baru & override profil | Ya (mock) | JSON map terstruktur di `SharedPreferences` via `MockAuth` |
 | `hasStore`/`store_id` & role | Ya | Diperbarui lewat `GET /me` (real) dan JSON override `MockAuth` (mock) |
 | `sellerMode` per-user | Ya | `souqna:seller-mode:<userId>` |

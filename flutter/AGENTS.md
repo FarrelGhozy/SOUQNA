@@ -80,9 +80,11 @@ di `assets/fonts/`.
   notifiers. Dilarang akses mock JSON langsung dari widget.
 - Auth lewat `core/auth/mock_auth.dart` + `core/services/auth_service.dart`
   (Better Auth `/auth/sign-in/email`, `/auth/sign-up/email`, `/auth/sign-out`,
-  `/auth/request-password-reset`, `/auth/reset-password`, `/auth/change-password`,
-  serta Google OAuth via `url_launcher` + `app_links` `souqna://auth/callback`
-  melalui bridge backend `GET /api/v1/mobile/oauth-callback`).
+  `/auth/request-password-reset`, `/auth/reset-password`, `/auth/change-password`;
+  Google Sign-In hybrid: Android memakai SDK native `google_sign_in: ^7.2.0`
+  (Credential Manager + `GOOGLE_WEB_CLIENT_ID` → `idToken` ke `/auth/sign-in/social`),
+  Web tetap redirect OAuth Better Auth; bridge `souqna://auth/callback` dipertahankan
+  sementara sebagai fallback).
 - IDR: `NumberFormat.currency(locale: 'id_ID', symbol: 'Rp', decimalDigits: 0)`.
   Tanggal WIB mengikuti helper `date_id.dart`.
 - Gambar memakai `ProductImage` / `AppAvatar` dengan fallback error (`errorBuilder`).

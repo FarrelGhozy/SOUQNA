@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/mock_auth.dart';
@@ -84,9 +85,21 @@ class _LoginScreenState extends State<LoginScreen> {
       _err = null;
     });
     try {
-      await _api.startGoogleOAuth();
-      if (mounted) {
-        AppToast.info(context, 'Lanjutkan pemilihan akun Google di browser.');
+      if (kIsWeb) {
+        await _api.startGoogleOAuth();
+        if (mounted) {
+          AppToast.info(context, 'Lanjutkan pemilihan akun Google di browser.');
+        }
+        return;
+      }
+
+      final user = await _api.signInWithGoogleNative();
+      if (user == null) return; // Pengguna membatalkan bottom-sheet Google
+      await _hydrateAfterAuth();
+      if (!mounted) return;
+      AppToast.success(context, 'Selamat datang, ${user.fullName}!');
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
       }
     } catch (e) {
       if (mounted) setState(() => _err = e.toString().replaceFirst('Exception: ', ''));

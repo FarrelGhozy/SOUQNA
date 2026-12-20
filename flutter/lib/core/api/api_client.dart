@@ -107,6 +107,8 @@ class ApiClient {
 
   Future<UserMock?> completeGoogleOAuthCallback(Uri uri) => _auth.completeGoogleOAuthCallback(uri);
 
+  Future<UserMock?> signInWithGoogleNative() => _auth.signInWithGoogleNative();
+
   Future<UserMock> loginWithGoogle(String idToken) => _auth.loginWithGoogle(idToken);
 
   Future<UserMock?> getMe() => _auth.getMe();
