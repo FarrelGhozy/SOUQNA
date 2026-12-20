@@ -1,11 +1,18 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/mock_auth.dart';
+import '../../../core/state/app_state.dart';
 import '../../../shared/theme/app_theme.dart';
+import '../../../shared/widgets/app_alert.dart';
+import '../../../shared/widgets/app_toast.dart';
+import '../../../shared/widgets/responsive_layout.dart';
 import '../../../shared/widgets/souqna_logo.dart';
 import 'register_screen.dart';
+import 'reset_password_screen.dart';
 
-/// Portal Masuk Civitas Kampus — Acuan Biru UNIDA Gontor.
+/// Portal Masuk Civitas Kampus — Better Auth + Google OAuth + Demo Switcher (khusus mock).
+/// Layout responsif simetris: 1 kolom terpusat di HP, split 2 kolom di Tablet/Web `>= 840px`.
 class LoginScreen extends StatefulWidget {
   final String? notice;
   const LoginScreen({super.key, this.notice});
@@ -15,13 +22,14 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _api = ApiClient();
+  final _api = ApiClient.instance;
   final _auth = MockAuth.instance;
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _obscurePassword = true;
-  String? err;
-  bool busy = false;
+  bool _busy = false;
+  bool _googleBusy = false;
+  String? _err;
 
   @override
   void dispose() {
@@ -30,17 +38,29 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  Future<void> _go(Future<void> Function() fn) async {
+  Future<void> _hydrateAfterAuth() async {
+    await Future.wait<void>([
+      CartState.instance.refresh(),
+      WishlistState.instance.refresh(force: true),
+      ChatState.instance.refreshUnread(),
+    ]);
+  }
+
+  Future<void> _run(Future<void> Function() fn) async {
     setState(() {
-      err = null;
-      busy = true;
+      _err = null;
+      _busy = true;
     });
     try {
       await fn();
+      await _hydrateAfterAuth();
+      if (mounted && Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
     } catch (e) {
-      setState(() => err = e.toString().replaceFirst('Exception: ', ''));
+      if (mounted) setState(() => _err = e.toString().replaceFirst('Exception: ', ''));
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -48,321 +68,337 @@ class _LoginScreenState extends State<LoginScreen> {
     final email = _email.text.trim();
     final pass = _password.text;
     if (email.isEmpty || !_auth.validEmail(email)) {
-      setState(() => err = 'Masukkan alamat email kampus yang valid.');
+      setState(() => _err = 'Masukkan alamat email kampus yang valid.');
       return;
     }
     if (pass.isEmpty) {
-      setState(() => err = 'Kata sandi wajib diisi.');
+      setState(() => _err = 'Kata sandi wajib diisi.');
       return;
     }
-    await _go(() => _api.login(email, pass));
+    await _run(() => _api.login(email, pass));
   }
 
-  void _openRegister() {
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => const RegisterScreen(),
-      ),
-    );
+  Future<void> _handleGoogleLogin() async {
+    setState(() {
+      _googleBusy = true;
+      _err = null;
+    });
+    try {
+      await _api.startGoogleOAuth();
+      if (mounted) {
+        AppToast.info(context, 'Lanjutkan pemilihan akun Google di browser.');
+      }
+    } catch (e) {
+      if (mounted) setState(() => _err = e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _googleBusy = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        // Brand Header Kampus
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [AppTheme.unidaNavy, AppTheme.unidaBlue],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: AppTheme.unidaNavy.withValues(alpha: 0.15),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SouqnaLogo(
-                size: SouqnaLogoSize.md,
-                isDark: true,
-                subtext: 'UNIDA Gontor',
-              ),
-              const SizedBox(height: 14),
-              const Text(
-                'Masuk ke Akun Kampus',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Gunakan akun civitas akademika UNIDA Gontor untuk belanja atau berjualan.',
-                style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12),
-              ),
-            ],
-          ),
+    final isMock = AppConfig.useMock;
+
+    final brandPanel = Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [AppTheme.unidaNavyDark, AppTheme.unidaNavy, AppTheme.unidaBlue],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
-        const SizedBox(height: 16),
-
-        // Notice Pengalihan Guard
-        if (widget.notice != null)
-          Container(
-            margin: const EdgeInsets.only(bottom: 14),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppTheme.warningSoft,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppTheme.warning.withValues(alpha: 0.3)),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.info_outline, color: AppTheme.warning, size: 20),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    widget.notice!,
-                    style: const TextStyle(color: AppTheme.warning, fontSize: 13, fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ],
+        borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const SouqnaLogo(
+            size: SouqnaLogoSize.md,
+            isDark: true,
+            subtext: 'UNIDA Gontor',
+          ),
+          const SizedBox(height: 18),
+          const Text(
+            'Masuk ke Akun Kampus',
+            style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Belanja kebutuhan kuliah, makanan kantin, dan produk civitas UNIDA Gontor dengan pembayaran COD amanah.',
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.86),
+              fontSize: 13,
+              height: 1.45,
             ),
           ),
-
-        // Error Banner
-        if (err != null)
-          Container(
-            margin: const EdgeInsets.only(bottom: 14),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppTheme.dangerSoft,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppTheme.danger.withValues(alpha: 0.3)),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.error_outline, color: AppTheme.danger, size: 20),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    err!,
-                    style: const TextStyle(color: AppTheme.danger, fontSize: 13, fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ],
-            ),
+          const SizedBox(height: 18),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _chip(Icons.handshake_outlined, 'COD Kampus'),
+              _chip(Icons.verified_user_outlined, 'Civitas Terverifikasi'),
+              _chip(Icons.lock_outline, 'Better Auth'),
+            ],
           ),
+        ],
+      ),
+    );
 
-        // Input Form
+    final formPanel = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.notice != null) ...[
+          AppAlert.warning(widget.notice!),
+          const SizedBox(height: 12),
+        ],
+        if (_err != null) ...[
+          AppAlert.danger(_err!),
+          const SizedBox(height: 12),
+        ],
         Card(
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: AppTheme.border),
-          ),
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(20),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text('Alamat Email Kampus', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                const Text(
+                  'Alamat Email Kampus',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: _email,
                   keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
                     hintText: 'nama@kampus.ac.id',
                     prefixIcon: Icon(Icons.alternate_email, size: 20, color: AppTheme.unidaBlue),
                   ),
                 ),
                 const SizedBox(height: 14),
-
-                const Text('Kata Sandi', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                const Text(
+                  'Kata Sandi',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: _password,
                   obscureText: _obscurePassword,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => unawaited(_handleEmailLogin()),
                   decoration: InputDecoration(
                     hintText: 'Masukkan kata sandi akun',
-                    helperText: 'Kata sandi akun demo: password123',
+                    helperText: isMock ? 'Kata sandi akun demo: password123' : null,
                     prefixIcon: const Icon(Icons.lock_outline, size: 20, color: AppTheme.unidaBlue),
                     suffixIcon: IconButton(
-                      icon: Icon(_obscurePassword ? Icons.visibility_off : Icons.visibility, size: 20),
+                      icon: Icon(
+                        _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                        size: 20,
+                      ),
                       onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
-
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: busy ? null : _handleEmailLogin,
-                    child: Text(busy ? 'Memproses...' : 'Masuk Sekarang'),
-                  ),
+                const SizedBox(height: 18),
+                ElevatedButton(
+                  onPressed: (_busy || _googleBusy) ? null : _handleEmailLogin,
+                  child: Text(_busy ? 'Memproses...' : 'Masuk Sekarang'),
                 ),
                 const SizedBox(height: 14),
-                Row(
+                const Row(
                   children: [
-                    const Expanded(child: Divider(color: AppTheme.border)),
+                    Expanded(child: Divider()),
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      child: Text(
-                        'atau',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppTheme.muted,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
+                      padding: EdgeInsets.symmetric(horizontal: 10),
+                      child: Text('atau', style: TextStyle(fontSize: 12, color: AppTheme.muted)),
                     ),
-                    const Expanded(child: Divider(color: AppTheme.border)),
+                    Expanded(child: Divider()),
                   ],
                 ),
                 const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: null,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppTheme.muted,
-                      backgroundColor: Colors.white,
-                      side: const BorderSide(color: AppTheme.border),
-                      minimumSize: const Size(double.infinity, 46),
+                OutlinedButton.icon(
+                  onPressed: (isMock || _busy || _googleBusy) ? null : _handleGoogleLogin,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: isMock ? AppTheme.muted : AppTheme.unidaNavy,
+                    backgroundColor: AppTheme.surface,
+                    minimumSize: const Size(double.infinity, 46),
+                  ),
+                  icon: Image.asset(
+                    'assets/images/google-logo.png',
+                    width: 20,
+                    height: 20,
+                    errorBuilder: (_, _, _) => const Icon(Icons.account_circle_outlined, size: 20),
+                  ),
+                  label: _googleBusy
+                      ? const Text('Membuka Google...')
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text('Masuk dengan Google'),
+                            if (isMock) ...[
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.border,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: const Text(
+                                  'Segera',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: AppTheme.muted,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    TextButton(
+                      onPressed: () => unawaited(
+                        Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(builder: (_) => const ResetPasswordScreen()),
+                        ),
+                      ),
+                      child: const Text('Lupa kata sandi?', style: TextStyle(fontSize: 12.5)),
                     ),
-                    icon: Image.asset(
-                      'assets/images/google-logo.png',
-                      width: 20,
-                      height: 20,
-                      errorBuilder: (_, __, ___) => const Icon(
-                        Icons.g_mobiledata,
-                        size: 24,
-                        color: AppTheme.muted,
+                    TextButton(
+                      onPressed: () => unawaited(
+                        Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(builder: (_) => const RegisterScreen()),
+                        ),
+                      ),
+                      child: const Text(
+                        'Daftar akun baru',
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
                       ),
                     ),
-                    label: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text('Masuk dengan Google'),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: AppTheme.border,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: const Text(
-                            'Segera',
-                            style: TextStyle(fontSize: 10, color: AppTheme.muted, fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                const Center(
-                  child: Text(
-                    'Integrasi Single Sign-On (SSO) Google UNIDA sedang disiapkan.',
-                    style: TextStyle(fontSize: 11, color: AppTheme.muted),
-                  ),
+                  ],
                 ),
               ],
             ),
           ),
         ),
-        const SizedBox(height: 14),
+        if (isMock) ...[
+          const SizedBox(height: 18),
+          const Text(
+            'Masuk Cepat Akun Demo (Mode Mock)',
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 13.5,
+              color: AppTheme.unidaNavy,
+            ),
+          ),
+          const SizedBox(height: 8),
+          _roleTile(
+            role: 'buyer',
+            name: 'Budi Pembeli',
+            email: 'budi@kampus.ac.id',
+            label: 'Pembeli (Mahasiswa)',
+            icon: Icons.school_outlined,
+            color: AppTheme.unidaBlue,
+          ),
+          const SizedBox(height: 8),
+          _roleTile(
+            role: 'merchant',
+            name: 'Siti Kantin',
+            email: 'siti@kantin.id',
+            label: 'Kantin Sehat & Halal UNIDA (Merchant)',
+            icon: Icons.storefront,
+            color: AppTheme.unidaNavy,
+          ),
+          const SizedBox(height: 8),
+          _roleTile(
+            role: 'admin',
+            name: 'Admin Souqna',
+            email: 'admin@souqna.id',
+            label: 'Pengelola Sistem (Admin)',
+            icon: Icons.admin_panel_settings_outlined,
+            color: AppTheme.warning,
+          ),
+        ],
+      ],
+    );
 
-        // Tautan Daftar Baru
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+    return SingleChildScrollView(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= AppBreakpoints.expanded;
+          return ResponsiveContent(
+            maxWidth: wide ? 920 : 480,
+            child: wide
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(flex: 5, child: brandPanel),
+                      const SizedBox(width: 24),
+                      Expanded(flex: 6, child: formPanel),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      brandPanel,
+                      const SizedBox(height: 16),
+                      formPanel,
+                    ],
+                  ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _chip(IconData icon, String label) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(AppTheme.radiusFull),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Belum memiliki akun civitas?', style: TextStyle(color: AppTheme.muted, fontSize: 13)),
-            TextButton(
-              onPressed: _openRegister,
-              child: const Text('Daftar di sini', style: TextStyle(fontWeight: FontWeight.w700, color: AppTheme.unidaBlue)),
+            Icon(icon, color: AppTheme.unidaGold, size: 14),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
             ),
           ],
         ),
-        const SizedBox(height: 14),
+      );
 
-        // Pilihan Akun Cepat (Preset Demo)
-        const Text(
-          'Masuk Cepat Akun Demo',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: AppTheme.unidaNavy),
-        ),
-        const SizedBox(height: 10),
-        _buildRolePresetCard(
-          role: 'buyer',
-          name: 'Budi Pembeli',
-          email: 'budi@kampus.ac.id',
-          roleLabel: 'Pembeli (Mahasiswa)',
-          icon: Icons.school_outlined,
-          color: AppTheme.unidaBlue,
-        ),
-        const SizedBox(height: 8),
-        _buildRolePresetCard(
-          role: 'merchant',
-          name: 'Siti Kantin',
-          email: 'siti@kantin.id',
-          roleLabel: 'Kantin Sehat & Halal UNIDA (Merchant)',
-          icon: Icons.storefront,
-          color: AppTheme.unidaNavy,
-        ),
-        const SizedBox(height: 8),
-        _buildRolePresetCard(
-          role: 'admin',
-          name: 'Admin Souqna',
-          email: 'admin@souqna.id',
-          roleLabel: 'Pengelola Sistem (Admin)',
-          icon: Icons.admin_panel_settings_outlined,
-          color: AppTheme.warning,
-        ),
-        const SizedBox(height: 24),
-      ],
-    );
-  }
-
-  Widget _buildRolePresetCard({
+  Widget _roleTile({
     required String role,
     required String name,
     required String email,
-    required String roleLabel,
+    required String label,
     required IconData icon,
     required Color color,
-  }) {
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: AppTheme.border),
-      ),
-      child: ListTile(
-        onTap: busy ? null : () => _go(() => _api.loginAs(role)),
-        leading: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(8),
+  }) =>
+      Card(
+        child: ListTile(
+          onTap: _busy ? null : () => unawaited(_run(() => _api.loginAs(role))),
+          leading: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+            ),
+            child: Icon(icon, color: color, size: 22),
           ),
-          child: Icon(icon, color: color, size: 22),
+          title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+          subtitle: Text('$label · $email', style: const TextStyle(fontSize: 12, color: AppTheme.muted)),
+          trailing: const Icon(Icons.chevron_right, size: 18, color: AppTheme.muted),
         ),
-        title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-        subtitle: Text('$roleLabel\n$email', style: const TextStyle(fontSize: 12, color: AppTheme.muted)),
-        isThreeLine: true,
-        trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: AppTheme.muted),
-      ),
-    );
-  }
+      );
 }

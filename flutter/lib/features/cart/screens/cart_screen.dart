@@ -1,12 +1,22 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/mock_auth.dart';
 import '../../../core/utils/money.dart';
 import '../../../shared/theme/app_theme.dart';
+import '../../../shared/widgets/app_alert.dart';
+import '../../../shared/widgets/app_toast.dart';
+import '../../../shared/widgets/confirm_dialog.dart';
+import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/product_image.dart';
+import '../../../shared/widgets/responsive_layout.dart';
+import '../../../shared/widgets/skeleton_box.dart';
 import '../../auth/screens/login_screen.dart';
+import '../../catalog/screens/product_detail_screen.dart';
+import '../../catalog/screens/store_detail_screen.dart';
 import 'checkout_screen.dart';
 
-/// Keranjang belanja multi-toko SOUQNA — Acuan Biru UNIDA Gontor.
+/// Keranjang belanja multi-toko responsif (1 kolom + bottom bar di HP, 2 kolom di Tablet/Web).
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
 
@@ -15,333 +25,483 @@ class CartScreen extends StatefulWidget {
 }
 
 class _CartScreenState extends State<CartScreen> {
-  final _api = ApiClient();
-  bool loading = true;
-  String? err;
-  List<CartDetailed> lines = [];
+  final _api = ApiClient.instance;
+  bool _loading = true;
+  String? _err;
+  List<CartDetailed> _lines = const [];
 
   @override
   void initState() {
     super.initState();
-    _reload();
+    unawaited(_reload());
   }
 
   Future<void> _reload() async {
     setState(() {
-      loading = true;
-      err = null;
+      _loading = true;
+      _err = null;
     });
     try {
-      lines = await _api.getCartDetailed();
+      final res = await _api.getCartDetailed();
+      if (mounted) setState(() => _lines = res);
     } catch (e) {
-      err = e.toString();
+      if (mounted) setState(() => _err = e.toString().replaceFirst('Exception: ', ''));
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 
-  Future<void> _mutate(Future<void> Function() fn) async {
-    setState(() => err = null);
+  Future<void> _mutate(Future<void> Function() fn, {String? successMsg}) async {
+    setState(() => _err = null);
     try {
       await fn();
-      lines = await _api.getCartDetailed();
-      setState(() {});
+      final res = await _api.getCartDetailed();
+      if (!mounted) return;
+      setState(() => _lines = res);
+      if (successMsg != null) AppToast.info(context, successMsg);
     } catch (e) {
-      setState(() => err = e.toString().replaceFirst('Exception: ', ''));
+      final msg = e.toString().replaceFirst('Exception: ', '');
+      if (mounted) {
+        setState(() => _err = msg);
+        AppToast.error(context, msg);
+      }
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    if (loading) return const Center(child: CircularProgressIndicator());
-    // Tampilkan error walau keranjang kosong — jangan telan exception jadi empty state.
-    if (err != null && lines.isEmpty) {
-      return Center(
+  Future<void> _confirmRemove(CartDetailed l) async {
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Hapus Item',
+      message: 'Hapus "${l.productName} (${l.variantLabel})" dari keranjang?',
+      confirmLabel: 'Hapus',
+      isDanger: true,
+    );
+    if (ok) {
+      await _mutate(() => _api.removeCartItem(l.id), successMsg: 'Item dihapus dari keranjang.');
+    }
+  }
+
+  void _proceedCheckout(bool isLoggedIn) {
+    if (!isLoggedIn) {
+      unawaited(
+        Navigator.of(context)
+            .push<void>(
+              MaterialPageRoute<void>(
+                builder: (_) => Scaffold(
+                  appBar: AppBar(
+                    flexibleSpace: AppTheme.topBarFlexibleSpace,
+                    title: const Text('Masuk Akun'),
+                  ),
+                  body: const LoginScreen(
+                    notice: 'Silakan masuk untuk melanjutkan checkout pesanan COD kampus.',
+                  ),
+                ),
+              ),
+            )
+            .then((_) => _reload()),
+      );
+      return;
+    }
+    unawaited(
+      Navigator.of(context)
+          .push<void>(MaterialPageRoute<void>(builder: (_) => const CheckoutScreen()))
+          .then((_) => _reload()),
+    );
+  }
+
+  Widget _summaryCard({
+    required int total,
+    required int purchasableCount,
+    required int storeCount,
+    required bool isLoggedIn,
+  }) =>
+      Card(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(16),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Icon(Icons.error_outline, size: 48, color: AppTheme.danger),
-              const SizedBox(height: 12),
-              Text(err!, textAlign: TextAlign.center,
-                style: const TextStyle(color: AppTheme.danger, fontSize: 13, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 12),
-              ElevatedButton(onPressed: _reload, child: const Text('Muat Ulang')),
+              const Text(
+                'Ringkasan Belanja',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: AppTheme.unidaNavy,
+                ),
+              ),
+              const Divider(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Jumlah Item Siap Pesan', style: TextStyle(fontSize: 13, color: AppTheme.muted)),
+                  Text(
+                    '$purchasableCount item ($storeCount toko)',
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Total Sementara', style: TextStyle(fontSize: 13, color: AppTheme.muted)),
+                  Text(
+                    formatIDR(total),
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.unidaNavy,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Ongkir & potongan voucher dihitung di halaman Checkout COD.',
+                style: TextStyle(fontSize: 11.5, color: AppTheme.muted),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: purchasableCount == 0 ? null : () => _proceedCheckout(isLoggedIn),
+                child: Text(isLoggedIn ? 'Lanjut Checkout (COD)' : 'Masuk untuk Checkout'),
+              ),
             ],
           ),
         ),
       );
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return const SingleChildScrollView(
+        child: ResponsiveContent(maxWidth: 1080, child: OrderListSkeleton(count: 3)),
+      );
     }
-    if (lines.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: const [
-              Icon(Icons.remove_shopping_cart_outlined, size: 56, color: AppTheme.muted),
-              SizedBox(height: 14),
-              Text(
-                'Keranjang Belanja Kosong',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.unidaNavy),
-              ),
-              SizedBox(height: 6),
-              Text(
-                'Silakan jelajahi katalog dan pilih produk yang ingin kamu pesan.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: AppTheme.muted),
-              ),
-            ],
-          ),
-        ),
+    if (_err != null && _lines.isEmpty) {
+      return ErrorView(message: _err!, onRetry: _reload);
+    }
+    if (_lines.isEmpty) {
+      return const EmptyState(
+        icon: Icons.remove_shopping_cart_outlined,
+        title: 'Keranjang Belanja Kosong',
+        description: 'Jelajahi katalog dan pilih produk dari merchant kampus UNIDA.',
       );
     }
 
     final groups = <String, List<CartDetailed>>{};
-    for (final l in lines) {
+    for (final l in _lines) {
       (groups[l.storeId] ??= []).add(l);
     }
-    final total = lines.fold(0, (s, l) => s + l.lineTotal);
-    final blocked = lines.where((l) => !l.purchasable).length;
-
+    final validLines = _lines.where((l) => l.purchasable).toList();
+    final blockedCount = _lines.length - validLines.length;
+    final total = validLines.fold<int>(0, (s, l) => s + l.lineTotal);
+    final validStoreCount = validLines.map((l) => l.storeId).toSet().length;
     final isLoggedIn = MockAuth.instance.session.value != null;
+    final width = MediaQuery.sizeOf(context).width;
+    final isExpanded = AppBreakpoints.isExpanded(width);
 
-    return Column(
+    final storeList = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (err != null)
-          Container(
-            margin: const EdgeInsets.all(12),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppTheme.dangerSoft,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(err!, style: const TextStyle(color: AppTheme.danger, fontSize: 13, fontWeight: FontWeight.w600)),
+        if (_err != null) ...[
+          AppAlert.danger(_err!),
+          const SizedBox(height: 12),
+        ],
+        if (!isLoggedIn) ...[
+          const AppAlert.info(
+            'Anda melihat keranjang sebagai tamu. Masuk akun untuk melanjutkan checkout COD kampus.',
           ),
-        if (!isLoggedIn && lines.isNotEmpty)
-          Container(
-            margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppTheme.unidaBlue.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppTheme.unidaBlue.withValues(alpha: 0.25)),
-            ),
-            child: Row(
-              children: const [
-                Icon(Icons.info_outline, color: AppTheme.unidaBlue, size: 20),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Anda sedang melihat keranjang sebagai tamu. Masuk atau buat akun baru untuk melanjutkan checkout pesanan COD kampus.',
-                    style: TextStyle(color: AppTheme.unidaNavy, fontSize: 12, fontWeight: FontWeight.w500),
-                  ),
-                ),
-              ],
-            ),
+          const SizedBox(height: 12),
+        ],
+        if (blockedCount > 0) ...[
+          AppAlert.warning(
+            '$blockedCount item tidak tersedia (stok habis/toko nonaktif) dan akan dilewati saat checkout.',
           ),
-        if (blocked > 0)
-          Container(
-            margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppTheme.warningSoft,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.warning_amber_rounded, color: AppTheme.warning, size: 20),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    '$blocked item tidak dapat dicheckout (stok habis/toko nonaktif). Hapus item terlebih dahulu.',
-                    style: const TextStyle(color: AppTheme.warning, fontSize: 12, fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(12),
-            children: [
-              for (final e in groups.entries)
-                Card(
-                  elevation: 0,
-                  margin: const EdgeInsets.only(bottom: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: const BorderSide(color: AppTheme.border),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Header Toko
-                        Row(
-                          children: [
-                            const Icon(Icons.storefront, size: 18, color: AppTheme.unidaBlue),
-                            const SizedBox(width: 8),
-                            Text(
-                              e.value.first.storeName.isEmpty ? '(Toko telah dihapus)' : e.value.first.storeName,
-                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: AppTheme.unidaNavy),
+          const SizedBox(height: 12),
+        ],
+        for (final entry in groups.entries)
+          Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  InkWell(
+                    onTap: entry.key.isEmpty
+                        ? null
+                        : () => unawaited(
+                              Navigator.of(context).push<void>(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => StoreDetailScreen(storeId: entry.key),
+                                ),
+                              ),
                             ),
-                          ],
+                    child: Row(
+                      children: [
+                        const Icon(Icons.storefront, size: 18, color: AppTheme.unidaBlue),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            entry.value.first.storeName.isEmpty
+                                ? '(Toko telah dihapus)'
+                                : entry.value.first.storeName,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14,
+                              color: AppTheme.unidaNavy,
+                            ),
+                          ),
                         ),
-                        const Divider(height: 20),
-
-                        // List Item Toko Ini
-                        for (final l in e.value)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 6),
-                            child: Row(
+                        if (entry.value.first.deliveryAvailable)
+                          const Text(
+                            'Bisa Antar',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: AppTheme.success,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          )
+                        else
+                          const Text(
+                            'Ambil di Gerai',
+                            style: TextStyle(fontSize: 11, color: AppTheme.muted),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 20),
+                  for (final l in entry.value)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          InkWell(
+                            onTap: l.productId.isEmpty
+                                ? null
+                                : () => unawaited(
+                                      Navigator.of(context).push<void>(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) => ProductDetailScreen(productId: l.productId),
+                                        ),
+                                      ),
+                                    ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                              child: ProductImage(
+                                l.imageUrl,
+                                width: 64,
+                                height: 64,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        '${l.productName} — ${l.variantLabel}',
-                                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: AppTheme.unidaText),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        '${formatIDR(l.unitPrice)} · Sisa stok: ${l.stock}',
-                                        style: const TextStyle(fontSize: 12, color: AppTheme.muted),
-                                      ),
-                                      if (l.blockReason != null)
-                                        Padding(
-                                          padding: const EdgeInsets.only(top: 2),
-                                          child: Text(
-                                            l.blockReason!,
-                                            style: const TextStyle(color: AppTheme.danger, fontSize: 11, fontWeight: FontWeight.w600),
-                                          ),
-                                        ),
-                                    ],
+                                Text(
+                                  l.productName,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13.5,
+                                    color: AppTheme.unidaText,
                                   ),
                                 ),
-                                // Stepper Qty & Delete
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${l.variantLabel} · ${formatIDR(l.unitPrice)} (Stok ${l.stock})',
+                                  style: const TextStyle(fontSize: 12, color: AppTheme.muted),
+                                ),
+                                if (l.blockReason != null) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    l.blockReason!,
+                                    style: const TextStyle(
+                                      color: AppTheme.danger,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(height: 8),
                                 Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
                                     Container(
                                       decoration: BoxDecoration(
-                                        border: Border.all(color: AppTheme.border),
-                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(color: AppTheme.borderStrong),
+                                        borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                                       ),
                                       child: Row(
+                                        mainAxisSize: MainAxisSize.min,
                                         children: [
                                           IconButton(
-                                            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                                            constraints:
+                                                const BoxConstraints(minWidth: 32, minHeight: 32),
                                             padding: EdgeInsets.zero,
                                             icon: const Icon(Icons.remove, size: 16),
-                                            onPressed: () => _mutate(() => _api.updateCartItemQty(l.id, l.quantity - 1)),
+                                            onPressed: () => unawaited(
+                                              l.quantity <= 1
+                                                  ? _confirmRemove(l)
+                                                  : _mutate(
+                                                      () => _api.updateCartItemQty(
+                                                        l.id,
+                                                        l.quantity - 1,
+                                                      ),
+                                                    ),
+                                            ),
                                           ),
-                                          Text('${l.quantity}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                                          SizedBox(
+                                            width: 26,
+                                            child: Text(
+                                              '${l.quantity}',
+                                              textAlign: TextAlign.center,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w800,
+                                                fontSize: 13,
+                                              ),
+                                            ),
+                                          ),
                                           IconButton(
-                                            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                                            constraints:
+                                                const BoxConstraints(minWidth: 32, minHeight: 32),
                                             padding: EdgeInsets.zero,
                                             icon: const Icon(Icons.add, size: 16),
-                                            onPressed: () => _mutate(() => _api.updateCartItemQty(l.id, l.quantity + 1)),
+                                            onPressed: (!l.purchasable || l.quantity >= l.stock)
+                                                ? null
+                                                : () => unawaited(
+                                                      _mutate(
+                                                        () => _api.updateCartItemQty(
+                                                          l.id,
+                                                          l.quantity + 1,
+                                                        ),
+                                                      ),
+                                                    ),
                                           ),
                                         ],
                                       ),
                                     ),
                                     IconButton(
-                                      icon: const Icon(Icons.delete_outline, color: AppTheme.danger, size: 20),
-                                      onPressed: () => _mutate(() => _api.removeCartItem(l.id)),
+                                      tooltip: 'Hapus item',
+                                      icon: const Icon(
+                                        Icons.delete_outline,
+                                        color: AppTheme.danger,
+                                        size: 20,
+                                      ),
+                                      onPressed: () => unawaited(_confirmRemove(l)),
                                     ),
                                   ],
                                 ),
                               ],
                             ),
                           ),
-                        const Divider(height: 20),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text('Subtotal Toko', style: TextStyle(fontSize: 12, color: AppTheme.muted)),
-                            Text(
-                              formatIDR(e.value.fold(0, (s, l) => s + l.lineTotal)),
-                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: AppTheme.unidaNavy),
-                            ),
-                          ],
+                        ],
+                      ),
+                    ),
+                  const Divider(height: 20),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Subtotal Toko', style: TextStyle(fontSize: 12, color: AppTheme.muted)),
+                      Text(
+                        formatIDR(
+                          entry.value.where((l) => l.purchasable).fold<int>(0, (s, l) => s + l.lineTotal),
+                        ),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                          color: AppTheme.unidaNavy,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+
+    if (isExpanded) {
+      return RefreshIndicator(
+        onRefresh: _reload,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: ResponsiveContent(
+            maxWidth: 1080,
+            child: ResponsiveTwoPane(
+              primary: storeList,
+              secondary: _summaryCard(
+                total: total,
+                purchasableCount: validLines.length,
+                storeCount: validStoreCount,
+                isLoggedIn: isLoggedIn,
+              ),
+              primaryFlex: 7,
+              secondaryFlex: 4,
+              gap: 20,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _reload,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: ResponsiveContent(maxWidth: 640, child: storeList),
+            ),
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: const BoxDecoration(
+            color: AppTheme.surface,
+            border: Border(top: BorderSide(color: AppTheme.border)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'Total Sementara',
+                          style: TextStyle(fontSize: 11.5, color: AppTheme.muted),
+                        ),
+                        Text(
+                          formatIDR(total),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 17,
+                            color: AppTheme.unidaNavy,
+                          ),
                         ),
                       ],
                     ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-
-        // Bottom Bar Checkout
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppTheme.surface,
-            border: const Border(top: BorderSide(color: AppTheme.border)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 10,
-                offset: const Offset(0, -3),
-              ),
-            ],
-          ),
-          child: SafeArea(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text('Total Pembayaran', style: TextStyle(fontSize: 12, color: AppTheme.muted)),
-                    const SizedBox(height: 2),
-                    Text(
-                      formatIDR(total),
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: AppTheme.unidaNavy),
+                    ElevatedButton(
+                      onPressed:
+                          validLines.isEmpty ? null : () => _proceedCheckout(isLoggedIn),
+                      child: Text(isLoggedIn ? 'Checkout (COD)' : 'Masuk & Checkout'),
                     ),
                   ],
                 ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.unidaBlue,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                  ),
-                  onPressed: blocked > 0
-                      ? null
-                      : () {
-                          if (!isLoggedIn) {
-                            Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => Scaffold(
-                                  appBar: AppBar(
-                                    flexibleSpace: AppTheme.topBarFlexibleSpace,
-                                    title: const Text('Masuk Akun'),
-                                  ),
-                                  body: const LoginScreen(
-                                    notice: 'Silakan masuk untuk melanjutkan checkout pesanan COD kampus.',
-                                  ),
-                                ),
-                              ),
-                            ).then((_) => _reload());
-                          } else {
-                            Navigator.of(context)
-                                .push(MaterialPageRoute<void>(builder: (_) => const CheckoutScreen()))
-                                .then((_) => _reload());
-                          }
-                        },
-                  child: Text(
-                    isLoggedIn ? 'Checkout (COD) →' : 'Masuk untuk Checkout',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),

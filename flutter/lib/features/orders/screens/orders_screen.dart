@@ -1,11 +1,18 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/api/api_client.dart';
+import '../../../core/utils/date_id.dart';
 import '../../../core/utils/money.dart';
 import '../../../shared/theme/app_theme.dart';
+import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/responsive_layout.dart';
+import '../../../shared/widgets/skeleton_box.dart';
 import '../../../shared/widgets/status_badge.dart';
 import 'order_detail_screen.dart';
 
-/// Daftar pesanan pembeli (tab Pesanan) — Acuan Biru UNIDA Gontor.
+enum _OrderFilter { all, pending, inProgress, completed, cancelled }
+
+/// Daftar pesanan pembeli dengan filter status tab & layout responsif.
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
 
@@ -14,162 +21,242 @@ class OrdersScreen extends StatefulWidget {
 }
 
 class _OrdersScreenState extends State<OrdersScreen> {
-  final _api = ApiClient();
-  bool loading = true;
-  String? err;
-  List<OrderMock> orders = [];
+  final _api = ApiClient.instance;
+  bool _loading = true;
+  String? _err;
+  List<OrderMock> _orders = const [];
+  _OrderFilter _filter = _OrderFilter.all;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    unawaited(_load());
   }
 
   Future<void> _load() async {
     setState(() {
-      loading = true;
-      err = null;
+      _loading = true;
+      _err = null;
     });
     try {
-      orders = await _api.getOrders();
+      final list = await _api.getOrders();
+      if (mounted) setState(() => _orders = list);
     } catch (e) {
-      err = e.toString();
+      if (mounted) setState(() => _err = e.toString().replaceFirst('Exception: ', ''));
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 
+  List<OrderMock> get _filtered => _orders.where((o) {
+        return switch (_filter) {
+          _OrderFilter.all => true,
+          _OrderFilter.pending => o.status == 'pending_merchant_confirmation',
+          _OrderFilter.inProgress => const [
+              'accepted',
+              'ready_for_pickup',
+              'out_for_delivery',
+              'received_by_buyer',
+            ].contains(o.status),
+          _OrderFilter.completed => o.status == 'completed',
+          _OrderFilter.cancelled => const ['cancelled', 'rejected'].contains(o.status),
+        };
+      }).toList();
+
   @override
   Widget build(BuildContext context) {
-    if (loading) return const Center(child: CircularProgressIndicator());
-    if (err != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.error_outline, color: AppTheme.danger, size: 40),
-              const SizedBox(height: 12),
-              Text(err!, style: const TextStyle(color: AppTheme.danger), textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              ElevatedButton(onPressed: _load, child: const Text('Muat Ulang')),
-            ],
-          ),
-        ),
+    final tabs = [
+      (_OrderFilter.all, 'Semua (${_orders.length})'),
+      (_OrderFilter.pending, 'Menunggu'),
+      (_OrderFilter.inProgress, 'Diproses'),
+      (_OrderFilter.completed, 'Selesai'),
+      (_OrderFilter.cancelled, 'Batal / Ditolak'),
+    ];
+
+    if (_loading) {
+      return const SingleChildScrollView(
+        child: ResponsiveContent(maxWidth: 880, child: OrderListSkeleton(count: 3)),
       );
     }
-    if (orders.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.shopping_bag_outlined, size: 48, color: AppTheme.muted),
-              SizedBox(height: 12),
-              Text(
-                'Belum Ada Pesanan',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.unidaNavy),
-              ),
-              SizedBox(height: 6),
-              Text(
-                'Yuk jelajahi katalog dan pesan produk dari merchant kampus UNIDA.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: AppTheme.muted),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
+    if (_err != null) return ErrorView(message: _err!, onRetry: _load);
+
+    final list = _filtered;
 
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView.separated(
-        padding: const EdgeInsets.all(12),
-        itemCount: orders.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 10),
-        itemBuilder: (_, i) {
-          final o = orders[i];
-          return Card(
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: const BorderSide(color: AppTheme.border),
-            ),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => Navigator.of(context).push<void>(
-                MaterialPageRoute<void>(builder: (_) => OrderDetailScreen(orderId: o.id, isMerchant: false)),
-              ).then((_) => _load()),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: ResponsiveContent(
+          maxWidth: 880,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
                   children: [
-                    // Header Baris: Toko & ID
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.storefront, size: 16, color: AppTheme.unidaBlue),
-                            const SizedBox(width: 6),
-                            Text(
-                              o.storeName,
-                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: AppTheme.unidaNavy),
-                            ),
-                          ],
+                    for (final (key, label) in tabs)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(label),
+                          selected: _filter == key,
+                          onSelected: (_) => setState(() => _filter = key),
                         ),
-                        Text(
-                          'ID: ${o.id.toUpperCase()}',
-                          style: const TextStyle(fontSize: 11, color: AppTheme.muted, fontWeight: FontWeight.w600),
-                        ),
-                      ],
-                    ),
-                    const Divider(height: 16),
-                    // Status Lencana
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        StatusBadge.orderStatus(o.status),
-                        StatusBadge.paymentStatus(o.paymentStatus),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    // Ringkasan Total COD
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text('Total Tagihan (COD)', style: TextStyle(fontSize: 11, color: AppTheme.muted)),
-                            const SizedBox(height: 2),
-                            Text(
-                              formatIDR(o.grandTotal),
-                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppTheme.unidaNavy),
-                            ),
-                          ],
-                        ),
-                        Row(
-                          children: const [
-                            Text('Detail', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.unidaBlue)),
-                            SizedBox(width: 4),
-                            Icon(Icons.arrow_forward_ios, size: 12, color: AppTheme.unidaBlue),
-                          ],
-                        ),
-                      ],
-                    ),
+                      ),
                   ],
                 ),
               ),
-            ),
-          );
-        },
+              const SizedBox(height: 14),
+              if (list.isEmpty)
+                EmptyState(
+                  icon: Icons.shopping_bag_outlined,
+                  title: 'Belum Ada Pesanan',
+                  description: _filter == _OrderFilter.all
+                      ? 'Yuk jelajahi katalog dan pesan produk dari merchant kampus UNIDA.'
+                      : 'Tidak ada pesanan dengan filter status ini.',
+                )
+              else
+                for (final o in list)
+                  Card(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                      onTap: () => unawaited(
+                        Navigator.of(context)
+                            .push<void>(
+                              MaterialPageRoute<void>(
+                                builder: (_) => OrderDetailScreen(orderId: o.id, isMerchant: false),
+                              ),
+                            )
+                            .then((_) => _load()),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.storefront,
+                                          size: 16, color: AppTheme.unidaBlue),
+                                      const SizedBox(width: 6),
+                                      Flexible(
+                                        child: Text(
+                                          o.storeName,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 14,
+                                            color: AppTheme.unidaNavy,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  o.id.toUpperCase(),
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    color: AppTheme.muted,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (o.createdAt.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                '${formatDateWIB(o.createdAt)} WIB',
+                                style: const TextStyle(fontSize: 11.5, color: AppTheme.muted),
+                              ),
+                            ],
+                            const Divider(height: 18),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                StatusBadge.orderStatus(o.status),
+                                StatusBadge.paymentStatus(o.paymentStatus),
+                                StatusBadge.deliveryMethod(
+                                  o.method == FulfillmentMethod.merchantDelivery
+                                      ? 'merchant_delivery'
+                                      : 'pickup',
+                                ),
+                              ],
+                            ),
+                            if (o.handoverLocation != null && o.handoverLocation!.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  const Icon(Icons.location_on_outlined,
+                                      size: 14, color: AppTheme.muted),
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: Text(
+                                      o.handoverLocation!,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 12, color: AppTheme.muted),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                            const SizedBox(height: 12),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'Total Tagihan COD',
+                                      style: TextStyle(fontSize: 11, color: AppTheme.muted),
+                                    ),
+                                    Text(
+                                      formatIDR(o.grandTotal),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 16,
+                                        color: AppTheme.unidaNavy,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      'Lihat Rincian',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppTheme.unidaBlue,
+                                      ),
+                                    ),
+                                    SizedBox(width: 4),
+                                    Icon(Icons.chevron_right, size: 16, color: AppTheme.unidaBlue),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              const SizedBox(height: 16),
+            ],
+          ),
+        ),
       ),
     );
   }

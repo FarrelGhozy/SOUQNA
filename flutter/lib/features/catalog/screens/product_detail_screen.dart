@@ -1,15 +1,26 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/mock_auth.dart';
+import '../../../core/state/app_state.dart';
 import '../../../core/utils/date_id.dart';
 import '../../../core/utils/money.dart';
 import '../../../shared/theme/app_theme.dart';
+import '../../../shared/widgets/app_alert.dart';
+import '../../../shared/widgets/app_toast.dart';
+import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/product_image.dart';
+import '../../../shared/widgets/responsive_layout.dart';
+import '../../../shared/widgets/skeleton_box.dart';
+import '../../../shared/widgets/status_badge.dart';
+import '../../auth/screens/login_screen.dart';
+import '../../cart/screens/checkout_screen.dart';
 import '../../chat/widgets/floating_chat_sheet.dart';
 import '../../orders/screens/merchant_orders_screen.dart';
 import 'store_detail_screen.dart';
 
-/// Detail produk komprehensif: varian, harga & stok, profil toko, ulasan, wishlist, dan chat.
+/// Detail produk responsif (1 kolom HP, 2 kolom simetris Tablet/Web >= 840px):
+/// varian `isActive` guard, stepper qty, `+ Keranjang` & `Beli Sekarang`, wishlist & ulasan.
 class ProductDetailScreen extends StatefulWidget {
   final String productId;
   const ProductDetailScreen({super.key, required this.productId});
@@ -19,46 +30,121 @@ class ProductDetailScreen extends StatefulWidget {
 }
 
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
-  final _api = ApiClient();
+  final _api = ApiClient.instance;
   final _auth = MockAuth.instance;
-  bool loading = true;
-  String? error;
-  ProductMock? p;
-  StoreMock? store;
-  List<ReviewMock> reviews = [];
-  bool wished = false;
-  int sel = 0;
+  bool _loading = true;
+  bool _adding = false;
+  String? _error;
+  ProductMock? _p;
+  StoreMock? _store;
+  List<ReviewMock> _reviews = const [];
+  int _sel = 0;
+  int _qty = 1;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    unawaited(_load());
   }
 
   Future<void> _load() async {
     setState(() {
-      loading = true;
-      error = null;
+      _loading = true;
+      _error = null;
     });
     try {
       final prod = await _api.getProduct(widget.productId);
       if (prod == null) {
-        error = 'Produk tidak ditemukan atau telah dihapus.';
-      } else {
-        p = prod;
-        sel = 0;
-        final s = await _api.getStore(prod.storeId);
-        final r = await _api.getReviews(prod.id);
-        final uid = _auth.session.value?.id ?? '';
-        final w = uid.isEmpty ? false : await _api.isWishlisted(uid, prod.id);
-        store = s;
-        reviews = r;
-        wished = w;
+        if (mounted) setState(() => _error = 'Produk tidak ditemukan atau telah dihapus.');
+        return;
       }
-    } catch (_) {
-      error = 'Gagal memuat produk. Coba lagi.';
+      final results = await Future.wait<dynamic>([
+        _api.getStore(prod.storeId),
+        _api.getReviews(prod.id),
+      ]);
+      if (!mounted) return;
+      final firstSelectable = prod.variants.indexWhere((v) => v.isActive && v.stock > 0);
+      setState(() {
+        _p = prod;
+        _store = results[0] as StoreMock?;
+        _reviews = results[1] as List<ReviewMock>;
+        _sel = firstSelectable >= 0 ? firstSelectable : 0;
+        _qty = 1;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _handleAddToCart({bool directCheckout = false}) async {
+    final prod = _p;
+    if (prod == null || prod.variants.isEmpty) return;
+    final v = prod.variants[_sel];
+
+    if (directCheckout && _auth.session.value == null) {
+      AppToast.info(context, 'Silakan masuk akun untuk melanjutkan checkout COD.');
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => Scaffold(
+            appBar: AppBar(
+              flexibleSpace: AppTheme.topBarFlexibleSpace,
+              title: const Text('Masuk Akun'),
+            ),
+            body: const LoginScreen(notice: 'Masuk untuk melanjutkan checkout COD.'),
+          ),
+        ),
+      );
+      if (!mounted || _auth.session.value == null) return;
+    }
+
+    setState(() => _adding = true);
+    try {
+      await CartState.instance.addItem(v.id, _qty);
+      if (!mounted) return;
+      AppToast.success(context, '${prod.name} (${v.label}) ditambahkan ke keranjang.');
+      if (directCheckout) {
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute<void>(builder: (_) => const CheckoutScreen()),
+        );
+        if (mounted) unawaited(_load());
+      }
+    } catch (e) {
+      if (mounted) AppToast.error(context, e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _adding = false);
+    }
+  }
+
+  Future<void> _handleToggleWishlist() async {
+    final prod = _p;
+    if (prod == null) return;
+    if (_auth.session.value == null) {
+      AppToast.info(context, 'Masuk dulu untuk menyimpan wishlist.');
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => Scaffold(
+            appBar: AppBar(
+              flexibleSpace: AppTheme.topBarFlexibleSpace,
+              title: const Text('Masuk Akun'),
+            ),
+            body: const LoginScreen(notice: 'Masuk dulu untuk menyimpan wishlist.'),
+          ),
+        ),
+      );
+      return;
+    }
+    try {
+      final added = await WishlistState.instance.toggle(prod.id);
+      if (!mounted) return;
+      if (added) {
+        AppToast.success(context, 'Disimpan ke wishlist.');
+      } else {
+        AppToast.info(context, 'Dihapus dari wishlist.');
+      }
+    } catch (e) {
+      if (mounted) AppToast.error(context, e.toString().replaceFirst('Exception: ', ''));
     }
   }
 
@@ -69,298 +155,514 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         flexibleSpace: AppTheme.topBarFlexibleSpace,
         title: const Text('Detail Produk'),
       ),
-      body: loading
-          ? const Center(child: CircularProgressIndicator())
-          : error != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.error_outline, size: 48, color: AppTheme.danger),
-                        const SizedBox(height: 12),
-                        Text(error!, style: const TextStyle(color: AppTheme.danger), textAlign: TextAlign.center),
-                        const SizedBox(height: 12),
-                        ElevatedButton(onPressed: _load, child: const Text('Muat Ulang')),
-                      ],
-                    ),
-                  ),
-                )
-              : p == null
-                  ? const Center(child: Text('Produk tidak ditemukan.'))
-                  : _body(),
+      body: _loading
+          ? const SingleChildScrollView(
+              child: ResponsiveContent(
+                maxWidth: 1080,
+                child: Column(
+                  children: [
+                    SkeletonBox(width: double.infinity, height: 260, radius: AppTheme.radiusLg),
+                    SizedBox(height: 16),
+                    SkeletonBox(width: 240, height: 22),
+                    SizedBox(height: 10),
+                    SkeletonBox(width: 140, height: 26),
+                  ],
+                ),
+              ),
+            )
+          : _error != null
+              ? ErrorView(message: _error!, onRetry: _load)
+              : _p == null
+                  ? const EmptyState(
+                      icon: Icons.inventory_2_outlined,
+                      title: 'Produk Tidak Ditemukan',
+                      description: 'Produk mungkin telah dihapus atau disembunyikan.',
+                    )
+                  : _buildBody(_p!),
     );
   }
 
-  Widget _body() {
-    final prod = p!;
-    final v = prod.variants[sel];
+  Widget _buildBody(ProductMock prod) {
+    final v = prod.variants.isNotEmpty ? prod.variants[_sel] : null;
     final hidden = prod.status != 'published';
-    final storeOff = store == null || store!.status != 'active';
-    final blocked = prod.outOfStock || hidden || storeOff;
+    final storeOff = _store == null || _store!.status != 'active';
+    final variantInvalid = v == null || !v.isActive || v.stock <= 0;
+    final blocked = prod.outOfStock || hidden || storeOff || variantInvalid;
+    final isOwner = _auth.session.value != null &&
+        _store != null &&
+        _store!.ownerId == _auth.session.value!.id;
+    final avgRating = _reviews.isNotEmpty
+        ? (_reviews.fold<int>(0, (s, r) => s + r.rating) / _reviews.length).toStringAsFixed(1)
+        : null;
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    final mediaPane = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Gambar Utama Produk dengan Fallback
         ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: Container(
-            height: 250,
-            width: double.infinity,
-            color: AppTheme.surfaceMuted,
-            child: ProductImage(
-              prod.imageUrl,
-              fit: BoxFit.cover,
-              errorIconSize: 56,
+          borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+          child: AspectRatio(
+            aspectRatio: 1.15,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                ProductImage(prod.imageUrl, fit: BoxFit.cover, errorIconSize: 56, showLoading: true),
+                if (prod.outOfStock)
+                  const Positioned(
+                    top: 12,
+                    left: 12,
+                    child: StatusBadge(
+                      label: 'Stok Habis',
+                      backgroundColor: AppTheme.danger,
+                      textColor: Colors.white,
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
-        const SizedBox(height: 16),
+        if (_store != null) ...[
+          const SizedBox(height: 14),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 22,
+                    backgroundColor: AppTheme.unidaNavy,
+                    child: Text(
+                      _store!.name.isNotEmpty ? _store!.name.substring(0, 1).toUpperCase() : 'T',
+                      style: const TextStyle(
+                        color: AppTheme.unidaGold,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => unawaited(
+                        Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) => StoreDetailScreen(storeId: _store!.id),
+                          ),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _store!.name,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14,
+                              color: AppTheme.unidaNavy,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${_store!.pickupLocation} · ${_store!.deliveryAvailable ? 'Bisa Antar (${_store!.deliveryFee == 0 ? 'Gratis' : formatIDR(_store!.deliveryFee)})' : 'Ambil di Gerai'}',
+                            style: const TextStyle(fontSize: 12, color: AppTheme.muted),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (isOwner)
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 38),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                      ),
+                      onPressed: () => unawaited(
+                        Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) => MerchantOrdersScreen(ownerId: _auth.session.value!.id),
+                          ),
+                        ),
+                      ),
+                      child: const Text('Kelola', style: TextStyle(fontSize: 12)),
+                    )
+                  else
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 38),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                      ),
+                      icon: const Icon(Icons.chat_outlined, size: 16, color: AppTheme.unidaBlue),
+                      label: const Text('Chat', style: TextStyle(fontSize: 12)),
+                      onPressed: () =>
+                          unawaited(FloatingChatSheet.show(context, storeId: prod.storeId)),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
 
-        // Judul, Tanggal, & Harga Varian Terpilih
-        Text(
-          prod.name,
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppTheme.unidaNavy),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'Ditambahkan pada ${formatDateWIB(prod.createdAt)} WIB',
-          style: const TextStyle(color: AppTheme.muted, fontSize: 12),
+    final infoPane = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (storeOff)
+              StatusBadge.storeStatus(_store?.status ?? 'inactive')
+            else if (hidden)
+              StatusBadge.productStatus(prod.status)
+            else if (prod.outOfStock)
+              const StatusBadge(
+                label: 'Stok Habis',
+                backgroundColor: AppTheme.dangerSoft,
+                textColor: AppTheme.danger,
+              )
+            else
+              const StatusBadge(
+                label: 'Tersedia (COD)',
+                backgroundColor: AppTheme.successSoft,
+                textColor: AppTheme.success,
+              ),
+            if (avgRating != null)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.star_rounded, size: 16, color: AppTheme.unidaGold),
+                  const SizedBox(width: 2),
+                  Text(
+                    '$avgRating (${_reviews.length} ulasan)',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.unidaNavy,
+                    ),
+                  ),
+                ],
+              ),
+          ],
         ),
         const SizedBox(height: 10),
         Text(
-          formatIDR(v.price),
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppTheme.unidaBlue),
-        ),
-        const SizedBox(height: 16),
-
-        // Peringatan Blokir Checkout (Bila ada)
-        if (hidden)
-          _buildAlert(Icons.visibility_off, 'Produk ini disembunyikan dan tidak dapat dibeli.', AppTheme.warningSoft, AppTheme.warning),
-        if (storeOff)
-          _buildAlert(Icons.store_mall_directory_outlined, 'Toko sedang nonaktif. Transaksi sementara tidak tersedia.', AppTheme.dangerSoft, AppTheme.danger),
-        if (prod.outOfStock && !hidden && !storeOff)
-          _buildAlert(Icons.inventory_2_outlined, 'Stok varian produk ini sedang habis.', AppTheme.dangerSoft, AppTheme.danger),
-
-        // Kartu Toko
-        if (store != null)
-          Card(
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: const BorderSide(color: AppTheme.border),
-            ),
-            child: ListTile(
-              leading: const CircleAvatar(
-                backgroundColor: AppTheme.unidaNavy,
-                child: Icon(Icons.storefront, color: AppTheme.unidaGold, size: 20),
-              ),
-              title: Text(store!.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-              subtitle: Text(
-                '${store!.pickupLocation} · ${store!.deliveryAvailable ? 'Bisa Antar (+${formatIDR(store!.deliveryFee)})' : 'Ambil di Tempat'}',
-                style: const TextStyle(fontSize: 12, color: AppTheme.muted),
-              ),
-              trailing: const Icon(Icons.chevron_right, color: AppTheme.muted),
-              onTap: () => Navigator.of(context).push<void>(
-                MaterialPageRoute<void>(builder: (_) => StoreDetailScreen(storeId: store!.id)),
-              ),
-            ),
+          prod.name,
+          style: const TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            color: AppTheme.unidaNavy,
+            height: 1.25,
           ),
-        const SizedBox(height: 16),
-
-        // Deskripsi Produk
-        const Text(
-          'Deskripsi Produk',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppTheme.unidaNavy),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Text(
-          prod.description.isEmpty ? 'Tidak ada deskripsi tambahan.' : prod.description,
-          style: const TextStyle(fontSize: 13, height: 1.45, color: AppTheme.unidaText),
+          v != null ? formatIDR(v.price) : '-',
+          style: const TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.w800,
+            color: AppTheme.unidaBlue,
+          ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 12),
 
-        // Pilihan Varian
+        if (hidden)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 10),
+            child: AppAlert.warning('Produk sedang disembunyikan penjual dan tidak dapat dibeli.'),
+          ),
+        if (storeOff)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 10),
+            child: AppAlert.danger('Toko penjual sedang tidak beroperasi sementara.'),
+          ),
+        if (prod.outOfStock && !hidden && !storeOff)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 10),
+            child: AppAlert.danger('Semua varian produk ini sedang habis terjual.'),
+          ),
+
+        // Pemilih Varian
         const Text(
-          'Pilih Varian Produk',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppTheme.unidaNavy),
+          'Pilih Varian',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppTheme.unidaNavy),
         ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: prod.variants.asMap().entries.map((e) {
-            final i = e.key;
-            final x = e.value;
-            final isSelected = i == sel;
-            return ChoiceChip(
-              backgroundColor: AppTheme.surface,
-              selectedColor: AppTheme.unidaGoldSoft,
-              side: BorderSide(color: isSelected ? AppTheme.unidaGold : AppTheme.border),
-              label: Text(
-                '${x.label} — ${formatIDR(x.price)} (${x.stock > 0 ? "Stok ${x.stock}" : "Habis"})',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  color: isSelected ? AppTheme.unidaNavy : AppTheme.unidaText,
-                ),
-              ),
-              selected: isSelected,
-              onSelected: x.stock == 0 ? null : (_) => setState(() => sel = i),
-            );
-          }).toList(),
-        ),
-        const SizedBox(height: 20),
-
-        // Tombol Tambah ke Keranjang
-        ElevatedButton.icon(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.unidaBlue,
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 14),
-          ),
-          onPressed: blocked || v.stock == 0
-              ? null
-              : () async {
-                  try {
-                    await _api.addToCart(v.id, 1);
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('${prod.name} (${v.label}) berhasil ditambahkan ke keranjang.')),
-                      );
-                    }
-                  } catch (e) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
-                      );
-                    }
-                  }
+          children: [
+            for (var i = 0; i < prod.variants.length; i++)
+              Builder(
+                builder: (_) {
+                  final x = prod.variants[i];
+                  final disabled = !x.isActive || x.stock <= 0;
+                  final selected = i == _sel;
+                  final statusSuffix = !x.isActive
+                      ? 'Nonaktif'
+                      : (x.stock > 0 ? 'Stok ${x.stock}' : 'Habis');
+                  return ChoiceChip(
+                    selected: selected,
+                    label: Text(
+                      '${x.label} · ${formatIDR(x.price)} ($statusSuffix)',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                        color: disabled
+                            ? AppTheme.muted
+                            : (selected ? AppTheme.unidaNavy : AppTheme.unidaText),
+                      ),
+                    ),
+                    onSelected: disabled
+                        ? null
+                        : (_) => setState(() {
+                              _sel = i;
+                              _qty = 1;
+                            }),
+                  );
                 },
-          icon: const Icon(Icons.add_shopping_cart),
-          label: Text(v.stock == 0 ? 'Varian Ini Habis' : '+ Tambah ke Keranjang'),
+              ),
+          ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 16),
 
-        // Aksi Wishlist & Chat Toko
+        // Quantity Stepper
         Row(
           children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                icon: Icon(wished ? Icons.favorite : Icons.favorite_border,
-                    color: wished ? AppTheme.danger : AppTheme.unidaNavy),
-                label: Text(wished ? 'Di Wishlist' : 'Wishlist'),
-                onPressed: () async {
-                  final uid = _auth.session.value?.id ?? '';
-                  if (uid.isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Masuk terlebih dahulu untuk menyimpan wishlist.')),
-                    );
-                    return;
-                  }
-                  try {
-                    if (wished) {
-                      await _api.removeFromWishlist(uid, prod.id);
-                      setState(() => wished = false);
-                    } else {
-                      await _api.addToWishlist(uid, prod.id);
-                      setState(() => wished = true);
-                    }
-                  } catch (e) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
-                      );
-                    }
-                  }
-                },
+            const Text(
+              'Jumlah:',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppTheme.unidaNavy),
+            ),
+            const SizedBox(width: 12),
+            Container(
+              decoration: BoxDecoration(
+                color: AppTheme.surface,
+                border: Border.all(color: AppTheme.borderStrong),
+                borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
+                    icon: const Icon(Icons.remove, size: 18),
+                    onPressed: (blocked || _qty <= 1) ? null : () => setState(() => _qty--),
+                  ),
+                  SizedBox(
+                    width: 34,
+                    child: Text(
+                      '$_qty',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                    ),
+                  ),
+                  IconButton(
+                    constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
+                    icon: const Icon(Icons.add, size: 18),
+                    onPressed: (blocked || _qty >= v.stock) ? null : () => setState(() => _qty++),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: (_auth.session.value?.hasStore == true && _auth.session.value?.storeId == prod.storeId)
-                  ? OutlinedButton.icon(
-                      icon: const Icon(Icons.store_outlined, color: AppTheme.unidaNavy, size: 16),
-                      label: const Text('Ini tokomu - Kelola Pesanan', style: TextStyle(fontSize: 11)),
-                      onPressed: () => Navigator.of(context).push<void>(
-                        MaterialPageRoute<void>(
-                          builder: (_) => MerchantOrdersScreen(ownerId: _auth.session.value!.id),
-                        ),
-                      ),
-                    )
-                  : OutlinedButton.icon(
-                      icon: const Icon(Icons.chat_outlined, color: AppTheme.unidaBlue),
-                      label: const Text('Chat Toko'),
-                      onPressed: () => FloatingChatSheet.show(context, storeId: prod.storeId),
+            if (v != null && v.isActive && v.stock > 0) ...[
+              const SizedBox(width: 10),
+              Text(
+                'Sisa ${v.stock}',
+                style: const TextStyle(fontSize: 12, color: AppTheme.muted),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 18),
+
+        // Tombol Aksi Utama (Keranjang, Beli Sekarang, Wishlist)
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            SizedBox(
+              width: double.infinity,
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: 5,
+                    child: ElevatedButton.icon(
+                      onPressed: (blocked || _adding) ? null : () => _handleAddToCart(),
+                      icon: const Icon(Icons.add_shopping_cart, size: 18),
+                      label: Text(_adding ? 'Menambahkan...' : '+ Keranjang'),
                     ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 5,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.unidaGold,
+                        foregroundColor: AppTheme.unidaNavy,
+                      ),
+                      onPressed: (blocked || _adding)
+                          ? null
+                          : () => _handleAddToCart(directCheckout: true),
+                      child: const Text('Beli Sekarang'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            ListenableBuilder(
+              listenable: WishlistState.instance,
+              builder: (_, _) {
+                final wished = WishlistState.instance.contains(prod.id);
+                return SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: wished ? AppTheme.danger : AppTheme.unidaNavy,
+                      side: BorderSide(color: wished ? AppTheme.danger : AppTheme.borderStrong),
+                    ),
+                    onPressed: _handleToggleWishlist,
+                    icon: Icon(
+                      wished ? Icons.favorite : Icons.favorite_border,
+                      color: wished ? AppTheme.danger : AppTheme.unidaNavy,
+                      size: 18,
+                    ),
+                    label: Text(wished ? 'Disimpan di Wishlist' : 'Simpan ke Wishlist'),
+                  ),
+                );
+              },
             ),
           ],
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 18),
 
-        // Ulasan Pembeli
-        Text(
-          'Ulasan Pembeli (${reviews.length})',
-          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AppTheme.unidaNavy),
-        ),
-        const SizedBox(height: 10),
-        if (reviews.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: Text('Belum ada ulasan untuk produk ini.', style: TextStyle(color: AppTheme.muted, fontSize: 13)),
-          )
-        else
-          Card(
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: const BorderSide(color: AppTheme.border),
-            ),
+        // Deskripsi Produk
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (var idx = 0; idx < reviews.length; idx++) ...[
-                  ListTile(
-                    title: Row(
-                      children: [
-                        Text('★' * reviews[idx].rating, style: const TextStyle(color: AppTheme.unidaGold, fontSize: 14)),
-                        Text('☆' * (5 - reviews[idx].rating), style: const TextStyle(color: AppTheme.border, fontSize: 14)),
-                      ],
-                    ),
-                    subtitle: Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        reviews[idx].text.isEmpty ? '(Tanpa komentar tertulis)' : reviews[idx].text,
-                        style: const TextStyle(fontSize: 13, color: AppTheme.unidaText),
-                      ),
-                    ),
+                const Text(
+                  'Deskripsi Produk',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.unidaNavy,
                   ),
-                  if (idx < reviews.length - 1) const Divider(height: 1, indent: 16, endIndent: 16),
-                ],
+                ),
+                const Divider(height: 20),
+                Text(
+                  prod.description.isEmpty
+                      ? 'Tidak ada deskripsi rinci untuk produk ini.'
+                      : prod.description,
+                  style: const TextStyle(fontSize: 13.5, height: 1.5, color: AppTheme.unidaText),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Dipublikasikan pada ${formatDateWIB(prod.createdAt)} WIB',
+                  style: const TextStyle(fontSize: 11.5, color: AppTheme.muted),
+                ),
               ],
             ),
           ),
-        const SizedBox(height: 24),
+        ),
       ],
     );
-  }
 
-  Widget _buildAlert(IconData icon, String message, Color bg, Color fg) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: fg.withOpacity(0.3)),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: fg, size: 20),
-          const SizedBox(width: 10),
-          Expanded(child: Text(message, style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w600))),
-        ],
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: ResponsiveContent(
+          maxWidth: 1080,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ResponsiveTwoPane(
+                primary: mediaPane,
+                secondary: infoPane,
+                primaryFlex: 5,
+                secondaryFlex: 6,
+                gap: 24,
+              ),
+              const SizedBox(height: 24),
+
+              // Section Ulasan
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Ulasan Pembeli (${_reviews.length})',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                          color: AppTheme.unidaNavy,
+                        ),
+                      ),
+                      const Divider(height: 20),
+                      if (_reviews.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 12),
+                          child: Text(
+                            'Belum ada ulasan dari pesanan selesai untuk produk ini.',
+                            style: TextStyle(color: AppTheme.muted, fontSize: 13),
+                          ),
+                        )
+                      else
+                        for (var i = 0; i < _reviews.length; i++) ...[
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        for (var s = 1; s <= 5; s++)
+                                          Icon(
+                                            s <= _reviews[i].rating
+                                                ? Icons.star_rounded
+                                                : Icons.star_border_rounded,
+                                            size: 16,
+                                            color: s <= _reviews[i].rating
+                                                ? AppTheme.unidaGold
+                                                : AppTheme.borderStrong,
+                                          ),
+                                      ],
+                                    ),
+                                    Text(
+                                      formatDateWIB(_reviews[i].createdAt),
+                                      style: const TextStyle(fontSize: 11, color: AppTheme.muted),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  _reviews[i].text.isEmpty
+                                      ? '(Tanpa komentar tertulis)'
+                                      : _reviews[i].text,
+                                  style: const TextStyle(fontSize: 13, color: AppTheme.unidaText),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (i < _reviews.length - 1) const Divider(height: 1),
+                        ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
+          ),
+        ),
       ),
     );
   }
