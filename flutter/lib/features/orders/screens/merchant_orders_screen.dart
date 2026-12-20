@@ -262,7 +262,12 @@ class _MerchantOrdersScreenState extends State<MerchantOrdersScreen> {
                                             )
                                             .then((_) => _load()),
                                       ),
-                                      child: const Text('Proses', style: TextStyle(fontSize: 12)),
+                                      child: Text(
+                                        const {'completed', 'cancelled', 'rejected'}.contains(o.status)
+                                            ? 'Rincian'
+                                            : 'Proses',
+                                        style: const TextStyle(fontSize: 12),
+                                      ),
                                     ),
                                   ],
                                 ),

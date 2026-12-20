@@ -350,7 +350,7 @@ class _LoginScreenState extends State<LoginScreen> {
             maxWidth: wide ? 920 : 480,
             child: wide
                 ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(flex: 5, child: brandPanel),
                       const SizedBox(width: 24),

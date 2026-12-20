@@ -236,6 +236,7 @@ class _BottomNavState extends State<BottomNav> {
           ),
           body: useRail
               ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     NavigationRail(
                       selectedIndex: _index,

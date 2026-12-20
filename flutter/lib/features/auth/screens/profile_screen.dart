@@ -414,6 +414,49 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                   )
+                else if (s.storeId != null && s.storeId!.isNotEmpty)
+                  Card(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                      side: const BorderSide(color: AppTheme.warning, width: 1.2),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: AppTheme.warningSoft,
+                              borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                            ),
+                            child: const Icon(Icons.store_mall_directory_outlined,
+                                color: AppTheme.warning, size: 22),
+                          ),
+                          const SizedBox(width: 12),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Toko Sedang Nonaktif',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 14.5,
+                                    color: AppTheme.unidaNavy,
+                                  ),
+                                ),
+                                Text(
+                                  'Toko Anda saat ini dinonaktifkan atau ditangguhkan. Hubungi admin kampus untuk mengaktifkan kembali.',
+                                  style: TextStyle(fontSize: 12, color: AppTheme.muted),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
                 else
                   Card(
                     child: Padding(

@@ -157,50 +157,49 @@ class _HomeScreenState extends State<HomeScreen> {
           borderRadius: BorderRadius.circular(AppTheme.radiusMd),
           border: Border.all(color: AppTheme.border),
         ),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                width: 4,
-                decoration: BoxDecoration(
-                  color: b.accent,
-                  borderRadius: BorderRadius.circular(AppTheme.radiusFull),
-                ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 4,
+              height: 44,
+              decoration: BoxDecoration(
+                color: b.accent,
+                borderRadius: BorderRadius.circular(AppTheme.radiusFull),
               ),
-              const SizedBox(width: 10),
-              Container(
-                padding: const EdgeInsets.all(9),
-                decoration: BoxDecoration(
-                  color: b.iconBg,
-                  borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-                ),
-                child: Icon(b.icon, size: 20, color: b.iconColor),
+            ),
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.all(9),
+              decoration: BoxDecoration(
+                color: b.iconBg,
+                borderRadius: BorderRadius.circular(AppTheme.radiusSm),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      b.title,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: AppTheme.unidaNavy,
-                      ),
+              child: Icon(b.icon, size: 20, color: b.iconColor),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    b.title,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.unidaNavy,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      b.desc,
-                      style: const TextStyle(fontSize: 11.5, color: AppTheme.muted, height: 1.3),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    b.desc,
+                    style: const TextStyle(fontSize: 11.5, color: AppTheme.muted, height: 1.3),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       );
     }
@@ -208,14 +207,16 @@ class _HomeScreenState extends State<HomeScreen> {
     return LayoutBuilder(
       builder: (_, constraints) {
         if (constraints.maxWidth >= 680) {
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < items.length; i++) ...[
-                Expanded(child: card(items[i])),
-                if (i < items.length - 1) const SizedBox(width: 12),
+          return IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < items.length; i++) ...[
+                  Expanded(child: card(items[i])),
+                  if (i < items.length - 1) const SizedBox(width: 12),
+                ],
               ],
-            ],
+            ),
           );
         }
         return Column(

@@ -144,22 +144,42 @@ class _ProductListScreenState extends State<ProductListScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextField(
-                controller: _searchCtrl,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  hintText: 'Cari produk toko...',
-                  prefixIcon: const Icon(Icons.search, color: AppTheme.unidaBlue, size: 20),
-                  suffixIcon: _searchCtrl.text.isEmpty
-                      ? null
-                      : IconButton(
-                          icon: const Icon(Icons.close, size: 18),
-                          onPressed: () {
-                            _searchCtrl.clear();
-                            setState(() {});
-                          },
-                        ),
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _searchCtrl,
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(
+                        hintText: 'Cari produk toko...',
+                        prefixIcon: const Icon(Icons.search, color: AppTheme.unidaBlue, size: 20),
+                        suffixIcon: _searchCtrl.text.isEmpty
+                            ? null
+                            : IconButton(
+                                icon: const Icon(Icons.close, size: 18),
+                                onPressed: () {
+                                  _searchCtrl.clear();
+                                  setState(() {});
+                                },
+                              ),
+                      ),
+                    ),
+                  ),
+                  if (widget.isEmbedded) ...[
+                    const SizedBox(width: 10),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.unidaBlue,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(0, 48),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                      ),
+                      onPressed: _openForm,
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Tambah'),
+                    ),
+                  ],
+                ],
               ),
               const SizedBox(height: 10),
               SingleChildScrollView(
@@ -325,17 +345,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
     final body = _buildBody(context);
 
     if (widget.isEmbedded) {
-      return Scaffold(
-        backgroundColor: Colors.transparent,
-        floatingActionButton: FloatingActionButton.extended(
-          backgroundColor: AppTheme.unidaBlue,
-          foregroundColor: Colors.white,
-          onPressed: _openForm,
-          icon: const Icon(Icons.add),
-          label: const Text('Tambah Produk'),
-        ),
-        body: body,
-      );
+      return body;
     }
 
     return Scaffold(

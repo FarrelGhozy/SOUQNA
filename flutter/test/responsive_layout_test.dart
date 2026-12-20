@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:souqna/core/models/app_models.dart';
+import 'package:souqna/shared/widgets/app_avatar.dart';
 import 'package:souqna/shared/widgets/hero_banner_carousel.dart';
 import 'package:souqna/shared/widgets/order_tracking_stepper.dart';
 import 'package:souqna/shared/widgets/responsive_layout.dart';
@@ -65,6 +66,23 @@ void main() {
       expect(find.text('Draf'), findsOneWidget);
       expect(find.text('Diantar merchant'), findsOneWidget);
       expect(find.text('Nonaktif'), findsOneWidget);
+    });
+
+    test('AppAvatar.resolveLocalAsset memetakan path lokal dan URL S3 avatar SVG ke PNG', () {
+      expect(
+        AppAvatar.resolveLocalAsset('/images/avatars/avatar-student-m1.svg'),
+        'assets/images/avatars/avatar-student-m1.png',
+      );
+      expect(
+        AppAvatar.resolveLocalAsset(
+          'http://sr-farrel-myserver.mesh-net.unida.gontor.ac.id:9000/souqna-media/avatars/avatar-student-f1.svg',
+        ),
+        'assets/images/avatars/avatar-student-f1.png',
+      );
+      expect(
+        AppAvatar.resolveLocalAsset('https://lh3.googleusercontent.com/a/photo.png'),
+        isNull,
+      );
     });
   });
 

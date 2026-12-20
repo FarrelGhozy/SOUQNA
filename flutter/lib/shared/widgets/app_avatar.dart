@@ -56,11 +56,24 @@ class AppAvatar extends StatelessWidget {
   static String? resolveLocalAsset(String? raw) {
     if (raw == null || raw.trim().isEmpty) return null;
     final src = raw.trim();
-    if (!src.startsWith('/images/')) return null;
-    if (src.startsWith('/images/avatars/') && src.endsWith('.svg')) {
-      return 'assets${src.substring(0, src.length - 4)}.png';
+    if (src.startsWith('/images/')) {
+      if (src.startsWith('/images/avatars/') && src.endsWith('.svg')) {
+        return 'assets${src.substring(0, src.length - 4)}.png';
+      }
+      return 'assets$src';
     }
-    return 'assets$src';
+    // Dukung URL S3 penuh yang menyimpan basename avatar civitas `.svg`
+    final uri = Uri.tryParse(src);
+    if (uri != null && uri.pathSegments.isNotEmpty) {
+      final last = uri.pathSegments.last;
+      if (last.startsWith('avatar-') && last.endsWith('.svg')) {
+        final match = civitasAvatars.any((a) => a.url.endsWith('/$last'));
+        if (match) {
+          return 'assets/images/avatars/${last.substring(0, last.length - 4)}.png';
+        }
+      }
+    }
+    return null;
   }
 
   static String? resolveNetworkUrl(String? raw) {
