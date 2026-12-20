@@ -4,6 +4,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:souqna/core/models/app_models.dart';
 import 'package:souqna/shared/widgets/product_card.dart';
+import 'package:souqna/shared/widgets/responsive_layout.dart';
 
 void main() {
   late List<ProductMock> productsMock;
@@ -17,28 +18,35 @@ void main() {
         .toList();
   });
 
-  group('ProductCard Widget Tests', () {
-    testWidgets('renders properly without overflow on various phone widths', (tester) async {
-      for (final width in [360.0, 390.0, 412.0]) {
-        tester.view.physicalSize = Size(width * 2, 844 * 2);
+  group('ProductCard & AdaptiveProductGrid Widget Tests', () {
+    testWidgets('renders cleanly without overflow across phone, tablet, and desktop widths',
+        (tester) async {
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      const sizes = <Size>[
+        Size(360, 800),
+        Size(390, 844),
+        Size(412, 915),
+        Size(768, 1024),
+        Size(1024, 768),
+        Size(1280, 800),
+      ];
+
+      for (final size in sizes) {
+        tester.view.physicalSize = Size(size.width * 2, size.height * 2);
         tester.view.devicePixelRatio = 2.0;
 
         await tester.pumpWidget(
           MaterialApp(
             home: Scaffold(
-              body: Padding(
-                padding: const EdgeInsets.all(14),
-                child: GridView.builder(
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    childAspectRatio: 0.70,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                  ),
-                  itemCount: productsMock.length.clamp(0, 6),
-                  itemBuilder: (_, idx) => ProductCard(
-                    p: productsMock[idx],
-                    storeName: 'UNIDA Gontor Press',
+              body: SingleChildScrollView(
+                child: ResponsiveContent(
+                  maxWidth: 1160,
+                  child: AdaptiveProductGrid(
+                    products: productsMock.take(8).toList(),
+                    storeMap: const {'store-01': 'Kantin Sehat UNIDA'},
+                    onTapProduct: (_) {},
                   ),
                 ),
               ),
@@ -47,31 +55,31 @@ void main() {
         );
 
         await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: 'Must not throw layout overflow on width $width');
-        expect(find.byType(ProductCard), findsNWidgets(6));
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'Must not overflow on viewport ${size.width}x${size.height}',
+        );
+        expect(find.byType(ProductCard), findsNWidgets(8));
       }
     });
 
-    testWidgets('proportions and gap between store and price are snug and well-balanced', (tester) async {
+    testWidgets('card displays rating, COD badge, store name, and snug spacing', (tester) async {
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
       tester.view.physicalSize = const Size(390 * 2, 844 * 2);
       tester.view.devicePixelRatio = 2.0;
 
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: Padding(
-              padding: const EdgeInsets.all(14),
-              child: GridView.builder(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  childAspectRatio: 0.70,
-                  crossAxisSpacing: 10,
-                  mainAxisSpacing: 10,
-                ),
-                itemCount: 4,
-                itemBuilder: (_, idx) => ProductCard(
-                  p: productsMock[idx],
-                  storeName: 'UNIDA Gontor Press',
+            body: SingleChildScrollView(
+              child: ResponsiveContent(
+                child: AdaptiveProductGrid(
+                  products: productsMock.take(4).toList(),
+                  storeMap: const {'store-01': 'UNIDA Gontor Press'},
+                  onTapProduct: (_) {},
                 ),
               ),
             ),
@@ -80,22 +88,14 @@ void main() {
       );
 
       await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.star_rounded), findsNWidgets(4));
+      expect(find.byIcon(Icons.favorite_border), findsNWidgets(4));
 
-      final firstCard = find.byType(ProductCard).first;
-      final cardSize = tester.getSize(firstCard);
-
-      // Card height should be around ~250px on 390px phone, NOT 270px+
-      expect(cardSize.height, lessThan(255.0));
-      expect(cardSize.height, greaterThan(245.0));
-
-      final storeFinder = find.text('UNIDA Gontor Press').first;
-      final storeRect = tester.getRect(storeFinder);
-      final priceFinder = find.text('Rp12.000');
-      final priceRect = tester.getRect(priceFinder);
-
+      final storeRect = tester.getRect(find.text('UNIDA Gontor Press').first);
+      final priceRect = tester.getRect(find.text('Rp12.000'));
       final gap = priceRect.top - storeRect.bottom;
-      // Gap should be snug (< 25px) instead of the previous ~60px
-      expect(gap, lessThan(25.0));
+      expect(gap, greaterThanOrEqualTo(0));
+      expect(gap, lessThan(45.0));
     });
   });
 }

@@ -71,9 +71,9 @@ class HeroBannerCarousel extends StatefulWidget {
 }
 
 class _HeroBannerCarouselState extends State<HeroBannerCarousel> {
-  final PageController _controller = PageController();
   Timer? _timer;
   int _current = 0;
+  int _direction = 1;
 
   @override
   void initState() {
@@ -81,25 +81,28 @@ class _HeroBannerCarouselState extends State<HeroBannerCarousel> {
     _startAutoSlide();
   }
 
+  void _goTo(int index) {
+    final total = HeroBannerCarousel.slides.length;
+    final target = (index + total) % total;
+    if (target == _current) return;
+    setState(() {
+      _direction = target > _current ? 1 : -1;
+      _current = target;
+    });
+    _startAutoSlide();
+  }
+
   void _startAutoSlide() {
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 6), (_) {
-      if (!mounted || !_controller.hasClients) return;
-      final next = (_current + 1) % HeroBannerCarousel.slides.length;
-      unawaited(
-        _controller.animateToPage(
-          next,
-          duration: const Duration(milliseconds: 350),
-          curve: Curves.easeOutCubic,
-        ),
-      );
+      if (!mounted) return;
+      _goTo(_current + 1);
     });
   }
 
   @override
   void dispose() {
     _timer?.cancel();
-    _controller.dispose();
     super.dispose();
   }
 
@@ -107,73 +110,99 @@ class _HeroBannerCarouselState extends State<HeroBannerCarousel> {
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     final isWide = width >= 600;
-    final bannerHeight = isWide ? 248.0 : 238.0;
+    final s = HeroBannerCarousel.slides[_current];
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppTheme.radiusLg),
-      child: SizedBox(
-        height: bannerHeight,
-        width: double.infinity,
-        child: Stack(
-          children: [
-            PageView.builder(
-              controller: _controller,
-              itemCount: HeroBannerCarousel.slides.length,
-              onPageChanged: (idx) => setState(() => _current = idx),
-              itemBuilder: (context, idx) {
-                final s = HeroBannerCarousel.slides[idx];
-                return Container(
+      child: GestureDetector(
+        onHorizontalDragEnd: (details) {
+          final v = details.primaryVelocity ?? 0;
+          if (v < -250) {
+            _goTo(_current + 1);
+          } else if (v > 250) {
+            _goTo(_current - 1);
+          }
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+          width: double.infinity,
+          constraints: BoxConstraints(minHeight: isWide ? 248.0 : 228.0),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: s.gradient,
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+          child: Stack(
+            children: [
+              // Garis aksen emas tipis di bagian atas
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: Container(
+                  height: 3,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: s.gradient,
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
+                      colors: [
+                        AppTheme.unidaGold,
+                        AppTheme.unidaGold.withValues(alpha: 0.25),
+                      ],
                     ),
                   ),
-                  child: Stack(
-                    children: [
-                      // Garis aksen emas tipis di bagian atas
-                      Positioned(
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        child: Container(
-                          height: 3,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                AppTheme.unidaGold,
-                                AppTheme.unidaGold.withValues(alpha: 0.25),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      // Ornamen geometris halus kanan bawah
-                      Positioned(
-                        right: -50,
-                        bottom: -60,
-                        child: IgnorePointer(
-                          child: Container(
-                            width: isWide ? 260 : 190,
-                            height: isWide ? 260 : 190,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: AppTheme.unidaGold.withValues(alpha: 0.12),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Padding(
+                ),
+              ),
+              // Ornamen geometris halus kanan bawah
+              Positioned(
+                right: -50,
+                bottom: -60,
+                child: IgnorePointer(
+                  child: Container(
+                    width: isWide ? 260 : 190,
+                    height: isWide ? 260 : 190,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppTheme.unidaGold.withValues(alpha: 0.12),
+                    ),
+                  ),
+                ),
+              ),
+              // Konten dinamis + pagination dots agar tidak pernah overflow/menimpa dots
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 240),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 280),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      transitionBuilder: (child, animation) {
+                        final offset = Tween<Offset>(
+                          begin: Offset(0.06 * _direction, 0),
+                          end: Offset.zero,
+                        ).animate(animation);
+                        return FadeTransition(
+                          opacity: animation,
+                          child: SlideTransition(position: offset, child: child),
+                        );
+                      },
+                      child: Padding(
+                        key: ValueKey<int>(_current),
                         padding: EdgeInsets.fromLTRB(
                           isWide ? 28 : 18,
                           isWide ? 24 : 18,
                           isWide ? 28 : 18,
-                          36,
+                          14,
                         ),
                         child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Wrap(
                               spacing: 8,
@@ -254,6 +283,7 @@ class _HeroBannerCarouselState extends State<HeroBannerCarousel> {
                                     backgroundColor: AppTheme.unidaGold,
                                     foregroundColor: AppTheme.unidaNavy,
                                     minimumSize: const Size(0, 38),
+                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                                   ),
                                   onPressed: () => widget.onExplore(
@@ -262,12 +292,13 @@ class _HeroBannerCarouselState extends State<HeroBannerCarousel> {
                                   ),
                                   child: Text(s.ctaText),
                                 ),
-                                if (idx == 0 && widget.onOpenMerchant != null)
+                                if (_current == 0 && widget.onOpenMerchant != null)
                                   TextButton.icon(
                                     style: TextButton.styleFrom(
                                       foregroundColor: Colors.white,
                                       backgroundColor: Colors.white.withValues(alpha: 0.12),
                                       minimumSize: const Size(0, 38),
+                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                                       ),
@@ -281,43 +312,37 @@ class _HeroBannerCarouselState extends State<HeroBannerCarousel> {
                           ],
                         ),
                       ),
-                    ],
-                  ),
-                );
-              },
-            ),
-            // Pagination Dots
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 12,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < HeroBannerCarousel.slides.length; i++)
-                    GestureDetector(
-                      onTap: () => _controller.animateToPage(
-                        i,
-                        duration: const Duration(milliseconds: 280),
-                        curve: Curves.easeOutCubic,
-                      ),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 220),
-                        margin: const EdgeInsets.symmetric(horizontal: 4),
-                        width: i == _current ? 22 : 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: i == _current
-                              ? AppTheme.unidaGold
-                              : Colors.white.withValues(alpha: 0.42),
-                          borderRadius: BorderRadius.circular(AppTheme.radiusFull),
-                        ),
-                      ),
                     ),
+                  ),
+                  // Pagination Dots
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12, top: 2),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        for (var i = 0; i < HeroBannerCarousel.slides.length; i++)
+                          GestureDetector(
+                            onTap: () => _goTo(i),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 220),
+                              margin: const EdgeInsets.symmetric(horizontal: 4),
+                              width: i == _current ? 22 : 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: i == _current
+                                    ? AppTheme.unidaGold
+                                    : Colors.white.withValues(alpha: 0.42),
+                                borderRadius: BorderRadius.circular(AppTheme.radiusFull),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

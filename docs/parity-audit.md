@@ -1,71 +1,63 @@
 # Parity Audit — Web ↔ Flutter
 
-Tanggal audit: 2026-10-30. Admin (M7) web prioritas; Android opsional — tidak
-wajib parity.
+Tanggal audit diperbarui: 2026-12-20. Admin (M7) web prioritas; Android opsional —
+tidak wajib parity.
 
 ## Status klaim
 
 | Klaim | Status | Bukti |
 |---|---|---|
-| ID kategori/toko/produk/varian sama | Terverifikasi | `scripts/demo-e2e.sh:12-22` |
-| Nama/harga/stok/status sama | **Belum terverifikasi otomatis** | Perlu audit manual/script nilai |
-| Perilaku cart/checkout/order sama | Parsial | Ada fungsi mirror, tetapi scoping user belum sama-sama benar |
-| Tampilan/komponen sama | Belum | Flutter masih hijau; web belum bertema |
+| ID kategori/toko/produk/varian sama | Terverifikasi | `./scripts/demo-e2e.sh` (24 prod, 4 store, 5 cat, 42 var) |
+| Status & harga varian mock sama | Terverifikasi | `./scripts/demo-e2e.sh` (27 harga varian & status parity) |
+| Perilaku cart/checkout/order/voucher | Terverifikasi unit test | Web `bun test` (62/62) & Flutter `flutter test` (19/19) |
+| Tema Biru UNIDA & font Plus Jakarta Sans | Terverifikasi | `AppTheme` tanpa raw hex/`withOpacity`, 6 avatar `.png` lokal |
+| Auth Better Auth + Google OAuth | Terintegrasi | Web cookie/`set-auth-token`, Flutter `DioClient` + `app_links` bridge `GET /api/v1/mobile/oauth-callback` |
+| Responsif HP/tablet/desktop | Terverifikasi widget test | `product_card_test.dart` (`360–1280px`) & `responsive_layout_test.dart` |
 | Admin parity | Tidak wajib | Web-only by design |
-
-Jangan mengklaim “parity penuh” sampai nilai dan interaksi diuji. Script saat
-ini hanya membandingkan ID.
 
 ## Data (wajib sama)
 
 | Aspek | Web | Flutter | Status |
 |---|---|---|---|
-| Kategori | 6 (`cat-01..06`) | 6 | ID sama |
-| Toko | 4 (`store-01..04`; 2 delivery, 1 pickup, 1 inactive) | 4 | ID sama; nilai perlu dicek |
-| Produk+varian | 20 produk, ID `prod-01..20` / `var-01a..` | 20 | ID sama; harga/stok perlu dicek |
-| Users | buyer/merchant/admin | buyer/merchant/admin | Perlu cek email/nama |
-| Cart awal | `var-01a×2` + `var-04a×1` | sama | Perlu cek setelah scoping user |
-| Orders seed | `ord-01` out_for_delivery/unpaid, `ord-02` accepted, `ord-03` completed/paid | sama | Perlu cek status setelah fix |
-| Wishlist/chat/review/voucher | 1 wishlist, conv-01 + 3 pesan (1 >7 hari), 1 review, HEMAT5K + KADALUARSA | sama | ID sama; aturan perlu diuji |
+| Kategori/Toko/Produk/Varian | `frontend/src/mocks/*.json` | `flutter/assets/mocks/*.json` | ID, status, dan harga varian terverifikasi sama oleh `demo-e2e.sh` |
+| Gambar produk | `frontend/public/images/products/` | `flutter/assets/images/products/` | 27 file identik + fallback error |
+| Avatar civitas | `frontend/public/images/avatars/*.svg` | `flutter/assets/images/avatars/*.png` | 6 avatar identik (konversi 256×256 `.png`) |
+| Rating `ProductCard` | Deterministik dari ID produk | `core/utils/rating.dart` (deterministik) | Parity sementara dengan FE; catat sebagai sintetis sampai diganti ulasan riil |
 
 ## Layar M1–M6
 
 | Milestone | Web | Flutter | Status |
 |---|---|---|---|
-| M1 katalog | Home, Search, Category, Product, Store | Home, Search, Category, Product, Store | Ada; perlu polish |
-| M2 auth | Login/Register/Profile + guards | Login/Register/Profile + guard tab | Ada; persistensi Flutter terbatas |
-| M3 cart/checkout | Cart, Checkout, Success | Cart, Checkout, Success | Ada; cart belum per user |
-| M4 orders/COD | Orders, OrderDetail, MerchantOrders | Orders, OrderDetail, MerchantOrders | Ada; buyer filter belum benar |
-| M5 merchant | Become, Dashboard, Products, Form, Store | Become, Dashboard, Products, Form, Store | Ada; perlu uji ownership |
-| M6 pendukung | Wishlist, Chat, Review, Voucher | Wishlist, Chat, Review, Voucher | Ada; perlu uji aturan |
+| M1 katalog | Home, Search, Category, Product, Store | Home, Search, CategoryList, ProductDetail, StoreDetail | Ada + responsif + filter drawer/modal |
+| M2 auth | Login/Register/Reset/Profile + guards | Login/Register/Reset/Profile + guard tab + Google OAuth | Ada + Better Auth + pemilih 6 avatar |
+| M3 cart/checkout | Cart, Checkout, Success | Cart, Checkout, Success | Ada + isolasi per-user + auto-recalc + sembunyikan antar jika off |
+| M4 orders/COD | Orders, OrderDetail, MerchantOrders | Orders, OrderDetail, MerchantOrders | Ada + stepper 4 tahap + `RECEIVED_BY_BUYER` terpisah dari `markPaid` |
+| M5 merchant | Become, Dashboard, Products, Form, Store | Become, Dashboard, ProductList, ProductForm, StoreProfile | Ada + KPI terverifikasi `completed+paid` + toggle `isActive` varian |
+| M6 pendukung | Wishlist, Chat, Review, Voucher | Wishlist, Chat (sheet/modal responsif), Review, Voucher | Ada + auto-purge 7 hari + `round100` & `usage_limit` |
 | M7 admin | 7 halaman | Tidak ada | By design |
 
-## Gap yang sudah diketahui
+## Gap tersisa
 
-1. Cart web global, belum per user — issue #11.
-2. `getOrders` pembeli belum difilter; detail order/checkout belum cek
-   kepemilikan — issue #11.
-3. Persistensi auth/profil/toko Flutter terbatas — issue #16.
-4. Status order masih enum mentah, feedback belum konsisten — issue #17.
-5. Tema belum sama: web belum punya token; Flutter masih hijau — #12/#16.
-6. Script parity baru memeriksa ID — issue #19.
+1. Rating pada `ProductCard` masih deterministik (mengikuti FE saat ini); layar detail produk sudah memakai rating ulasan riil.
+2. Google OAuth di HP fisik tidak mendukung redirect URI IP privat/Tailscale (`100.64.0.24`), sehingga pengujian OAuth di HP fisik membutuhkan `adb reverse tcp:3000 tcp:3000`.
+3. Pengujian visual manual di HP fisik / Web Chrome mode live tetap disarankan saat rilis.
 
 ## Verifikasi ulang
 
 ```bash
-./scripts/demo-e2e.sh
-cd frontend && bun run build
-cd frontend && bunx tsc --noEmit
-# setelah SDK tersedia:
+cd backend && bun run verify
+cd frontend && bun run verify
 cd flutter && flutter analyze && flutter test
+cd flutter && flutter build apk --debug --dart-define-from-file=.env
+./scripts/demo-e2e.sh
 ```
 
 Checklist manual minimum:
 
-- [ ] Harga, stok, nama, slug, status tiap produk/varian sama.
-- [ ] Alur cart 2 toko → checkout → 1 checkout N order sama.
-- [ ] Transisi COD legal/ilegal sama.
-- [ ] Review/wishlist/chat/voucher berperilaku sama.
-- [ ] Label status dan format IDR/WIB sama.
-- [ ] Tidak ada import mock langsung dari UI.
-- [ ] Tidak ada secret di klien.
+- [x] Harga, status, dan ID produk/varian parity diverifikasi script.
+- [x] Alur cart 2 toko → checkout → 1 checkout N order diuji otomatis (web & Flutter).
+- [x] Transisi COD legal/ilegal & pemisahan `RECEIVED_BY_BUYER` vs `markPaid` diuji.
+- [x] Label status Bahasa Indonesia (`StatusBadge` / `AppTheme`) dan format IDR/WIB.
+- [x] Tidak ada import mock langsung dari UI.
+- [x] Tidak ada secret di klien.
+- [ ] Uji visual manual interaktif di HP fisik via ADB (build & install siap).

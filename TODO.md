@@ -262,7 +262,25 @@ Bukti 2026-11-14 (M20):
 - [x] Modularisasi seluruh domain backend (`users/`, `upload/`, `catalog/`, `cart/`, `checkout/` + `checkout.pricing.ts`, `orders/`, `merchant/`, `wishlist/`, `reviews/`, `chat/`, `admin/`) dengan pola seragam `routes -> schema -> service -> repository`, centralized error handling + Prisma error mapping, dan penutupan M21 `W1` & `W2`.
 - [x] Quality gate ketat `oxlint --deny-warnings src tests prisma` (`0 warnings`, `0 errors`), penghapusan `backend/bruno-collection/`, penambahan CI `backend-quality` di `.github/workflows/ci.yml`, serta sinkronisasi penuh `api-spec/` + `docs/openapi.yaml` + koleksi Bruno `02-auth/`.
 - [x] Adaptasi Frontend Web ke Better Auth & Mode Live (`VITE_USE_MOCK=false`): pembaruan `frontend/src/services/auth.service.ts`, `axios-instance.ts` (`withCredentials: true`, `set-auth-token`, guard FormData & 401), `api-error.ts`, `cart.service.ts` (keranjang tamu + `mergeGuestCartToServer`), `upload.service.ts`, `env.ts`, `ResetPasswordPage.tsx`, dan `m18_real_api_integration.test.ts`.
-- [ ] Fase berikutnya (Mobile Flutter): selaraskan `flutter/lib/core/api/api_client.dart` terhadap endpoint Better Auth (`/auth/sign-in/email`, `/auth/sign-up/email`, `/auth/sign-out`, `/auth/request-password-reset`, `/auth/reset-password`, `/auth/change-password`).
+- [x] Fase berikutnya (Mobile Flutter): selaraskan `flutter/` terhadap Better Auth, Google OAuth deep link (`souqna://auth/callback`), arsitektur modular 8 services, UI Biru UNIDA responsif HP/tablet/desktop (selesai di M24).
+
+## M24 — Parity, Better Auth & Responsif Flutter (Selesai)
+
+- [x] Backend mobile OAuth bridge (`GET /api/v1/mobile/oauth-callback` anti-open-redirect) dan `souqna://` pada `trustedOrigins` (`backend/src/lib/auth.ts`, `backend/tests/integration/mobile-oauth.api.test.ts`).
+- [x] Modularisasi `flutter/lib/core/`: `app_config.dart`, `network/` (Dio + `set-auth-token` + Web `withCredentials: true`), `mappers/`, `mocks/mock_store.dart` (persistensi cart/stock/voucher/wishlist/store), `services/` (8 domain), `state/app_state.dart`, `utils/rating.dart`; `api_client.dart` menjadi facade tipis kompatibel `demo-e2e.sh`.
+- [x] Bundling font OFL `Plus Jakarta Sans` (5 bobot) dan 6 avatar civitas `.png` lokal + `network_security_config.xml` cleartext khusus `debug`/`profile` (build `release` tetap HTTPS-only) + `flutter/.env.example`.
+- [x] Tema Biru UNIDA tanpa raw `Color(0x...)` / `withOpacity`, sistem responsif simetris (`ResponsiveContent`, `AdaptiveProductGrid`, `ResponsiveTwoPane`, `NavigationRail` >=768px, modal chat tablet/web >=700px), serta perbaikan overflow `HeroBannerCarousel` dengan tinggi konten dinamis + transisi swipe.
+- [x] Layar lengkap: `ResetPasswordScreen`, `ProfileScreen` (pemilih 6 avatar + ubah sandi), `LoginScreen` (split 2 kolom >=840px + Google OAuth mode real + `DemoRoleSwitcher` hanya mode mock), `SearchScreen`, `ProductDetailScreen`, `CheckoutScreen` (auto-recalc & sembunyikan antar jika off), `OrderDetailScreen` (stepper 4 tahap + `RECEIVED_BY_BUYER` terpisah dari `markPaid`), merchant screens (KPI `completed+paid`, toggle `isActive` varian), dan chat modular.
+- [x] Unit & widget test Flutter multi-viewport (`models_and_mappers_test.dart`, `auth_service_test.dart`, `cart_checkout_test.dart`, `product_card_test.dart`, `responsive_layout_test.dart`).
+- [x] Dokumentasi disinkronkan: `flutter/AGENTS.md`, `docs/flutter-mock.md`, `docs/parity-audit.md`, `TODO.md`.
+
+Bukti 2026-12-20 (M24):
+- Backend (`commit 30066e6`): `cd backend && bun run verify` — oxlint 0 warnings/0 errors, tsc 0 error, 85 pass / 0 fail (348 expect).
+- Flutter Analyze: `cd flutter && flutter analyze` — **No issues found!** (0.8s).
+- Flutter Test: `cd flutter && flutter test` — **19/19 All tests passed!** (multi-viewport `360×800` sampai `1280×800`).
+- Flutter APK Debug: `cd flutter && flutter build apk --debug --dart-define-from-file=.env` — sukses (`build/app/outputs/flutter-apk/app-debug.apk`, 155M, 67.6s).
+- Frontend Web: `cd frontend && bun run verify` — oxlint 0 warnings/0 errors, tsc 0 error, 62 pass / 0 fail (163 expect), `vite build` 331ms.
+- E2E Parity: `./scripts/demo-e2e.sh` — **LOLOS** (67 endpoint OpenAPI, 69 Bruno requests, 328 contoh response, parity ID/status/harga).
 
 ## Definition of Done demo akhir
 

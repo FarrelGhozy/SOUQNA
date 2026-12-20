@@ -87,10 +87,10 @@ class AdaptiveProductGrid extends StatelessWidget {
         final cols = AppBreakpoints.productColumns(width);
         const spacing = 12.0;
         final cardWidth = (width - spacing * (cols - 1)) / cols;
-        final imageHeight = cardWidth / 1.18;
+        final imageHeight = cardWidth / 1.24;
         final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.35);
         // Ruang detail proporsional (rating + judul 2 baris + nama toko + harga + quick add).
-        final detailHeight = 126.0 * textScale;
+        final detailHeight = 122.0 * textScale;
         final cardHeight = imageHeight + detailHeight;
 
         return GridView.builder(

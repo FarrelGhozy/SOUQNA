@@ -102,7 +102,7 @@ class _ProductCardState extends State<ProductCard> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AspectRatio(
-              aspectRatio: 1.18,
+              aspectRatio: 1.24,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -208,19 +208,19 @@ class _ProductCardState extends State<ProductCard> {
             ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(10, 7, 10, 8),
+                padding: const EdgeInsets.fromLTRB(9, 6, 9, 7),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Rating (parity FE melalui helper tunggal)
                     Row(
                       children: [
-                        const Icon(Icons.star_rounded, size: 13, color: AppTheme.unidaGold),
+                        const Icon(Icons.star_rounded, size: 12, color: AppTheme.unidaGold),
                         const SizedBox(width: 2),
                         Text(
                           ratingInfo.rating,
                           style: const TextStyle(
-                            fontSize: 11,
+                            fontSize: 10.5,
                             fontWeight: FontWeight.w700,
                             color: AppTheme.unidaNavy,
                           ),
@@ -232,19 +232,19 @@ class _ProductCardState extends State<ProductCard> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 2),
                     Text(
                       p.name,
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
-                        fontSize: 12.5,
+                        fontSize: 12,
                         color: AppTheme.unidaText,
-                        height: 1.22,
+                        height: 1.2,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 2),
                     GestureDetector(
                       onTap: () {
                         Navigator.of(context).push<void>(
@@ -255,13 +255,13 @@ class _ProductCardState extends State<ProductCard> {
                       },
                       child: Row(
                         children: [
-                          const Icon(Icons.storefront, size: 12, color: AppTheme.muted),
-                          const SizedBox(width: 4),
+                          const Icon(Icons.storefront, size: 11, color: AppTheme.muted),
+                          const SizedBox(width: 3),
                           Expanded(
                             child: Text(
                               widget.storeName ?? '-',
                               style: const TextStyle(
-                                fontSize: 11,
+                                fontSize: 10.5,
                                 color: AppTheme.muted,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -292,7 +292,7 @@ class _ProductCardState extends State<ProductCard> {
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w800,
-                                  fontSize: 13.5,
+                                  fontSize: 13,
                                   color: AppTheme.unidaNavy,
                                 ),
                               ),
@@ -301,15 +301,15 @@ class _ProductCardState extends State<ProductCard> {
                         ),
                         if (!habis)
                           SizedBox(
-                            width: 30,
-                            height: 30,
+                            width: 28,
+                            height: 28,
                             child: IconButton(
                               padding: EdgeInsets.zero,
                               style: IconButton.styleFrom(
                                 backgroundColor: AppTheme.unidaBlue,
                                 foregroundColor: Colors.white,
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
+                                  borderRadius: BorderRadius.circular(7),
                                 ),
                               ),
                               tooltip: variantCount > 1
@@ -318,14 +318,14 @@ class _ProductCardState extends State<ProductCard> {
                               onPressed: _adding ? null : _handleQuickAdd,
                               icon: _adding
                                   ? const SizedBox(
-                                      width: 14,
-                                      height: 14,
+                                      width: 13,
+                                      height: 13,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
                                         color: Colors.white,
                                       ),
                                     )
-                                  : const Icon(Icons.add, size: 17),
+                                  : const Icon(Icons.add, size: 16),
                             ),
                           ),
                       ],

@@ -1,7 +1,9 @@
-# Strategi Mock Android (Flutter)
+# Strategi Dual-Mode & Mock Android/Web (Flutter)
 
-Flutter memantulkan web 1:1 untuk data, status, dan aturan. Tanpa backend dan
-tanpa Supabase real. Dokumen ini menjelaskan **kondisi aktual**, bukan target.
+Flutter memantulkan web (`frontend/`) untuk data, status, aturan transaksi, dan
+tema Biru UNIDA Gontor. Mendukung **dual-mode**: mock-first (`USE_MOCK=true`,
+default di kode untuk test offline/CI) dan backend nyata (`USE_MOCK=false`,
+Bun + Elysia + Prisma + MySQL + **Better Auth**).
 
 ## 1. Lokasi dan tanggung jawab
 
@@ -9,96 +11,89 @@ tanpa Supabase real. Dokumen ini menjelaskan **kondisi aktual**, bukan target.
 flutter/lib/
 ├── main.dart
 ├── app/
-│   ├── app.dart           # MaterialApp
-│   └── bottom_nav.dart    # 5 tab + guard login
+│   ├── app.dart                 # MaterialApp + AppTheme Biru UNIDA
+│   └── bottom_nav.dart          # BottomNavigationBar (<768px) / NavigationRail (>=768px) + deep link OAuth
 ├── core/
-│   ├── api/api_client.dart # mock-first; Dio belum dipakai HTTP
-│   ├── auth/mock_auth.dart # sesi + SharedPreferences
-│   └── utils/money.dart, date_id.dart
+│   ├── api/api_client.dart      # Facade tipis yang mempertahankan kontrak lama
+│   ├── auth/mock_auth.dart      # Sesi + TokenStorage + persistensi override profil
+│   ├── config/app_config.dart   # Konfigurasi --dart-define (USE_MOCK, API_BASE_URL, OAUTH_SCHEME)
+│   ├── mappers/                 # auth_mapper.dart, order_mapper.dart
+│   ├── mocks/mock_store.dart    # Persistensi cart/stock/voucher/wishlist/store lokal
+│   ├── models/app_models.dart
+│   ├── network/                 # api_exception, dio_client, token_storage, dio_adapter_{stub,web}
+│   ├── services/                # auth, catalog, cart, checkout, orders, merchant, social, admin
+│   ├── state/app_state.dart     # CartState, WishlistState, ChatState
+│   └── utils/                   # chat_helpers, date_id, money, rating
 ├── features/
-│   ├── auth/screens/
-│   ├── catalog/screens/   # home, search, category, product, store
-│   ├── cart/screens/      # cart, checkout, success
-│   ├── orders/screens/    # buyer + merchant order
-│   ├── merchant/screens/  # dashboard, produk, form, toko
+│   ├── auth/screens/            # login, register, reset_password, profile
+│   ├── catalog/screens/         # home, search, category_list, product_detail, store_detail
+│   ├── cart/screens/            # cart, checkout, checkout_success
+│   ├── orders/screens/          # orders, order_detail, merchant_orders
+│   ├── merchant/screens/        # become_merchant, dashboard, product_list, product_form, store_profile
 │   ├── wishlist/screens/
-│   └── chat/screens/
-├── mocks/
-│   ├── categories_mock.dart
-│   ├── stores_mock.dart
-│   ├── products_mock.dart
-│   ├── users_mock.dart
-│   └── vouchers_mock.dart
-└── shared/widgets/product_card.dart
+│   ├── splash/screens/
+│   └── chat/                    # screens/ + widgets/ (thread list, message list, floating sheet/modal)
+└── shared/
+    ├── theme/app_theme.dart     # Token warna Biru UNIDA, Plus Jakarta Sans, label Indonesia
+    └── widgets/                 # responsive_layout, product_card, product_image, hero_banner_carousel,
+                                 # order_tracking_stepper, status_badge, app_avatar, app_alert, app_toast,
+                                 # confirm_dialog, empty_state, skeleton_box, souqna_logo
 ```
 
-Tidak ada `app/router.dart`, `core/config/app_config.dart`,
-`core/errors/failures.dart`, atau `shared/theme` saat ini. Navigasi memakai
-`BottomNav` + `Navigator.push`; theme target M11.
+Asset lokal berada di `flutter/assets/mocks/*.json` (mirror `frontend/src/mocks/*.json`),
+`flutter/assets/images/products/` (27 gambar produk), `flutter/assets/images/avatars/`
+(6 avatar civitas `.png` 256×256), dan `flutter/assets/fonts/` (`Plus Jakarta Sans` OFL).
 
-## 2. Aturan parity
+## 2. Aturan parity & responsif
 
 - ID/slug/nama/harga/stok/status sama persis dengan `frontend/src/mocks/`.
-  Ubah di satu sisi → ubah di sisi lain.
-- Bottom nav 5 tab pembeli: Beranda, Kategori, Keranjang, Pesanan, Akun.
-  Tab Kategori = `CategoryListScreen` → search terfilter.
-- Mode penjual (`sellerMode` + `hasStore`): 5 tab ganti jadi Ringkasan, Produk,
-  Pesanan, Toko, Pasar. AppBar `SOUQNA Seller — Mode Toko` + tombol
-  `Ke Pembeli`. Masuk dashboard/profil toko via menu Akun mengaktifkan mode.
-- `ProductCard` terima `storeName`; parent ambil `getStores()` sekali lalu map.
-- Merchant via menu Akun bila `hasStore`; admin disembunyikan (prioritas web).
-- Data lewat `core/api/api_client.dart` saja. Dilarang import mock langsung dari
-  widget/screen.
-- Format IDR: `NumberFormat.currency(locale: 'id_ID', symbol: 'Rp',
-  decimalDigits: 0)`. Tanggal Asia/Jakarta mengikuti `date_id.dart`.
-- Gambar: `Image.network` + `errorBuilder` fallback icon.
-- `ApiClient` saat ini mengembalikan `Future` dari data in-memory/SharedPreferences
-  dengan delay simulasi. `Dio` baru dideklarasikan, belum dipakai untuk request.
+- Navigasi 5 tab pembeli: Beranda, Kategori, Keranjang, Pesanan, Akun. Mode penjual
+  (`sellerMode` + `hasStore`) beralih ke Ringkasan, Produk, Pesanan, Toko, Pasar.
+- Breakpoint adaptif (`responsive_layout.dart`):
+  - `< 768px`: `BottomNavigationBar`, grid produk 2 kolom, filter & chat sebagai bottom sheet.
+  - `>= 768px`: `NavigationRail` Navy/Gold, konten terpusat simetris (`ResponsiveContent`),
+    grid 3–5 kolom (`AdaptiveProductGrid`), modal chat terpusat (`maxWidth: 460`).
+- `ProductCard` memakai helper `core/utils/rating.dart` (sementara deterministik
+  agar parity dengan FE; akan diganti ulasan riil saat FE ikut berubah).
+- Widget hanya lewat `api_client.dart` / services / state notifiers.
+- Format IDR: `NumberFormat.currency(locale: 'id_ID', symbol: 'Rp', decimalDigits: 0)`.
+- Tanggal Asia/Jakarta mengikuti `date_id.dart` (`DateTime.tryParse` aman).
+- Gambar: `ProductImage` dan `AppAvatar` selalu punya fallback error (`errorBuilder`).
 
-## 3. Persistensi
-
-`MockAuth` memakai `SharedPreferences` untuk menyimpan ID sesi dan sebagian
-override. Kondisi aktual:
+## 3. Persistensi & Better Auth
 
 | Data | Persist? | Catatan |
 |---|---|---|
-| ID sesi preset | Ya | Direkonstruksi dari `usersMock` via JSON session map |
-| User baru (email & register) | Ya | Disimpan terstruktur dalam JSON map `_extraKey` |
-| Override nama/telepon/lokasi | Ya | Format JSON map `$_ovKey:<id>` lengkap |
-| `hasStore`/`store_id` & role setelah buat toko | Ya | Terintegrasi ke JSON profile override `$_ovKey:<id>` |
-| `sellerMode` per-user | Ya | `souqna:seller-mode:<userId>`, default false |
-| Keranjang Belanja & Kuota Voucher | Ya | Scoped per user di `souqna:cart:<userId>` & `souqna:voucher-used-counts` |
-| Order / Wishlist / Chat | In-memory | Simulasi in-memory per sesi (dual-mode HTTP Dio tersedia untuk katalog & auth) |
+| Token sesi Better Auth | Ya | `TokenStorage` + rotasi header `set-auth-token` (mobile) atau cookie `withCredentials: true` (Web) |
+| Google OAuth | Ya (real) | `url_launcher` + `app_links` `souqna://auth/callback` melalui bridge `GET /api/v1/mobile/oauth-callback` |
+| User baru & override profil | Ya (mock) | JSON map terstruktur di `SharedPreferences` via `MockAuth` |
+| `hasStore`/`store_id` & role | Ya | Diperbarui lewat `GET /me` (real) dan JSON override `MockAuth` (mock) |
+| `sellerMode` per-user | Ya | `souqna:seller-mode:<userId>` |
+| Cart, stock, voucher `used_count`, wishlist, store override | Ya (mock) | Dikelola terpusat oleh `MockStore` per-user di `SharedPreferences` |
 
-Perbaikan persistensi dan scoping ada di issue #11 dan #16. Jangan mengklaim
-Flutter “sudah persisten penuh” sampai diperbaiki dan diuji.
+Catatan OAuth di HP fisik: Google menolak redirect URI ke IP privat/Tailscale
+(`http://100.64.0.24:3000`). Gunakan Tailscale untuk uji API umum, atau
+`adb reverse tcp:3000 tcp:3000` dengan `API_BASE_URL=http://localhost:3000/api/v1`
+untuk menguji alur Google OAuth di HP fisik.
 
-## 4. Batasan SDK
-
-Flutter SDK belum terpasang di mesin dev ini. Struktur `flutter/` dibuat manual
-(tanpa `flutter create`). Jalankan setelah SDK tersedia:
+## 4. Verifikasi & build
 
 ```bash
-flutter pub get
-flutter run
-flutter analyze
-flutter test
+cd flutter && flutter analyze && flutter test
+cd flutter && flutter build apk --debug --dart-define-from-file=.env
+./scripts/demo-e2e.sh
 ```
 
-Catat hasil nyata di issue/PR. Jangan menulis “lolos” tanpa output.
+Hasil verifikasi terakhir (2026-12-20):
+- `flutter analyze`: **No issues found!** (0.8s)
+- `flutter test`: **19/19 All tests passed!** (termasuk multi-viewport `360–1280px` & `HeroBannerCarousel`)
+- `flutter build apk --debug --dart-define-from-file=.env`: sukses (`build/app/outputs/flutter-apk/app-debug.apk`, 155M, 67.6s)
+- `./scripts/demo-e2e.sh`: **LOLOS** (parity mock, zero secrets, OpenAPI 67 endpoint)
 
-## 5. Tema target M11
+## 5. Tema UNIDA Gontor
 
-- `lib/shared/theme/app_theme.dart` dengan `ColorScheme` eksplisit.
+- `lib/shared/theme/app_theme.dart` dengan `ColorScheme` eksplisit + `Plus Jakarta Sans`.
 - Palette: navy `#0B2A4A`, blue `#1E6091`, blue-hover `#164E77`, gold `#D4AF37`,
   bg `#F1F5F9`, text `#0F172A`.
-- Jangan memakai `colorSchemeSeed: Colors.green`.
+- Tanpa raw `Color(0x...)` atau `withOpacity` di luar `app_theme.dart`.
 - Detail mapping: `docs/design-system.md`.
-
-## 6. Verifikasi
-
-```bash
-./scripts/demo-e2e.sh
-# setelah SDK tersedia:
-cd flutter && flutter analyze && flutter test
-```
