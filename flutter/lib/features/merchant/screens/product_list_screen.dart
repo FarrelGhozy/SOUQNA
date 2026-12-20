@@ -1,12 +1,18 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/utils/money.dart';
 import '../../../shared/theme/app_theme.dart';
+import '../../../shared/widgets/app_toast.dart';
+import '../../../shared/widgets/confirm_dialog.dart';
+import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/product_image.dart';
+import '../../../shared/widgets/responsive_layout.dart';
+import '../../../shared/widgets/skeleton_box.dart';
 import '../../../shared/widgets/status_badge.dart';
 import 'product_form_screen.dart';
 
-/// Daftar produk milik toko sendiri + kelola varian, harga, stok, dan status tayang.
+/// Daftar produk toko milik sendiri dengan pencarian, filter status, konfirmasi hapus, & grid responsif.
 class ProductListScreen extends StatefulWidget {
   final String ownerId;
   final String storeId;
@@ -24,227 +30,292 @@ class ProductListScreen extends StatefulWidget {
 }
 
 class _ProductListScreenState extends State<ProductListScreen> {
-  final _api = ApiClient();
-  bool loading = true;
-  String? err;
-  String? toast;
-  List<ProductMock> products = [];
+  final _api = ApiClient.instance;
+  final _searchCtrl = TextEditingController();
+  bool _loading = true;
+  String? _err;
+  String _statusFilter = 'all';
+  List<ProductMock> _products = const [];
 
   @override
   void initState() {
     super.initState();
-    _load();
+    unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
     setState(() {
-      loading = true;
-      err = null;
+      _loading = true;
+      _err = null;
     });
     try {
-      products = await _api.getMyProducts(widget.storeId);
+      final list = await _api.getMyProducts(widget.storeId);
+      if (mounted) setState(() => _products = list);
     } catch (e) {
-      err = e.toString().replaceFirst('Exception: ', '');
+      if (mounted) setState(() => _err = e.toString().replaceFirst('Exception: ', ''));
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 
+  List<ProductMock> get _filtered {
+    final q = _searchCtrl.text.trim().toLowerCase();
+    return _products.where((p) {
+      if (_statusFilter != 'all' && p.status != _statusFilter) return false;
+      if (q.isNotEmpty && !p.name.toLowerCase().contains(q)) return false;
+      return true;
+    }).toList();
+  }
+
+  Future<void> _toggleStatus(ProductMock p) async {
+    final next = p.status == 'published' ? 'hidden' : 'published';
+    try {
+      await _api.updateMyProduct(ownerId: widget.ownerId, productId: p.id, status: next);
+      if (!mounted) return;
+      AppToast.success(
+        context,
+        next == 'published'
+            ? '${p.name} ditayangkan ke katalog.'
+            : '${p.name} disembunyikan dari katalog.',
+      );
+      await _load();
+    } catch (e) {
+      if (mounted) AppToast.error(context, e.toString().replaceFirst('Exception: ', ''));
+    }
+  }
+
+  Future<void> _confirmDelete(ProductMock p) async {
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Hapus Produk',
+      message: 'Apakah Anda yakin ingin menghapus/mengarsipkan "${p.name}"?',
+      confirmLabel: 'Hapus Produk',
+      isDanger: true,
+    );
+    if (!ok) return;
+    try {
+      await _api.deleteMyProduct(ownerId: widget.ownerId, productId: p.id);
+      if (!mounted) return;
+      AppToast.info(context, '${p.name} berhasil dihapus/diarsipkan.');
+      await _load();
+    } catch (e) {
+      if (mounted) AppToast.error(context, e.toString().replaceFirst('Exception: ', ''));
+    }
+  }
+
+  void _openForm({String? productId}) {
+    unawaited(
+      Navigator.of(context)
+          .push<void>(
+            MaterialPageRoute<void>(
+              builder: (_) => ProductFormScreen(
+                ownerId: widget.ownerId,
+                storeId: widget.storeId,
+                productId: productId,
+              ),
+            ),
+          )
+          .then((_) => _load()),
+    );
+  }
+
   Widget _buildBody(BuildContext context) {
-    if (loading) return const Center(child: CircularProgressIndicator());
-    if (err != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.error_outline, color: AppTheme.danger, size: 40),
-              const SizedBox(height: 12),
-              Text(err!, style: const TextStyle(color: AppTheme.danger), textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              ElevatedButton(onPressed: _load, child: const Text('Coba Lagi')),
-            ],
-          ),
-        ),
+    if (_loading) {
+      return const SingleChildScrollView(
+        child: ResponsiveContent(maxWidth: 960, child: OrderListSkeleton(count: 3)),
       );
     }
-    if (products.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.inventory_2_outlined, size: 48, color: AppTheme.muted),
-              const SizedBox(height: 12),
-              const Text(
-                'Belum Ada Produk di Toko',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.unidaNavy),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Tambahkan produk makanan, buku, atau kebutuhan asrama untuk mulai berjualan di SOUQNA.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: AppTheme.muted),
-              ),
-              const SizedBox(height: 16),
-              ElevatedButton.icon(
-                onPressed: () => Navigator.of(context)
-                    .push<void>(MaterialPageRoute<void>(
-                        builder: (_) => ProductFormScreen(ownerId: widget.ownerId, storeId: widget.storeId)))
-                    .then((_) => _load()),
-                icon: const Icon(Icons.add),
-                label: const Text('Tambah Produk Pertama'),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
+    if (_err != null) return ErrorView(message: _err!, onRetry: _load);
+
+    final list = _filtered;
 
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView(
-        padding: const EdgeInsets.all(12),
-        children: [
-          if (toast != null)
-            Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppTheme.successSoft,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppTheme.success.withOpacity(0.3)),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.check_circle, color: AppTheme.success, size: 18),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      toast!,
-                      style: const TextStyle(color: AppTheme.success, fontSize: 13, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          for (final p in products)
-            Card(
-              margin: const EdgeInsets.only(bottom: 10),
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: const BorderSide(color: AppTheme.border),
-              ),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => Navigator.of(context)
-                    .push<void>(MaterialPageRoute<void>(
-                        builder: (_) => ProductFormScreen(
-                            ownerId: widget.ownerId, storeId: widget.storeId, productId: p.id)))
-                    .then((_) => _load()),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Thumbnail
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: ProductImage(
-                          p.imageUrl,
-                          width: 68,
-                          height: 68,
-                          fit: BoxFit.cover,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: ResponsiveContent(
+          maxWidth: 960,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: _searchCtrl,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  hintText: 'Cari produk toko...',
+                  prefixIcon: const Icon(Icons.search, color: AppTheme.unidaBlue, size: 20),
+                  suffixIcon: _searchCtrl.text.isEmpty
+                      ? null
+                      : IconButton(
+                          icon: const Icon(Icons.close, size: 18),
+                          onPressed: () {
+                            _searchCtrl.clear();
+                            setState(() {});
+                          },
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      // Info
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              p.name,
-                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: AppTheme.unidaText),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '${formatIDR(p.minPrice)} · Total Stok: ${p.variants.fold(0, (a, v) => a + v.stock)}',
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.unidaNavy),
-                            ),
-                            const SizedBox(height: 6),
-                            StatusBadge.productStatus(p.status),
-                          ],
-                        ),
-                      ),
-                      // Actions Menu
-                      PopupMenuButton<String>(
-                        icon: const Icon(Icons.more_vert, color: AppTheme.muted),
-                        onSelected: (v) async {
-                          try {
-                            if (v == 'toggle') {
-                              await _api.updateMyProduct(
-                                ownerId: widget.ownerId,
-                                productId: p.id,
-                                status: p.status == 'published' ? 'hidden' : 'published',
-                              );
-                              toast = p.status == 'published'
-                                  ? 'Produk berhasil disembunyikan.'
-                                  : 'Produk berhasil ditayangkan ke katalog.';
-                            } else if (v == 'delete') {
-                              await _api.deleteMyProduct(
-                                ownerId: widget.ownerId,
-                                productId: p.id,
-                              );
-                              toast = 'Produk berhasil dihapus/diarsipkan.';
-                            }
-                            await _load();
-                          } catch (e) {
-                            if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
-                              );
-                            }
-                          }
-                        },
-                        itemBuilder: (_) => [
-                          PopupMenuItem(
-                            value: 'toggle',
-                            child: Row(
-                              children: [
-                                Icon(
-                                  p.status == 'published' ? Icons.visibility_off : Icons.visibility,
-                                  size: 18,
-                                  color: AppTheme.unidaNavy,
-                                ),
-                                const SizedBox(width: 8),
-                                Text(p.status == 'published' ? 'Sembunyikan' : 'Tayangkan'),
-                              ],
-                            ),
-                          ),
-                          const PopupMenuItem(
-                            value: 'delete',
-                            child: Row(
-                              children: [
-                                Icon(Icons.delete_outline, size: 18, color: AppTheme.danger),
-                                SizedBox(width: 8),
-                                Text('Hapus Produk', style: TextStyle(color: AppTheme.danger)),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
                 ),
               ),
-            ),
-        ],
+              const SizedBox(height: 10),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final (key, label) in const [
+                      ('all', 'Semua'),
+                      ('published', 'Tayang'),
+                      ('draft', 'Draf'),
+                      ('hidden', 'Disembunyikan'),
+                      ('suspended', 'Ditangguhkan'),
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(label),
+                          selected: _statusFilter == key,
+                          onSelected: (_) => setState(() => _statusFilter = key),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              if (list.isEmpty)
+                EmptyState(
+                  icon: Icons.inventory_2_outlined,
+                  title: _products.isEmpty ? 'Belum Ada Produk' : 'Tidak Ada Hasil',
+                  description: _products.isEmpty
+                      ? 'Tambahkan produk pertama agar pembeli kampus dapat memesan.'
+                      : 'Tidak ada produk yang cocok dengan pencarian/filter ini.',
+                  actionLabel: _products.isEmpty ? 'Tambah Produk Pertama' : null,
+                  onAction: _products.isEmpty ? _openForm : null,
+                )
+              else
+                LayoutBuilder(
+                  builder: (_, constraints) {
+                    final cols = constraints.maxWidth >= 760 ? 2 : 1;
+                    return GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: list.length,
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: cols,
+                        mainAxisExtent: 112,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                      ),
+                      itemBuilder: (_, idx) {
+                        final p = list[idx];
+                        final totalStock = p.variants.fold<int>(0, (a, v) => a + v.stock);
+                        return Card(
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                            onTap: () => _openForm(productId: p.id),
+                            child: Padding(
+                              padding: const EdgeInsets.all(10),
+                              child: Row(
+                                children: [
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                                    child: ProductImage(
+                                      p.imageUrl,
+                                      width: 80,
+                                      height: 80,
+                                      fit: BoxFit.cover,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          p.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 14,
+                                            color: AppTheme.unidaText,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          '${formatIDR(p.minPrice)} · Stok: $totalStock',
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppTheme.unidaNavy,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        StatusBadge.productStatus(p.status),
+                                      ],
+                                    ),
+                                  ),
+                                  PopupMenuButton<String>(
+                                    icon: const Icon(Icons.more_vert, color: AppTheme.muted),
+                                    onSelected: (v) {
+                                      if (v == 'toggle') {
+                                        unawaited(_toggleStatus(p));
+                                      } else if (v == 'delete') {
+                                        unawaited(_confirmDelete(p));
+                                      }
+                                    },
+                                    itemBuilder: (_) => [
+                                      PopupMenuItem(
+                                        value: 'toggle',
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              p.status == 'published'
+                                                  ? Icons.visibility_off_outlined
+                                                  : Icons.visibility_outlined,
+                                              size: 18,
+                                              color: AppTheme.unidaNavy,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(p.status == 'published'
+                                                ? 'Sembunyikan'
+                                                : 'Tayangkan'),
+                                          ],
+                                        ),
+                                      ),
+                                      const PopupMenuItem(
+                                        value: 'delete',
+                                        child: Row(
+                                          children: [
+                                            Icon(Icons.delete_outline,
+                                                size: 18, color: AppTheme.danger),
+                                            SizedBox(width: 8),
+                                            Text(
+                                              'Hapus Produk',
+                                              style: TextStyle(color: AppTheme.danger),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+              const SizedBox(height: 76),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -259,10 +330,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
         floatingActionButton: FloatingActionButton.extended(
           backgroundColor: AppTheme.unidaBlue,
           foregroundColor: Colors.white,
-          onPressed: () => Navigator.of(context)
-              .push<void>(MaterialPageRoute<void>(
-                  builder: (_) => ProductFormScreen(ownerId: widget.ownerId, storeId: widget.storeId)))
-              .then((_) => _load()),
+          onPressed: _openForm,
           icon: const Icon(Icons.add),
           label: const Text('Tambah Produk'),
         ),
@@ -273,15 +341,12 @@ class _ProductListScreenState extends State<ProductListScreen> {
     return Scaffold(
       appBar: AppBar(
         flexibleSpace: AppTheme.topBarFlexibleSpace,
-        title: Text('Produk Saya (${products.length})'),
+        title: Text('Produk Saya (${_products.length})'),
       ),
       floatingActionButton: FloatingActionButton(
         backgroundColor: AppTheme.unidaBlue,
         foregroundColor: Colors.white,
-        onPressed: () => Navigator.of(context)
-            .push<void>(MaterialPageRoute<void>(
-                builder: (_) => ProductFormScreen(ownerId: widget.ownerId, storeId: widget.storeId)))
-            .then((_) => _load()),
+        onPressed: _openForm,
         child: const Icon(Icons.add),
       ),
       body: body,

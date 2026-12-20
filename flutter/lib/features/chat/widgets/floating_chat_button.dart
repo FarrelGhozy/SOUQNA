@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../shared/theme/app_theme.dart';
 
-/// Floating Chat Button melayang ala Shopee untuk pojok kanan bawah Flutter.
+/// Floating Chat Button resmi SOUQNA (token `AppTheme` tanpa hex liar).
 class FloatingChatButton extends StatelessWidget {
   final int unreadCount;
   final VoidCallback onTap;
@@ -31,11 +31,11 @@ class FloatingChatButton extends StatelessWidget {
             ),
             borderRadius: BorderRadius.circular(28),
             border: Border.all(color: AppTheme.unidaGold, width: 1.5),
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(
-                color: Color(0x4D0B2A4A),
+                color: AppTheme.unidaNavy.withValues(alpha: 0.3),
                 blurRadius: 10,
-                offset: Offset(0, 4),
+                offset: const Offset(0, 4),
               ),
             ],
           ),
@@ -51,7 +51,7 @@ class FloatingChatButton extends StatelessWidget {
                     'Chat',
                     style: TextStyle(
                       color: Colors.white,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
                       fontSize: 13,
                       letterSpacing: 0.2,
                     ),
@@ -65,21 +65,18 @@ class FloatingChatButton extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE11D48),
+                      color: AppTheme.danger,
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: AppTheme.unidaNavy, width: 1.5),
                     ),
-                    constraints: const BoxConstraints(
-                      minWidth: 18,
-                      minHeight: 18,
-                    ),
+                    constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
                     child: Center(
                       child: Text(
                         unreadCount > 99 ? '99+' : '$unreadCount',
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 10,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),

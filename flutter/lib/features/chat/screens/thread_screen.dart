@@ -1,10 +1,14 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/mock_auth.dart';
-import '../../../core/utils/date_id.dart';
+import '../../../core/state/app_state.dart';
 import '../../../shared/theme/app_theme.dart';
+import '../../../shared/widgets/app_toast.dart';
+import '../../../shared/widgets/empty_state.dart';
+import '../widgets/chat_message_list.dart';
 
-// Isi thread: pesan terlihat + penghitung pesan lama + kirim teks.
+/// Ruang percakapan penuh menggunakan komponen reusable `ChatMessageList`.
 class ThreadScreen extends StatefulWidget {
   final String convId;
   final String? title;
@@ -22,37 +26,77 @@ class ThreadScreen extends StatefulWidget {
 }
 
 class _ThreadScreenState extends State<ThreadScreen> {
-  final _api = ApiClient();
+  final _api = ApiClient.instance;
   final _auth = MockAuth.instance;
-  bool loading = true;
-  bool busy = false;
-  String? err;
-  List<MessageMock> msgs = [];
-  int hidden = 0;
   final _draft = TextEditingController();
+  final _scrollCtrl = ScrollController();
+
+  bool _loading = true;
+  bool _sending = false;
+  String? _err;
+  List<MessageMock> _msgs = const [];
+  int _hidden = 0;
 
   Set<String> _storeIds() {
     final s = _auth.session.value;
-    if (s == null || !s.hasStore || s.storeId == null) return {};
-    return {s.storeId!};
+    if (s == null || !s.hasStore || s.storeId == null) return <String>{};
+    return <String>{s.storeId!};
   }
 
   @override
   void initState() {
     super.initState();
-    _load();
+    unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    _draft.dispose();
+    _scrollCtrl.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
     final uid = _auth.session.value?.id ?? '';
     try {
       final r = await _api.getMessages(widget.convId, uid, _storeIds());
-      msgs = r.messages;
-      hidden = r.hidden;
+      _api.markConversationAsRead(widget.convId, uid);
+      if (!mounted) return;
+      setState(() {
+        _msgs = r.messages;
+        _hidden = r.hidden;
+        _err = null;
+      });
+      unawaited(ChatState.instance.refreshUnread());
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!_scrollCtrl.hasClients) return;
+        unawaited(
+          _scrollCtrl.animateTo(
+            _scrollCtrl.position.maxScrollExtent,
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+          ),
+        );
+      });
     } catch (e) {
-      err = e.toString().replaceFirst('Exception: ', '');
+      if (mounted) setState(() => _err = e.toString().replaceFirst('Exception: ', ''));
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _send() async {
+    final uid = _auth.session.value?.id ?? '';
+    if (_draft.text.trim().isEmpty) return;
+    setState(() => _sending = true);
+    try {
+      await _api.sendMessage(widget.convId, uid, _storeIds(), _draft.text);
+      _draft.clear();
+      await _load();
+    } catch (e) {
+      if (mounted) AppToast.error(context, e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _sending = false);
     }
   }
 
@@ -68,112 +112,33 @@ class _ThreadScreenState extends State<ThreadScreen> {
           children: [
             Text(
               widget.title ?? widget.convId,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
-            if (widget.subtitle != null)
+            if (widget.subtitle != null && widget.subtitle!.isNotEmpty)
               Text(
                 widget.subtitle!,
-                style: const TextStyle(fontSize: 11, color: Colors.white70),
+                style: const TextStyle(fontSize: 11.5, color: Colors.white70),
               ),
           ],
         ),
       ),
-      body: loading
+      body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : err != null
-              ? Center(
-                  child: Text(err!, style: const TextStyle(color: Colors.red)))
-              : Column(
-                  children: [
-                    if (hidden > 0)
-                      Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: Text(
-                            '$hidden pesan lama (>7 hari) disembunyikan otomatis — thread tetap ada.',
-                            style: const TextStyle(
-                                color: Colors.grey, fontSize: 12)),
-                      ),
-                    Expanded(
-                      child: msgs.isEmpty
-                          ? const Center(
-                              child: Text(
-                                  'Belum ada pesan terlihat. Kirim pesan pertama.'))
-                          : ListView(
-                              padding: const EdgeInsets.all(12),
-                              children: [
-                                for (final m in msgs)
-                                  Align(
-                                    alignment: m.senderId == uid
-                                        ? Alignment.centerRight
-                                        : Alignment.centerLeft,
-                                    child: Card(
-                                      color: m.senderId == uid
-                                          ? Colors.green[50]
-                                          : null,
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(8),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(m.body),
-                                            Text(
-                                                formatDateWIB(m.createdAt),
-                                                style: const TextStyle(
-                                                    color: Colors.grey,
-                                                    fontSize: 11)),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
+          : _err != null
+              ? ErrorView(message: _err!, onRetry: _load)
+              : Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 880),
+                    child: ChatMessageList(
+                      messages: _msgs,
+                      currentUserId: uid,
+                      hiddenCount: _hidden,
+                      scrollController: _scrollCtrl,
+                      draftController: _draft,
+                      sending: _sending,
+                      onSend: () => unawaited(_send()),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _draft,
-                              maxLength: 2000,
-                              decoration: const InputDecoration(
-                                  hintText: 'Tulis pesan',
-                                  counterText: ''),
-                            ),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.send),
-                            onPressed: busy
-                                ? null
-                                : () async {
-                                    setState(() => busy = true);
-                                    try {
-                                      await _api.sendMessage(widget.convId,
-                                          uid, _storeIds(), _draft.text);
-                                      _draft.clear();
-                                      await _load();
-                                    } catch (e) {
-                                      if (mounted) {
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(SnackBar(
-                                                content: Text(e
-                                                    .toString()
-                                                    .replaceFirst(
-                                                        'Exception: ', ''))));
-                                      }
-                                    } finally {
-                                      if (mounted) {
-                                        setState(() => busy = false);
-                                      }
-                                    }
-                                  },
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
     );
   }

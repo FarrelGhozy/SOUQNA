@@ -1,13 +1,23 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/mock_auth.dart';
+import '../../../core/utils/date_id.dart';
 import '../../../core/utils/money.dart';
 import '../../../shared/theme/app_theme.dart';
+import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/responsive_layout.dart';
+import '../../../shared/widgets/skeleton_box.dart';
+import '../../../shared/widgets/status_badge.dart';
+import '../../catalog/screens/store_detail_screen.dart';
+import '../../orders/screens/merchant_orders_screen.dart';
+import '../../orders/screens/order_detail_screen.dart';
+import 'product_form_screen.dart';
 import 'product_list_screen.dart';
 import 'store_profile_screen.dart';
-import '../../orders/screens/merchant_orders_screen.dart';
 
-/// Dashboard merchant profesional: ringkasan metrik toko, pesanan COD, & pintasan cepat.
+/// Dashboard Merchant — parity `MerchantDashboardPage.tsx` (pendapatan terverifikasi = `completed + paid`).
+/// Responsif: KPI 2×2 di HP, 4 kolom sejajar sama tinggi di Tablet/Web `>= 720px`.
 class MerchantDashboardScreen extends StatefulWidget {
   final bool isEmbedded;
   const MerchantDashboardScreen({super.key, this.isEmbedded = false});
@@ -17,307 +27,478 @@ class MerchantDashboardScreen extends StatefulWidget {
 }
 
 class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
-  final _api = ApiClient();
+  final _api = ApiClient.instance;
   final _auth = MockAuth.instance;
-  bool loading = true;
-  String? err;
-  StoreMock? store;
-  List<ProductMock> products = [];
-  List<OrderMock> orders = [];
+  bool _loading = true;
+  String? _err;
+  StoreMock? _store;
+  List<ProductMock> _products = const [];
+  List<OrderMock> _orders = const [];
 
   @override
   void initState() {
     super.initState();
-    _load();
+    unawaited(_load());
   }
 
   Future<void> _load() async {
     final s = _auth.session.value;
     if (s == null) {
-      setState(() => loading = false);
+      if (mounted) setState(() => _loading = false);
       return;
     }
+    setState(() {
+      _loading = true;
+      _err = null;
+    });
     try {
-      store = await _api.getMyStore(s.id);
-      if (store != null) {
-        products = await _api.getMyProducts(store!.id);
-        orders = await _api.getMerchantOrders(s.id);
+      final st = await _api.getMyStore(s.id);
+      if (st == null) {
+        if (mounted) setState(() => _store = null);
+        return;
       }
+      final results = await Future.wait<dynamic>([
+        _api.getMyProducts(st.id),
+        _api.getMerchantOrders(s.id),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _store = st;
+        _products = results[0] as List<ProductMock>;
+        _orders = results[1] as List<OrderMock>;
+      });
     } catch (e) {
-      err = e.toString();
+      if (mounted) setState(() => _err = e.toString().replaceFirst('Exception: ', ''));
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 
   Widget _buildBody(BuildContext context, UserMock? s) {
-    if (loading) return const Center(child: CircularProgressIndicator());
-    if (err != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
+    if (_loading) {
+      return const SingleChildScrollView(
+        child: ResponsiveContent(
+          maxWidth: 1080,
           child: Column(
-            mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline, color: AppTheme.danger, size: 40),
-              const SizedBox(height: 12),
-              Text(err!, style: const TextStyle(color: AppTheme.danger), textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              ElevatedButton(onPressed: _load, child: const Text('Coba Lagi')),
+              SkeletonBox(width: double.infinity, height: 130, radius: AppTheme.radiusLg),
+              SizedBox(height: 16),
+              OrderListSkeleton(count: 2),
             ],
           ),
         ),
       );
     }
-    if (store == null) {
-      return const Center(child: Text('Belum memiliki toko aktif di SOUQNA.'));
+    if (_err != null) return ErrorView(message: _err!, onRetry: _load);
+    if (_store == null) {
+      return const EmptyState(
+        icon: Icons.storefront_outlined,
+        title: 'Belum Memiliki Toko',
+        description: 'Daftarkan gerai tokomu terlebih dahulu dari halaman Profil.',
+      );
     }
 
-    final pendingCount = orders.where((o) => o.status == 'pending_merchant_confirmation').length;
-    final totalCOD = orders
-        .where((o) => o.status != 'rejected' && o.status != 'cancelled')
-        .fold(0, (a, o) => a + o.grandTotal);
+    final store = _store!;
+    final pendingCount =
+        _orders.where((o) => o.status == 'pending_merchant_confirmation').length;
+    final publishedCount = _products.where((p) => p.status == 'published').length;
+    // Satu definisi pendapatan kanonik (parity FE/BE): completed + paid.
+    final verifiedRevenue = _orders
+        .where((o) => o.status == 'completed' && o.paymentStatus == 'paid')
+        .fold<int>(0, (sum, o) => sum + o.grandTotal);
+    final recentOrders = _orders.take(5).toList();
+
+    final kpis = [
+      (
+        label: 'Menunggu Konfirmasi',
+        value: '$pendingCount',
+        sub: 'Perlu diproses',
+        accent: AppTheme.warning,
+        icon: Icons.notifications_active_outlined,
+      ),
+      (
+        label: 'Produk Tayang',
+        value: '$publishedCount / ${_products.length}',
+        sub: 'Katalog aktif',
+        accent: AppTheme.unidaBlue,
+        icon: Icons.inventory_2_outlined,
+      ),
+      (
+        label: 'Pendapatan Terverifikasi',
+        value: formatIDR(verifiedRevenue),
+        sub: 'Selesai & lunas COD',
+        accent: AppTheme.success,
+        icon: Icons.payments_outlined,
+      ),
+      (
+        label: 'Total Pesanan',
+        value: '${_orders.length}',
+        sub: 'Sepanjang waktu',
+        accent: AppTheme.unidaGold,
+        icon: Icons.receipt_long_outlined,
+      ),
+    ];
 
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          // Banner Info Toko
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [AppTheme.unidaNavy, AppTheme.unidaBlue],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: AppTheme.unidaNavy.withOpacity(0.12),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: ResponsiveContent(
+          maxWidth: 1080,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Banner Toko
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [AppTheme.unidaNavy, AppTheme.unidaBlue],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusLg),
                 ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.15),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(Icons.storefront, color: AppTheme.unidaGold, size: 24),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                          ),
+                          child: const Icon(Icons.storefront, color: AppTheme.unidaGold, size: 24),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                store.name,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${store.pickupLocation} · ${store.deliveryAvailable ? 'Antar ${store.deliveryFee == 0 ? 'Gratis' : formatIDR(store.deliveryFee)}' : 'Ambil di gerai'}',
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.86),
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        StatusBadge.storeStatus(store.status),
+                      ],
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            store!.name,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
+                    const SizedBox(height: 14),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.unidaGold,
+                            foregroundColor: AppTheme.unidaNavy,
+                            minimumSize: const Size(0, 38),
+                          ),
+                          onPressed: () => unawaited(
+                            Navigator.of(context)
+                                .push<void>(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) =>
+                                        ProductFormScreen(ownerId: s!.id, storeId: store.id),
+                                  ),
+                                )
+                                .then((_) => _load()),
+                          ),
+                          icon: const Icon(Icons.add, size: 17),
+                          label: const Text('Tambah Produk', style: TextStyle(fontSize: 12.5)),
+                        ),
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            side: BorderSide(color: Colors.white.withValues(alpha: 0.5)),
+                            minimumSize: const Size(0, 38),
+                          ),
+                          onPressed: () => unawaited(
+                            Navigator.of(context).push<void>(
+                              MaterialPageRoute<void>(
+                                builder: (_) => StoreDetailScreen(storeId: store.id),
+                              ),
                             ),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Lokasi: ${store!.pickupLocation}',
-                            style: TextStyle(
-                              color: Colors.white.withOpacity(0.85),
-                              fontSize: 12,
+                          icon: const Icon(Icons.open_in_new, size: 15),
+                          label: const Text('Lihat Toko Publik', style: TextStyle(fontSize: 12.5)),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+
+              // KPI Grid Adaptif (2×2 mobile, 4 sejajar tablet/web)
+              const Text(
+                'Ringkasan Performa Toko',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: AppTheme.unidaNavy,
+                ),
+              ),
+              const SizedBox(height: 10),
+              LayoutBuilder(
+                builder: (_, constraints) {
+                  final cols = constraints.maxWidth >= 720 ? 4 : 2;
+                  return GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: kpis.length,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: cols,
+                      crossAxisSpacing: 10,
+                      mainAxisSpacing: 10,
+                      mainAxisExtent: 108,
+                    ),
+                    itemBuilder: (_, idx) {
+                      final k = kpis[idx];
+                      return Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppTheme.surface,
+                          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                          border: Border.all(color: AppTheme.border),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    k.label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppTheme.muted,
+                                    ),
+                                  ),
+                                ),
+                                Icon(k.icon, size: 17, color: k.accent),
+                              ],
                             ),
+                            Text(
+                              k.value,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: k.accent == AppTheme.success
+                                    ? AppTheme.success
+                                    : AppTheme.unidaNavy,
+                              ),
+                            ),
+                            Text(
+                              k.sub,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 11, color: AppTheme.muted),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+              const SizedBox(height: 20),
+
+              // Pesanan Masuk Terbaru
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Pesanan Masuk Terbaru',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: AppTheme.unidaNavy,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => unawaited(
+                              Navigator.of(context)
+                                  .push<void>(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => MerchantOrdersScreen(ownerId: s!.id),
+                                    ),
+                                  )
+                                  .then((_) => _load()),
+                            ),
+                            child: Text('Semua (${_orders.length})'),
                           ),
                         ],
+                      ),
+                      const Divider(height: 16),
+                      if (recentOrders.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 16),
+                          child: Text(
+                            'Belum ada pesanan masuk untuk tokomu.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 13, color: AppTheme.muted),
+                          ),
+                        )
+                      else
+                        for (var i = 0; i < recentOrders.length; i++) ...[
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(
+                              '${recentOrders[i].id.toUpperCase()} · ${formatIDR(recentOrders[i].grandTotal)}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13.5,
+                                color: AppTheme.unidaNavy,
+                              ),
+                            ),
+                            subtitle: Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  StatusBadge.orderStatus(recentOrders[i].status),
+                                  if (recentOrders[i].createdAt.isNotEmpty)
+                                    Text(
+                                      formatDateWIB(recentOrders[i].createdAt),
+                                      style: const TextStyle(fontSize: 11, color: AppTheme.muted),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            trailing: const Icon(Icons.chevron_right, color: AppTheme.muted),
+                            onTap: () => unawaited(
+                              Navigator.of(context)
+                                  .push<void>(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => OrderDetailScreen(
+                                        orderId: recentOrders[i].id,
+                                        isMerchant: true,
+                                      ),
+                                    ),
+                                  )
+                                  .then((_) => _load()),
+                            ),
+                          ),
+                          if (i < recentOrders.length - 1) const Divider(height: 1),
+                        ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+
+              // Pintasan Operasional
+              const Text(
+                'Kelola Operasional',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: AppTheme.unidaNavy,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.inventory_2_outlined, color: AppTheme.unidaBlue),
+                      title: const Text('Katalog Produk Toko',
+                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                      subtitle: const Text('Tambah, edit varian, ubah stok, & kelola tayang',
+                          style: TextStyle(fontSize: 12, color: AppTheme.muted)),
+                      trailing: const Icon(Icons.chevron_right, color: AppTheme.muted),
+                      onTap: () => unawaited(
+                        Navigator.of(context)
+                            .push<void>(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    ProductListScreen(ownerId: s!.id, storeId: store.id),
+                              ),
+                            )
+                            .then((_) => _load()),
+                      ),
+                    ),
+                    const Divider(height: 1, indent: 56),
+                    ListTile(
+                      leading: const Icon(Icons.receipt_long_outlined, color: AppTheme.unidaBlue),
+                      title: const Text('Pesanan Masuk COD',
+                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                      subtitle: const Text('Konfirmasi pesanan, antar, & tandai lunas COD',
+                          style: TextStyle(fontSize: 12, color: AppTheme.muted)),
+                      trailing: pendingCount > 0
+                          ? StatusBadge(
+                              label: '$pendingCount Baru',
+                              backgroundColor: AppTheme.warningSoft,
+                              textColor: AppTheme.warning,
+                            )
+                          : const Icon(Icons.chevron_right, color: AppTheme.muted),
+                      onTap: () => unawaited(
+                        Navigator.of(context)
+                            .push<void>(
+                              MaterialPageRoute<void>(
+                                builder: (_) => MerchantOrdersScreen(ownerId: s!.id),
+                              ),
+                            )
+                            .then((_) => _load()),
+                      ),
+                    ),
+                    const Divider(height: 1, indent: 56),
+                    ListTile(
+                      leading: const Icon(Icons.settings_outlined, color: AppTheme.unidaBlue),
+                      title: const Text('Pengaturan & Profil Toko',
+                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                      subtitle: const Text('Ubah deskripsi, lokasi pickup, & ongkos kirim',
+                          style: TextStyle(fontSize: 12, color: AppTheme.muted)),
+                      trailing: const Icon(Icons.chevron_right, color: AppTheme.muted),
+                      onTap: () => unawaited(
+                        Navigator.of(context)
+                            .push<void>(
+                              MaterialPageRoute<void>(
+                                builder: (_) => StoreProfileScreen(ownerId: s!.id),
+                              ),
+                            )
+                            .then((_) => _load()),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: store!.deliveryAvailable ? AppTheme.unidaGold : Colors.white24,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    store!.deliveryAvailable
-                        ? 'Pengantaran Aktif (+${formatIDR(store!.deliveryFee)})'
-                        : 'Khusus Ambil di Tempat (Pickup)',
-                    style: TextStyle(
-                      color: store!.deliveryAvailable ? AppTheme.unidaNavy : Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-
-          // Metrik / KPI Ringkasan
-          const Text(
-            'Ringkasan Performa Toko',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppTheme.unidaNavy),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _buildMetricCard(
-                  icon: Icons.inventory_2_outlined,
-                  color: AppTheme.unidaBlue,
-                  label: 'Produk Aktif',
-                  value: '${products.length}',
-                ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildMetricCard(
-                  icon: Icons.notifications_active_outlined,
-                  color: pendingCount > 0 ? AppTheme.warning : AppTheme.muted,
-                  label: 'Perlu Konfirmasi',
-                  value: '$pendingCount',
-                  highlight: pendingCount > 0,
-                ),
-              ),
+              const SizedBox(height: 20),
             ],
           ),
-          const SizedBox(height: 10),
-          _buildMetricCard(
-            icon: Icons.payments_outlined,
-            color: AppTheme.success,
-            label: 'Total Estimasi Omzet COD',
-            value: formatIDR(totalCOD),
-          ),
-          const SizedBox(height: 24),
-
-          // Pintasan Navigasi Toko
-          const Text(
-            'Kelola Operasional',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppTheme.unidaNavy),
-          ),
-          const SizedBox(height: 12),
-          _buildActionTile(
-            context,
-            icon: Icons.inventory,
-            title: 'Katalog Produk Toko',
-            subtitle: 'Tambah, edit harga varian, ubah stok, & kelola tayang',
-            onTap: () => Navigator.of(context).push<void>(
-              MaterialPageRoute<void>(builder: (_) => ProductListScreen(ownerId: s!.id, storeId: store!.id)),
-            ).then((_) => _load()),
-          ),
-          const SizedBox(height: 8),
-          _buildActionTile(
-            context,
-            icon: Icons.receipt_long,
-            title: 'Pesanan Masuk COD',
-            subtitle: 'Konfirmasi pesanan baru, proses pengantaran & terima pelunasan',
-            trailingBadge: pendingCount > 0 ? '$pendingCount Baru' : null,
-            onTap: () => Navigator.of(context).push<void>(
-              MaterialPageRoute<void>(builder: (_) => MerchantOrdersScreen(ownerId: s!.id)),
-            ).then((_) => _load()),
-          ),
-          const SizedBox(height: 8),
-          _buildActionTile(
-            context,
-            icon: Icons.settings,
-            title: 'Pengaturan & Profil Toko',
-            subtitle: 'Ubah jam operasional, lokasi pickup, dan ongkos kirim',
-            onTap: () => Navigator.of(context).push<void>(
-              MaterialPageRoute<void>(builder: (_) => StoreProfileScreen(ownerId: s!.id)),
-            ).then((_) => _load()),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMetricCard({
-    required IconData icon,
-    required Color color,
-    required String label,
-    required String value,
-    bool highlight = false,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppTheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: highlight ? AppTheme.warning : AppTheme.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(label, style: const TextStyle(fontSize: 12, color: AppTheme.muted)),
-              Icon(icon, size: 18, color: color),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: highlight ? AppTheme.warning : AppTheme.unidaNavy,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildActionTile(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    String? trailingBadge,
-    required VoidCallback onTap,
-  }) {
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: AppTheme.border),
-      ),
-      child: ListTile(
-        onTap: onTap,
-        leading: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: AppTheme.infoSoft,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Icon(icon, color: AppTheme.unidaBlue, size: 20),
         ),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-        subtitle: Text(subtitle, style: const TextStyle(fontSize: 12, color: AppTheme.muted)),
-        trailing: trailingBadge != null
-            ? Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppTheme.warningSoft,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  trailingBadge,
-                  style: const TextStyle(color: AppTheme.warning, fontSize: 11, fontWeight: FontWeight.bold),
-                ),
-              )
-            : const Icon(Icons.chevron_right, color: AppTheme.muted),
       ),
     );
   }
@@ -326,10 +507,7 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
   Widget build(BuildContext context) {
     final s = _auth.session.value;
     final body = _buildBody(context, s);
-
-    if (widget.isEmbedded) {
-      return body;
-    }
+    if (widget.isEmbedded) return body;
 
     return Scaffold(
       appBar: AppBar(

@@ -1,36 +1,40 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/mock_auth.dart';
+import '../../../core/state/app_state.dart';
 import '../../../core/utils/chat_helpers.dart';
-import '../../../core/utils/date_id.dart';
 import '../../../shared/theme/app_theme.dart';
+import '../../../shared/widgets/empty_state.dart';
+import '../widgets/chat_thread_list.dart';
 import 'thread_screen.dart';
 
-/// Daftar thread chat milik user (sebagai pembeli dan sebagai pemilik toko).
+/// Halaman daftar thread obrolan (responsif terpusat `maxWidth: 880`).
 class ChatListScreen extends StatefulWidget {
   const ChatListScreen({super.key});
+
   @override
   State<ChatListScreen> createState() => _ChatListScreenState();
 }
 
 class _ChatListScreenState extends State<ChatListScreen> with SingleTickerProviderStateMixin {
-  final _api = ApiClient();
+  final _api = ApiClient.instance;
   final _auth = MockAuth.instance;
-  late TabController _tabController;
+  late final TabController _tabController;
 
-  bool loading = true;
-  String? err;
-  List<ConversationMock> threads = [];
-  Map<String, StoreMock> stores = {};
-  Map<String, UserMock> users = {};
-  Map<String, MessageMock> lastMessages = {};
-  Map<String, int> unreadCounts = {};
-  String searchQuery = '';
+  bool _loading = true;
+  String? _err;
+  List<ConversationMock> _threads = const [];
+  Map<String, StoreMock> _stores = const {};
+  Map<String, UserMock> _users = const {};
+  Map<String, MessageMock> _lastMessages = const {};
+  Map<String, int> _unreadCounts = const {};
+  String _searchQuery = '';
 
   Set<String> _storeIds() {
     final s = _auth.session.value;
-    if (s == null || !s.hasStore || s.storeId == null) return {};
-    return {s.storeId!};
+    if (s == null || !s.hasStore || s.storeId == null) return <String>{};
+    return <String>{s.storeId!};
   }
 
   @override
@@ -41,7 +45,7 @@ class _ChatListScreenState extends State<ChatListScreen> with SingleTickerProvid
     _tabController.addListener(() {
       if (mounted) setState(() {});
     });
-    _load();
+    unawaited(_load());
   }
 
   @override
@@ -53,54 +57,52 @@ class _ChatListScreenState extends State<ChatListScreen> with SingleTickerProvid
   Future<void> _load() async {
     final uid = _auth.session.value?.id ?? '';
     if (uid.isEmpty) {
-      if (mounted) setState(() => loading = false);
+      if (mounted) setState(() => _loading = false);
       return;
     }
+    setState(() {
+      _loading = true;
+      _err = null;
+    });
     try {
-      final overview = await _api.getChatOverview(uid, _storeIds());
-      if (mounted) {
-        setState(() {
-          threads = overview.conversations;
-          stores = overview.stores;
-          users = overview.users;
-          lastMessages = overview.lastMessages;
-          unreadCounts = overview.unreadCounts;
-        });
-      }
+      final ov = await _api.getChatOverview(uid, _storeIds());
+      if (!mounted) return;
+      setState(() {
+        _threads = ov.conversations;
+        _stores = ov.stores;
+        _users = ov.users;
+        _lastMessages = ov.lastMessages;
+        _unreadCounts = ov.unreadCounts;
+      });
+      unawaited(ChatState.instance.refreshUnread());
     } catch (e) {
-      if (mounted) err = e.toString().replaceFirst('Exception: ', '');
+      if (mounted) setState(() => _err = e.toString().replaceFirst('Exception: ', ''));
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 
-  List<ConversationMock> _filterThreads(int tabIndex) {
+  List<ConversationMock> _filter(int tabIndex) {
     final uid = _auth.session.value?.id ?? '';
     final preferred = tabIndex == 2
         ? ThreadRole.asMerchant
-        : tabIndex == 1
-            ? ThreadRole.asBuyer
-            : null;
+        : (tabIndex == 1 ? ThreadRole.asBuyer : null);
 
-    return threads.where((t) {
-      final st = stores[t.storeId];
-      final ctx = resolveCounterpart(t, uid, st, users, preferredRole: preferred);
-
+    return _threads.where((t) {
+      final st = _stores[t.storeId];
+      final ctx = resolveCounterpart(t, uid, st, _users, preferredRole: preferred);
       if (tabIndex == 1 && ctx.role != ThreadRole.asBuyer && ctx.role != ThreadRole.both) {
         return false;
       }
       if (tabIndex == 2 && ctx.role != ThreadRole.asMerchant && ctx.role != ThreadRole.both) {
         return false;
       }
-
-      if (searchQuery.trim().isNotEmpty) {
-        final q = searchQuery.toLowerCase().trim();
-        final titleMatch = ctx.title.toLowerCase().contains(q);
-        final subMatch = ctx.subtitle.toLowerCase().contains(q);
-        final storeMatch = (st?.name ?? '').toLowerCase().contains(q);
-        if (!titleMatch && !subMatch && !storeMatch) return false;
+      if (_searchQuery.trim().isNotEmpty) {
+        final q = _searchQuery.trim().toLowerCase();
+        if (!ctx.title.toLowerCase().contains(q) && !ctx.subtitle.toLowerCase().contains(q)) {
+          return false;
+        }
       }
-
       return true;
     }).toList();
   }
@@ -109,13 +111,6 @@ class _ChatListScreenState extends State<ChatListScreen> with SingleTickerProvid
   Widget build(BuildContext context) {
     final uid = _auth.session.value?.id ?? '';
     final tabIndex = _tabController.index;
-    final filtered = _filterThreads(tabIndex);
-
-    final searchHint = tabIndex == 2
-        ? 'Cari nama pembeli...'
-        : tabIndex == 1
-            ? 'Cari nama toko...'
-            : 'Cari toko atau pembeli...';
 
     return Scaffold(
       appBar: AppBar(
@@ -126,177 +121,79 @@ class _ChatListScreenState extends State<ChatListScreen> with SingleTickerProvid
           indicatorColor: AppTheme.unidaGold,
           labelColor: Colors.white,
           unselectedLabelColor: Colors.white70,
-          labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+          labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
           tabs: const [
             Tab(text: 'Semua'),
-            Tab(text: 'Sebagai Pembeli'),
-            Tab(text: 'Sebagai Toko'),
+            Tab(text: 'Pembeli'),
+            Tab(text: 'Toko'),
           ],
         ),
       ),
-      body: loading
+      body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _auth.session.value == null
-              ? const Center(child: Text('Masuk dulu untuk membuka obrolan.'))
-              : err != null
-                  ? Center(
-                      child: Text(err!, style: const TextStyle(color: Colors.red)),
-                    )
-                  : Column(
-                      children: [
-                        // Kotak Pencarian
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
-                          child: TextField(
-                            onChanged: (v) => setState(() => searchQuery = v),
-                            decoration: InputDecoration(
-                              hintText: searchHint,
-                              hintStyle: const TextStyle(fontSize: 13, color: AppTheme.muted),
-                              prefixIcon: const Icon(Icons.search, size: 18, color: AppTheme.muted),
-                              filled: true,
-                              fillColor: AppTheme.surfaceMuted,
-                              isDense: true,
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(24),
-                                borderSide: const BorderSide(color: AppTheme.border),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(24),
-                                borderSide: const BorderSide(color: AppTheme.border),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(24),
-                                borderSide: const BorderSide(color: AppTheme.unidaBlue),
+              ? const EmptyState(
+                  icon: Icons.chat_bubble_outline,
+                  title: 'Belum Masuk Akun',
+                  description: 'Masuk terlebih dahulu untuk melihat daftar obrolan Anda.',
+                )
+              : _err != null
+                  ? ErrorView(message: _err!, onRetry: _load)
+                  : Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 880),
+                        child: Column(
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+                              child: TextField(
+                                onChanged: (v) => setState(() => _searchQuery = v),
+                                decoration: InputDecoration(
+                                  hintText: tabIndex == 2
+                                      ? 'Cari nama pembeli...'
+                                      : (tabIndex == 1
+                                          ? 'Cari nama toko...'
+                                          : 'Cari toko atau pembeli...'),
+                                  prefixIcon: const Icon(Icons.search, size: 19),
+                                  isDense: true,
+                                ),
                               ),
                             ),
-                          ),
-                        ),
-
-                        // Daftar Obrolan
-                        Expanded(
-                          child: filtered.isEmpty
-                              ? Center(
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      const Icon(Icons.chat_bubble_outline, size: 48, color: AppTheme.muted),
-                                      const SizedBox(height: 12),
-                                      Text(
-                                        searchQuery.isNotEmpty
-                                            ? 'Tidak ditemukan hasil pencarian.'
-                                            : tabIndex == 2
-                                                ? 'Belum ada pesan masuk dari pembeli untuk tokomu.'
-                                                : tabIndex == 1
-                                                    ? 'Belum ada obrolan dengan gerai toko.'
-                                                    : 'Belum ada percakapan aktif.',
-                                        style: const TextStyle(color: AppTheme.muted, fontSize: 13),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ],
-                                  ),
-                                )
-                              : RefreshIndicator(
-                                  onRefresh: _load,
-                                  child: ListView.separated(
-                                    padding: const EdgeInsets.all(12),
-                                    itemCount: filtered.length,
-                                    separatorBuilder: (_, __) => const SizedBox(height: 8),
-                                    itemBuilder: (_, index) {
-                                      final t = filtered[index];
-                                      final st = stores[t.storeId];
-                                      final ctx = resolveCounterpart(
-                                        t,
-                                        uid,
-                                        st,
-                                        users,
-                                        preferredRole: tabIndex == 2
-                                            ? ThreadRole.asMerchant
-                                            : tabIndex == 1
-                                                ? ThreadRole.asBuyer
-                                                : null,
-                                      );
-                                      final lastMsg = lastMessages[t.id];
-                                      final unread = unreadCounts[t.id] ?? 0;
-
-                                      return Card(
-                                        elevation: 0,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(12),
-                                          side: const BorderSide(color: AppTheme.border),
-                                        ),
-                                        child: ListTile(
-                                          leading: CircleAvatar(
-                                            backgroundColor: ctx.role == ThreadRole.asMerchant
-                                                ? AppTheme.unidaBlue
-                                                : AppTheme.unidaNavy,
-                                            foregroundColor: AppTheme.unidaGold,
-                                            child: Text(
-                                              ctx.avatarText,
-                                              style: const TextStyle(fontWeight: FontWeight.bold),
+                            Expanded(
+                              child: RefreshIndicator(
+                                onRefresh: _load,
+                                child: ChatThreadList(
+                                  threads: _filter(tabIndex),
+                                  currentUserId: uid,
+                                  stores: _stores,
+                                  users: _users,
+                                  lastMessages: _lastMessages,
+                                  unreadCounts: _unreadCounts,
+                                  preferredRole: tabIndex == 2
+                                      ? ThreadRole.asMerchant
+                                      : (tabIndex == 1 ? ThreadRole.asBuyer : null),
+                                  onSelectThread: (sel) => unawaited(
+                                    Navigator.of(context)
+                                        .push<void>(
+                                          MaterialPageRoute<void>(
+                                            builder: (_) => ThreadScreen(
+                                              convId: sel.conv.id,
+                                              title: sel.ctx.title,
+                                              subtitle: sel.ctx.subtitle,
                                             ),
                                           ),
-                                          title: Text(
-                                            ctx.title,
-                                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                          subtitle: Text(
-                                            lastMsg?.body ?? ctx.subtitle,
-                                            style: const TextStyle(color: AppTheme.muted, fontSize: 12),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                          trailing: Column(
-                                            mainAxisAlignment: MainAxisAlignment.center,
-                                            crossAxisAlignment: CrossAxisAlignment.end,
-                                            children: [
-                                              Text(
-                                                lastMsg != null
-                                                    ? formatDateWIB(lastMsg.createdAt)
-                                                    : formatDateWIB(t.createdAt),
-                                                style: const TextStyle(color: AppTheme.muted, fontSize: 10),
-                                              ),
-                                              const SizedBox(height: 4),
-                                              if (unread > 0)
-                                                Container(
-                                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                                  decoration: BoxDecoration(
-                                                    color: const Color(0xFFE11D48),
-                                                    borderRadius: BorderRadius.circular(10),
-                                                  ),
-                                                  child: Text(
-                                                    unread > 99 ? '99+' : '$unread',
-                                                    style: const TextStyle(
-                                                      color: Colors.white,
-                                                      fontSize: 10,
-                                                      fontWeight: FontWeight.bold,
-                                                    ),
-                                                  ),
-                                                )
-                                              else
-                                                const SizedBox(height: 16),
-                                            ],
-                                          ),
-                                          onTap: () => Navigator.of(context)
-                                              .push<void>(
-                                                MaterialPageRoute<void>(
-                                                  builder: (_) => ThreadScreen(
-                                                    convId: t.id,
-                                                    title: ctx.title,
-                                                    subtitle: ctx.subtitle,
-                                                  ),
-                                                ),
-                                              )
-                                              .then((_) => _load()),
-                                        ),
-                                      );
-                                    },
+                                        )
+                                        .then((_) => _load()),
                                   ),
+                                  emptyMessage: _searchQuery.trim().isNotEmpty
+                                      ? 'Tidak ditemukan hasil pencarian.'
+                                      : 'Belum ada percakapan aktif.',
                                 ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
     );
   }
