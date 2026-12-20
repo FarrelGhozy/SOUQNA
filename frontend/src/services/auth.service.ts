@@ -92,6 +92,34 @@ export const authService = {
     return fallback;
   },
 
+  async startGoogleOAuth(redirectPath = '/'): Promise<void> {
+    if (isMockActive()) {
+      throw new Error('Login Google OAuth hanya tersedia pada mode backend nyata.');
+    }
+    if (typeof window === 'undefined') {
+      throw new Error('Login Google OAuth hanya dapat dijalankan di browser.');
+    }
+
+    const safePath =
+      redirectPath.startsWith('/') && !redirectPath.startsWith('//') ? redirectPath : '/';
+    const callbackURL = `${window.location.origin}${safePath}`;
+    const errorCallbackURL = `${window.location.origin}/login?error=oauth`;
+
+    const res = await http.post('/auth/sign-in/social', {
+      provider: 'google',
+      callbackURL,
+      errorCallbackURL,
+      disableRedirect: true,
+    });
+
+    const redirectUrl = (res.data as { url?: unknown } | undefined)?.url;
+    if (typeof redirectUrl !== 'string' || !/^https?:\/\//i.test(redirectUrl)) {
+      throw new Error('Server tidak mengembalikan URL otorisasi Google yang valid.');
+    }
+
+    window.location.assign(redirectUrl);
+  },
+
   async forgotPassword(
     email: string
   ): Promise<{ ok: boolean; message: string; debug_token?: string }> {
@@ -139,11 +167,24 @@ export const authService = {
     try {
       if (!tokenStorage.getAccessToken()) {
         const sessionRes = await http.get('/auth/get-session');
-        const sessionUser = (sessionRes.data as { user?: unknown } | null)?.user;
-        if (!sessionUser) {
+        const sessionPayload = sessionRes.data as {
+          session?: { token?: unknown } | null;
+          user?: unknown;
+        } | null;
+        if (!sessionPayload?.user) {
           if (currentSession()) clearMockSession();
           return null;
         }
+        const sessionToken =
+          extractSessionToken(sessionRes) ??
+          (typeof sessionPayload.session?.token === 'string' &&
+          sessionPayload.session.token.trim().length > 0
+            ? sessionPayload.session.token.trim()
+            : undefined);
+        if (sessionToken) {
+          tokenStorage.saveTokens(sessionToken);
+        }
+        await cartService.mergeGuestCartToServer();
       }
       const { data } = await http.get('/me');
       if (data.data) {

@@ -6,6 +6,8 @@ import { Button } from '../../components/ui/Button.js';
 import { GoogleIcon } from '../../components/ui/Icons.js';
 import { Input } from '../../components/ui/Input.js';
 import { DemoRoleSwitcher } from '../../features/auth/components/DemoRoleSwitcher.js';
+import { authService } from '../../services/auth.service.js';
+import { isMockActive } from '../../services/http/env.js';
 import { useAuthStore } from '../../stores/useAuthStore.js';
 import type { MockUser } from '../../types/index.js';
 
@@ -15,11 +17,29 @@ export function LoginPage() {
   const login = useAuthStore((s) => s.login);
   const loginAs = useAuthStore((s) => s.loginAs);
 
+  const mockMode = isMockActive();
   const from = (location.state as { from?: string } | null)?.from ?? '/';
+  const oauthErrorParam = new URLSearchParams(location.search).get('error');
+  const oauthErrorMessage = oauthErrorParam
+    ? 'Login dengan Google gagal atau dibatalkan. Silakan coba lagi.'
+    : null;
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  const handleGoogleLogin = async () => {
+    try {
+      setGoogleLoading(true);
+      setErr(null);
+      await authService.startGoogleOAuth(from);
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : 'Gagal memulai login dengan Google.');
+      setGoogleLoading(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,7 +86,7 @@ export function LoginPage() {
         </p>
       </div>
 
-      {err && <Alert variant="danger">{err}</Alert>}
+      {(err || oauthErrorMessage) && <Alert variant="danger">{err ?? oauthErrorMessage}</Alert>}
 
       <form
         onSubmit={(e) => void handleSubmit(e)}
@@ -113,27 +133,37 @@ export function LoginPage() {
           type="button"
           variant="secondary"
           size="lg"
-          disabled
+          disabled={mockMode || loading || googleLoading}
+          loading={googleLoading}
+          onClick={mockMode ? undefined : () => void handleGoogleLogin()}
           style={{
             width: '100%',
             gap: '10px',
             background: 'var(--surface)',
             borderColor: 'var(--border)',
-            color: 'var(--muted)',
+            color: mockMode ? 'var(--muted)' : 'var(--unida-navy)',
             fontWeight: 600,
-            opacity: 0.85,
+            opacity: mockMode ? 0.85 : 1,
           }}
-          title="Integrasi SSO Google UNIDA Gontor segera hadir"
+          title={
+            mockMode
+              ? 'Integrasi SSO Google UNIDA Gontor segera hadir'
+              : 'Masuk menggunakan akun Google'
+          }
         >
           <GoogleIcon size={18} />
           <span>Masuk dengan Google</span>
-          <Badge variant="muted" style={{ fontSize: '10px', padding: '2px 6px', marginLeft: 4 }}>
-            Segera
-          </Badge>
+          {mockMode && (
+            <Badge variant="muted" style={{ fontSize: '10px', padding: '2px 6px', marginLeft: 4 }}>
+              Segera
+            </Badge>
+          )}
         </Button>
-        <span style={{ fontSize: '11px', color: 'var(--muted)', textAlign: 'center' }}>
-          Integrasi Single Sign-On (SSO) Google UNIDA Gontor sedang disiapkan.
-        </span>
+        {mockMode && (
+          <span style={{ fontSize: '11px', color: 'var(--muted)', textAlign: 'center' }}>
+            Integrasi Single Sign-On (SSO) Google UNIDA Gontor sedang disiapkan.
+          </span>
+        )}
       </div>
 
       <div
