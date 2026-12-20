@@ -291,7 +291,7 @@ class SouqnaLogo extends StatelessWidget {
             'assets/images/logo-512.png',
             height: imgHeight,
             fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => Column(
+            errorBuilder: (_, _, _) => Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 SouqnaMark(size: markSize * 1.6, isWhite: isDark),
@@ -338,7 +338,7 @@ class SouqnaLogo extends StatelessWidget {
           : 'assets/images/logo-mark.png',
       height: markHeight,
       fit: BoxFit.contain,
-      errorBuilder: (_, __, ___) => SouqnaMark(
+      errorBuilder: (_, _, _) => SouqnaMark(
         size: markHeight * (340.0 / 450.0),
         isWhite: isDark,
       ),
@@ -350,7 +350,7 @@ class SouqnaLogo extends StatelessWidget {
           : 'assets/images/logo-text.png',
       height: textHeight,
       fit: BoxFit.contain,
-      errorBuilder: (_, __, ___) => wordmark,
+      errorBuilder: (_, _, _) => wordmark,
     );
 
     final double markSpacing;

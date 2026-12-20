@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
-import '../../../core/api/api_client.dart';
-import '../../../core/utils/money.dart';
+import '../../core/auth/mock_auth.dart';
+import '../../core/models/app_models.dart';
+import '../../core/state/app_state.dart';
+import '../../core/utils/money.dart';
+import '../../core/utils/rating.dart';
+import '../../features/auth/screens/login_screen.dart';
 import '../../features/catalog/screens/store_detail_screen.dart';
 import '../theme/app_theme.dart';
+import 'app_toast.dart';
 import 'product_image.dart';
 
-/// Kartu produk profesional SOUQNA — Acuan Biru UNIDA Gontor.
-/// Gambar wajib errorBuilder fallback, storeName dioper parent (resolve via ApiClient.getStores sekali).
-class ProductCard extends StatelessWidget {
+/// Kartu produk resmi SOUQNA — parity FE `ProductCard.tsx`:
+/// badge COD + jumlah varian, rating helper, wishlist toggle, & tombol quick-add.
+class ProductCard extends StatefulWidget {
   final ProductMock p;
   final String? storeName;
   final VoidCallback? onTap;
@@ -20,97 +25,226 @@ class ProductCard extends StatelessWidget {
   });
 
   @override
+  State<ProductCard> createState() => _ProductCardState();
+}
+
+class _ProductCardState extends State<ProductCard> {
+  bool _adding = false;
+
+  Future<void> _handleToggleWishlist() async {
+    if (MockAuth.instance.session.value == null) {
+      AppToast.info(context, 'Masuk dulu untuk menyimpan produk ke wishlist.');
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => Scaffold(
+            appBar: AppBar(
+              flexibleSpace: AppTheme.topBarFlexibleSpace,
+              title: const Text('Masuk Akun'),
+            ),
+            body: const LoginScreen(notice: 'Masuk dulu untuk menyimpan wishlist.'),
+          ),
+        ),
+      );
+      return;
+    }
+    try {
+      final added = await WishlistState.instance.toggle(widget.p.id);
+      if (!mounted) return;
+      if (added) {
+        AppToast.success(context, '${widget.p.name} disimpan ke wishlist.');
+      } else {
+        AppToast.info(context, '${widget.p.name} dihapus dari wishlist.');
+      }
+    } catch (e) {
+      if (mounted) AppToast.error(context, e.toString().replaceFirst('Exception: ', ''));
+    }
+  }
+
+  Future<void> _handleQuickAdd() async {
+    final p = widget.p;
+    if (p.outOfStock) return;
+    final activeVars = p.activeVariants;
+    if (activeVars.length != 1 || activeVars.first.stock <= 0) {
+      widget.onTap?.call();
+      return;
+    }
+
+    setState(() => _adding = true);
+    try {
+      await CartState.instance.addItem(activeVars.first.id, 1);
+      if (mounted) AppToast.success(context, '${p.name} ditambahkan ke keranjang.');
+    } catch (e) {
+      if (mounted) AppToast.error(context, e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _adding = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final p = widget.p;
+    final habis = p.outOfStock;
+    final ratingInfo = productDisplayRating(p);
+    final variantCount = p.activeVariants.length;
+
     return Card(
       elevation: 0,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: AppTheme.border, width: 1),
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        side: const BorderSide(color: AppTheme.border),
       ),
       child: InkWell(
-        onTap: onTap,
+        onTap: widget.onTap,
         splashColor: AppTheme.unidaBlue.withValues(alpha: 0.08),
         highlightColor: AppTheme.unidaGold.withValues(alpha: 0.05),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Gambar Produk dengan Lencana Status Melayang (proporsional tidak terpotong)
             AspectRatio(
-              aspectRatio: 1.20,
+              aspectRatio: 1.18,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  ProductImage(
-                    p.imageUrl,
-                    fit: BoxFit.cover,
-                    showLoading: true,
-                  ),
-                  if (p.outOfStock)
-                    Positioned(
-                      top: 8,
-                      left: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: AppTheme.danger,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: const Text(
-                          'Stok habis',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    )
-                  else
-                    Positioned(
-                      top: 8,
-                      left: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: AppTheme.unidaNavy.withValues(alpha: 0.85),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: const Text(
-                          'COD',
-                          style: TextStyle(
-                            color: AppTheme.unidaGold,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                      ),
+                  Opacity(
+                    opacity: habis ? 0.65 : 1.0,
+                    child: ProductImage(
+                      p.imageUrl,
+                      fit: BoxFit.cover,
+                      showLoading: true,
                     ),
+                  ),
+                  // Badges kiri atas
+                  Positioned(
+                    top: 8,
+                    left: 8,
+                    right: 40,
+                    child: Wrap(
+                      spacing: 4,
+                      runSpacing: 4,
+                      children: [
+                        if (habis)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: AppTheme.danger,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: const Text(
+                              'Stok habis',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          )
+                        else ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: AppTheme.unidaNavy.withValues(alpha: 0.88),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: const Text(
+                              'COD',
+                              style: TextStyle(
+                                color: AppTheme.unidaGold,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ),
+                          if (variantCount > 1)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.92),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                '$variantCount Varian',
+                                style: const TextStyle(
+                                  color: AppTheme.unidaNavy,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  // Tombol wishlist kanan atas
+                  Positioned(
+                    top: 6,
+                    right: 6,
+                    child: ListenableBuilder(
+                      listenable: WishlistState.instance,
+                      builder: (_, _) {
+                        final wished = WishlistState.instance.contains(p.id);
+                        return Material(
+                          color: Colors.white.withValues(alpha: 0.92),
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: _handleToggleWishlist,
+                            child: Padding(
+                              padding: const EdgeInsets.all(6),
+                              child: Icon(
+                                wished ? Icons.favorite : Icons.favorite_border,
+                                size: 16,
+                                color: wished ? AppTheme.danger : AppTheme.unidaNavy,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
                 ],
               ),
             ),
-
-            // Detail Produk
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                padding: const EdgeInsets.fromLTRB(10, 7, 10, 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Rating (parity FE melalui helper tunggal)
+                    Row(
+                      children: [
+                        const Icon(Icons.star_rounded, size: 13, color: AppTheme.unidaGold),
+                        const SizedBox(width: 2),
+                        Text(
+                          ratingInfo.rating,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.unidaNavy,
+                          ),
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          '(${ratingInfo.reviewCount})',
+                          style: const TextStyle(fontSize: 10, color: AppTheme.muted),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
                     Text(
                       p.name,
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
-                        fontSize: 13,
+                        fontSize: 12.5,
                         color: AppTheme.unidaText,
-                        height: 1.25,
+                        height: 1.22,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 3),
-                    // Tautan Toko Interaktif
                     GestureDetector(
                       onTap: () {
                         Navigator.of(context).push<void>(
@@ -125,7 +259,7 @@ class ProductCard extends StatelessWidget {
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
-                              storeName ?? '-',
+                              widget.storeName ?? '-',
                               style: const TextStyle(
                                 fontSize: 11,
                                 color: AppTheme.muted,
@@ -139,14 +273,62 @@ class ProductCard extends StatelessWidget {
                       ),
                     ),
                     const Spacer(),
-                    // Harga Produk
-                    Text(
-                      formatIDR(p.minPrice),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14,
-                        color: AppTheme.unidaNavy,
-                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (variantCount > 1)
+                                const Text(
+                                  'Mulai dari',
+                                  style: TextStyle(fontSize: 9.5, color: AppTheme.muted, height: 1),
+                                ),
+                              Text(
+                                formatIDR(p.minPrice),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13.5,
+                                  color: AppTheme.unidaNavy,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (!habis)
+                          SizedBox(
+                            width: 30,
+                            height: 30,
+                            child: IconButton(
+                              padding: EdgeInsets.zero,
+                              style: IconButton.styleFrom(
+                                backgroundColor: AppTheme.unidaBlue,
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
+                              tooltip: variantCount > 1
+                                  ? 'Pilih varian'
+                                  : 'Tambah ke keranjang',
+                              onPressed: _adding ? null : _handleQuickAdd,
+                              icon: _adding
+                                  ? const SizedBox(
+                                      width: 14,
+                                      height: 14,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Icon(Icons.add, size: 17),
+                            ),
+                          ),
+                      ],
                     ),
                   ],
                 ),

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../core/api/api_client.dart' show apiBaseUrl;
+import '../../core/config/app_config.dart';
 import '../theme/app_theme.dart';
 
-/// Gambar produk mock: path `/images/...` dipetakan ke asset lokal,
-/// URL http(s) tetap lewat network. Selalu punya fallback.
+/// Gambar produk: `/images/...` dipetakan ke asset lokal, `/uploads/...` ke origin API,
+/// URL http(s) lewat network. Selalu dilengkapi fallback aman.
 class ProductImage extends StatelessWidget {
   final String source;
   final BoxFit fit;
@@ -22,21 +22,14 @@ class ProductImage extends StatelessWidget {
     this.showLoading = false,
   });
 
-  /// `/images/products/x.jpg` -> `assets/images/products/x.jpg`
   static String? assetFor(String source) {
     if (source.startsWith('/images/')) return 'assets$source';
     return null;
   }
 
-  /// `/uploads/...` -> `<origin apiBaseUrl>/uploads/...`
   static String? networkUrlFor(String source) {
     if (source.startsWith('http://') || source.startsWith('https://')) return source;
-    if (source.startsWith('/uploads/')) {
-      final uri = Uri.tryParse(apiBaseUrl);
-      if (uri != null && uri.hasScheme && uri.host.isNotEmpty) {
-        return '${uri.origin}$source';
-      }
-    }
+    if (source.startsWith('/uploads/')) return '${AppConfig.apiOrigin}$source';
     return null;
   }
 
@@ -62,7 +55,7 @@ class ProductImage extends StatelessWidget {
         width: width,
         height: height,
         fit: fit,
-        errorBuilder: (_, __, ___) => _fallback(),
+        errorBuilder: (_, _, _) => _fallback(),
       );
     }
 
@@ -90,7 +83,7 @@ class ProductImage extends StatelessWidget {
                 );
               }
             : null,
-        errorBuilder: (_, __, ___) => _fallback(),
+        errorBuilder: (_, _, _) => _fallback(),
       );
     }
 

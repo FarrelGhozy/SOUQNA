@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-/// Lencana status resmi SOUQNA — Acuan Biru UNIDA Gontor & label Indonesia.
+/// Lencana status resmi SOUQNA — label Bahasa Indonesia terpusat.
 class StatusBadge extends StatelessWidget {
   final String label;
   final Color backgroundColor;
@@ -19,117 +19,144 @@ class StatusBadge extends StatelessWidget {
   });
 
   factory StatusBadge.orderStatus(String status) {
-    switch (status) {
-      case 'pending_merchant_confirmation':
-        return const StatusBadge(
-          label: 'Menunggu konfirmasi',
+    final lower = status.toLowerCase();
+    final label = AppTheme.orderStatusLabel(lower);
+    return switch (lower) {
+      'pending_merchant_confirmation' => StatusBadge(
+          label: label,
           backgroundColor: AppTheme.warningSoft,
           textColor: AppTheme.warning,
           icon: Icons.hourglass_empty,
-        );
-      case 'accepted':
-        return const StatusBadge(
-          label: 'Diterima merchant',
+        ),
+      'accepted' => StatusBadge(
+          label: label,
           backgroundColor: AppTheme.infoSoft,
           textColor: AppTheme.info,
           icon: Icons.check_circle_outline,
-        );
-      case 'ready_for_pickup':
-        return const StatusBadge(
-          label: 'Siap diambil',
+        ),
+      'ready_for_pickup' => StatusBadge(
+          label: label,
           backgroundColor: AppTheme.infoSoft,
           textColor: AppTheme.info,
           icon: Icons.storefront,
-        );
-      case 'out_for_delivery':
-        return const StatusBadge(
-          label: 'Sedang diantar',
+        ),
+      'out_for_delivery' => StatusBadge(
+          label: label,
           backgroundColor: AppTheme.infoSoft,
           textColor: AppTheme.info,
           icon: Icons.delivery_dining,
-        );
-      case 'received_by_buyer':
-        return const StatusBadge(
-          label: 'Diterima pembeli',
+        ),
+      'received_by_buyer' => StatusBadge(
+          label: label,
           backgroundColor: AppTheme.warningSoft,
           textColor: AppTheme.warning,
-          icon: Icons.handshake,
-        );
-      case 'completed':
-        return const StatusBadge(
-          label: 'Selesai',
+          icon: Icons.handshake_outlined,
+        ),
+      'completed' => StatusBadge(
+          label: label,
           backgroundColor: AppTheme.successSoft,
           textColor: AppTheme.success,
-          icon: Icons.verified,
-        );
-      case 'rejected':
-        return const StatusBadge(
-          label: 'Ditolak',
+          icon: Icons.verified_outlined,
+        ),
+      'rejected' => StatusBadge(
+          label: label,
           backgroundColor: AppTheme.dangerSoft,
           textColor: AppTheme.danger,
           icon: Icons.cancel_outlined,
-        );
-      case 'cancelled':
-        return const StatusBadge(
-          label: 'Dibatalkan',
+        ),
+      'cancelled' => StatusBadge(
+          label: label,
           backgroundColor: AppTheme.surfaceMuted,
           textColor: AppTheme.muted,
-          border: BorderSide(color: AppTheme.border),
+          border: const BorderSide(color: AppTheme.border),
           icon: Icons.block,
-        );
-      default:
-        return StatusBadge(
-          label: status,
+        ),
+      _ => StatusBadge(
+          label: label,
           backgroundColor: AppTheme.surfaceMuted,
           textColor: AppTheme.muted,
-        );
-    }
+        ),
+    };
   }
 
   factory StatusBadge.paymentStatus(String status) {
-    if (status == 'paid') {
-      return const StatusBadge(
-        label: 'Lunas (COD)',
-        backgroundColor: AppTheme.successSoft,
-        textColor: AppTheme.success,
-        icon: Icons.check,
-      );
-    }
-    return const StatusBadge(
-      label: 'Belum dibayar',
-      backgroundColor: AppTheme.warningSoft,
-      textColor: AppTheme.warning,
-      icon: Icons.access_time,
+    final isPaid = status.toLowerCase() == 'paid';
+    return StatusBadge(
+      label: AppTheme.paymentStatusLabel(status),
+      backgroundColor: isPaid ? AppTheme.successSoft : AppTheme.warningSoft,
+      textColor: isPaid ? AppTheme.success : AppTheme.warning,
+      icon: isPaid ? Icons.check : Icons.access_time,
+    );
+  }
+
+  factory StatusBadge.deliveryMethod(String method) {
+    final isDelivery = method.toLowerCase().contains('delivery');
+    return StatusBadge(
+      label: AppTheme.deliveryMethodLabel(method),
+      backgroundColor: AppTheme.surfaceMuted,
+      textColor: AppTheme.unidaNavy,
+      border: const BorderSide(color: AppTheme.border),
+      icon: isDelivery ? Icons.delivery_dining_outlined : Icons.storefront_outlined,
     );
   }
 
   factory StatusBadge.productStatus(String status) {
-    switch (status) {
-      case 'published':
-        return const StatusBadge(
-          label: 'Tayang',
+    final lower = status.toLowerCase();
+    final label = AppTheme.productStatusLabel(lower);
+    return switch (lower) {
+      'published' => StatusBadge(
+          label: label,
           backgroundColor: AppTheme.successSoft,
           textColor: AppTheme.success,
-        );
-      case 'hidden':
-        return const StatusBadge(
-          label: 'Disembunyikan',
+        ),
+      'draft' => StatusBadge(
+          label: label,
+          backgroundColor: AppTheme.infoSoft,
+          textColor: AppTheme.info,
+        ),
+      'hidden' => StatusBadge(
+          label: label,
           backgroundColor: AppTheme.warningSoft,
           textColor: AppTheme.warning,
-        );
-      case 'suspended':
-        return const StatusBadge(
-          label: 'Ditangguhkan',
+        ),
+      'suspended' => StatusBadge(
+          label: label,
           backgroundColor: AppTheme.dangerSoft,
           textColor: AppTheme.danger,
-        );
-      default:
-        return StatusBadge(
-          label: status,
+        ),
+      _ => StatusBadge(
+          label: label,
           backgroundColor: AppTheme.surfaceMuted,
           textColor: AppTheme.muted,
-        );
-    }
+        ),
+    };
+  }
+
+  factory StatusBadge.storeStatus(String status) {
+    final lower = status.toLowerCase();
+    final label = AppTheme.storeStatusLabel(lower);
+    return switch (lower) {
+      'active' => StatusBadge(
+          label: label,
+          backgroundColor: AppTheme.successSoft,
+          textColor: AppTheme.success,
+        ),
+      'inactive' => StatusBadge(
+          label: label,
+          backgroundColor: AppTheme.warningSoft,
+          textColor: AppTheme.warning,
+        ),
+      'suspended' => StatusBadge(
+          label: label,
+          backgroundColor: AppTheme.dangerSoft,
+          textColor: AppTheme.danger,
+        ),
+      _ => StatusBadge(
+          label: label,
+          backgroundColor: AppTheme.surfaceMuted,
+          textColor: AppTheme.muted,
+        ),
+    };
   }
 
   @override
@@ -148,12 +175,15 @@ class StatusBadge extends StatelessWidget {
             Icon(icon, size: 12, color: textColor),
             const SizedBox(width: 4),
           ],
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: textColor,
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: textColor,
+              ),
             ),
           ),
         ],
