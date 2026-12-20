@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Khusus build profile/dev: mengizinkan HTTP lokal, emulator (10.0.2.2), dan IP Tailscale/LAN dari .env -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

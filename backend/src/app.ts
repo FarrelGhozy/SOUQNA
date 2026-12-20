@@ -17,6 +17,7 @@ import { wishlistRoutes } from './modules/wishlist/wishlist.routes.js';
 import { reviewsRoutes } from './modules/reviews/reviews.routes.js';
 import { chatRoutes } from './modules/chat/chat.routes.js';
 import { adminRoutes } from './modules/admin/admin.routes.js';
+import { mobileOauthRoutes } from './modules/mobile/mobile-oauth.routes.js';
 
 interface OpenApiOperation {
   tags?: string[];
@@ -145,4 +146,5 @@ export const app = new Elysia()
       .use(reviewsRoutes)
       .use(chatRoutes)
       .use(adminRoutes)
+      .use(mobileOauthRoutes)
   );
