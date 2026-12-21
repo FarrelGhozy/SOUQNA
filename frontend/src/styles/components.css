@@ -764,6 +764,12 @@
   gap: var(--space-4);
 }
 
+@media (max-width: 640px) {
+  .home-benefits-grid {
+    display: none;
+  }
+}
+
 .home-benefit-card {
   padding: var(--space-4);
   display: flex;

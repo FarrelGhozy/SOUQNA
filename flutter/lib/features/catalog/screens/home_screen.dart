@@ -293,9 +293,11 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 14),
 
-              // 3 Pilar Keunggulan
-              _buildBenefits(),
-              const SizedBox(height: 22),
+              // 3 Pilar Keunggulan (sembunyikan di layar mobile <= 640px agar lebih ringkas)
+              if (MediaQuery.sizeOf(context).width > 640) ...[
+                _buildBenefits(),
+                const SizedBox(height: 22),
+              ],
 
               // Kategori Pilihan
               Row(

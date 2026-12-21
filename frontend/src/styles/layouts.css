@@ -1162,10 +1162,39 @@
 
 @media (max-width: 640px) {
   .hero-slide {
-    min-height: 240px;
+    min-height: 256px;
   }
   .hero-slide-content {
-    padding: var(--space-6) var(--space-5) var(--space-9) var(--space-5);
+    padding: var(--space-5) var(--space-5) var(--space-10) var(--space-5);
+  }
+  .hero-eyebrow {
+    gap: 6px;
+    margin-bottom: var(--space-2);
+  }
+  .hero-tag-text {
+    font-size: 11px;
+  }
+  .hero-badge-text {
+    display: none;
+  }
+  .hero-slide-title {
+    font-size: 20px;
+    line-height: 1.25;
+  }
+  .hero-slide-desc {
+    font-size: 13px;
+    line-height: 1.5;
+    margin-bottom: var(--space-4);
+  }
+  .hero-slide-actions {
+    gap: 8px;
+  }
+  .hero-secondary-link {
+    font-size: 13px;
+    padding: 8px 12px;
+  }
+  .hero-dots {
+    bottom: 12px;
   }
   .hero-nav-btn {
     display: none;
