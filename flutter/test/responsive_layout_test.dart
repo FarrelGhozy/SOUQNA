@@ -1,6 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:souqna/app/bottom_nav.dart';
+import 'package:souqna/core/auth/mock_auth.dart';
+import 'package:souqna/core/config/app_config.dart';
 import 'package:souqna/core/models/app_models.dart';
+import 'package:souqna/features/auth/screens/login_screen.dart';
+import 'package:souqna/features/auth/screens/register_screen.dart';
+import 'package:souqna/features/catalog/screens/home_screen.dart';
+import 'package:souqna/features/catalog/screens/search_screen.dart';
+import 'package:souqna/shared/theme/app_theme.dart';
 import 'package:souqna/shared/widgets/app_avatar.dart';
 import 'package:souqna/shared/widgets/hero_banner_carousel.dart';
 import 'package:souqna/shared/widgets/order_tracking_stepper.dart';
@@ -8,6 +18,10 @@ import 'package:souqna/shared/widgets/responsive_layout.dart';
 import 'package:souqna/shared/widgets/status_badge.dart';
 
 void main() {
+  setUpAll(() async {
+    await initializeDateFormatting('id_ID', null);
+  });
+
   group('OrderTrackingStepper & StatusBadge', () {
     testWidgets('menampilkan 4 tahap COD dan label menerima/menunggu lunas', (tester) async {
       await tester.pumpWidget(
@@ -118,21 +132,36 @@ void main() {
       expect((leftMargin - rightMargin).abs(), lessThan(1.0));
     });
 
-    testWidgets('HeroBannerCarousel render tanpa overflow di 360px dan 1024px', (tester) async {
+    testWidgets('HeroBannerCarousel render tanpa overflow di matriks portrait, landscape, tablet, desktop', (tester) async {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      for (final size in const [Size(360, 800), Size(1024, 768)]) {
+      const matrix = <Size>[
+        Size(360, 800),
+        Size(390, 844),
+        Size(412, 915),
+        Size(800, 360),
+        Size(844, 390),
+        Size(915, 412),
+        Size(768, 1024),
+        Size(1024, 768),
+        Size(1280, 800),
+      ];
+
+      for (final size in matrix) {
         tester.view.physicalSize = Size(size.width * 2, size.height * 2);
         tester.view.devicePixelRatio = 2.0;
 
         await tester.pumpWidget(
           MaterialApp(
+            theme: AppTheme.lightTheme,
             home: Scaffold(
-              body: ResponsiveContent(
-                child: HeroBannerCarousel(
-                  onExplore: ({categoryId, title}) {},
-                  onOpenMerchant: () {},
+              body: SingleChildScrollView(
+                child: ResponsiveContent(
+                  child: HeroBannerCarousel(
+                    onExplore: ({categoryId, title}) {},
+                    onOpenMerchant: () {},
+                  ),
                 ),
               ),
             ),
@@ -145,6 +174,119 @@ void main() {
           reason: 'HeroBannerCarousel overflow at $size',
         );
       }
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    test('useRail dan isShortLandscape memisahkan HP landscape dari tablet/desktop', () {
+      expect(AppBreakpoints.useRail(800, 360), isFalse);
+      expect(AppBreakpoints.useRail(844, 390), isFalse);
+      expect(AppBreakpoints.useRail(915, 412), isFalse);
+      expect(AppBreakpoints.useRail(768, 1024), isTrue);
+      expect(AppBreakpoints.useRail(1024, 768), isTrue);
+      expect(AppBreakpoints.useRail(1280, 800), isTrue);
+
+      expect(AppBreakpoints.isShortLandscape(800, 360), isTrue);
+      expect(AppBreakpoints.isShortLandscape(844, 390), isTrue);
+      expect(AppBreakpoints.isShortLandscape(915, 412), isTrue);
+      expect(AppBreakpoints.isShortLandscape(390, 844), isFalse);
+      expect(AppBreakpoints.isShortLandscape(1024, 768), isFalse);
+      expect(AppBreakpoints.isShortLandscape(1280, 800), isFalse);
+    });
+  });
+
+  group('Anti-overflow Screen Matrix (Portrait & Landscape)', () {
+    setUp(() async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      AppConfig.setMockMode(true);
+      await MockAuth.instance.logout();
+    });
+
+    testWidgets('BottomNav memakai BottomNavigationBar di HP landscape dan NavigationRail di desktop', (tester) async {
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      const cases = <(Size, bool)>[
+        (Size(360, 800), false),
+        (Size(390, 844), false),
+        (Size(800, 360), false),
+        (Size(844, 390), false),
+        (Size(915, 412), false),
+        (Size(768, 1024), true),
+        (Size(1024, 768), true),
+        (Size(1280, 800), true),
+      ];
+
+      for (final (size, expectRail) in cases) {
+        tester.view.physicalSize = Size(size.width * 2, size.height * 2);
+        tester.view.devicePixelRatio = 2.0;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const BottomNav(),
+          ),
+        );
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(
+          find.byType(NavigationRail),
+          expectRail ? findsOneWidget : findsNothing,
+          reason: 'NavigationRail mismatch at $size',
+        );
+        expect(
+          find.byType(BottomNavigationBar),
+          expectRail ? findsNothing : findsOneWidget,
+          reason: 'BottomNavigationBar mismatch at $size',
+        );
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'BottomNav overflow at $size',
+        );
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('HomeScreen, SearchScreen, LoginScreen, RegisterScreen bebas overflow di HP landscape', (tester) async {
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final screens = <(String, Widget)>[
+        ('HomeScreen', HomeScreen(onOpenTab: (_) {})),
+        ('SearchScreen', const SearchScreen()),
+        ('LoginScreen', const LoginScreen()),
+        ('RegisterScreen', const RegisterScreen()),
+      ];
+
+      const sizes = <Size>[
+        Size(800, 360),
+        Size(844, 390),
+        Size(915, 412),
+        Size(390, 844),
+        Size(1280, 800),
+      ];
+
+      for (final (name, widget) in screens) {
+        for (final size in sizes) {
+          tester.view.physicalSize = Size(size.width * 2, size.height * 2);
+          tester.view.devicePixelRatio = 2.0;
+
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: Scaffold(body: widget),
+            ),
+          );
+          await tester.pump(const Duration(seconds: 1));
+
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: '$name overflow at $size',
+          );
+        }
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
     });
   });
 }

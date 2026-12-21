@@ -164,14 +164,7 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
                   children: [
                     Row(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-                          ),
-                          child: const Icon(Icons.storefront, color: AppTheme.unidaGold, size: 24),
-                        ),
+                        const Icon(Icons.storefront, color: AppTheme.unidaGold, size: 28),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(

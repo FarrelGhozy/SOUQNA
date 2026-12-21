@@ -144,12 +144,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final chosen = screenWidth >= 640
         ? await showDialog<String>(
             context: context,
-            builder: (_) => Dialog(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 440),
-                child: StatefulBuilder(builder: (_, s) => picker(s)),
-              ),
-            ),
+            builder: (ctx) {
+              final maxH = MediaQuery.sizeOf(ctx).height * 0.88;
+              return Dialog(
+                insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: 440, maxHeight: maxH),
+                  child: SingleChildScrollView(
+                    child: StatefulBuilder(builder: (_, s) => picker(s)),
+                  ),
+                ),
+              );
+            },
           )
         : await showModalBottomSheet<String>(
             context: context,

@@ -258,12 +258,18 @@ class _SearchScreenState extends State<SearchScreen> {
     final result = screenWidth >= 680
         ? await showDialog<({ProductSort sort, int? min, int? max})>(
             context: context,
-            builder: (ctx) => Dialog(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 460),
-                child: StatefulBuilder(builder: (_, s) => content(s)),
-              ),
-            ),
+            builder: (ctx) {
+              final maxH = MediaQuery.sizeOf(ctx).height * 0.88;
+              return Dialog(
+                insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: 460, maxHeight: maxH),
+                  child: SingleChildScrollView(
+                    child: StatefulBuilder(builder: (_, s) => content(s)),
+                  ),
+                ),
+              );
+            },
           )
         : await showModalBottomSheet<({ProductSort sort, int? min, int? max})>(
             context: context,

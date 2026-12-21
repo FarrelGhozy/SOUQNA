@@ -71,9 +71,9 @@ class HeroBannerCarousel extends StatefulWidget {
 }
 
 class _HeroBannerCarouselState extends State<HeroBannerCarousel> {
+  final PageController _pageController = PageController();
   Timer? _timer;
   int _current = 0;
-  int _direction = 1;
 
   @override
   void initState() {
@@ -84,141 +84,144 @@ class _HeroBannerCarouselState extends State<HeroBannerCarousel> {
   void _goTo(int index) {
     final total = HeroBannerCarousel.slides.length;
     final target = (index + total) % total;
-    if (target == _current) return;
-    setState(() {
-      _direction = target > _current ? 1 : -1;
-      _current = target;
-    });
+    if (_pageController.hasClients) {
+      unawaited(
+        _pageController.animateToPage(
+          target,
+          duration: const Duration(milliseconds: 550),
+          curve: Curves.easeInOutCubic,
+        ),
+      );
+    }
+    if (target != _current) {
+      setState(() => _current = target);
+    }
     _startAutoSlide();
   }
 
   void _startAutoSlide() {
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 6), (_) {
-      if (!mounted) return;
-      _goTo(_current + 1);
+      if (!mounted || !_pageController.hasClients) return;
+      final next = (_current + 1) % HeroBannerCarousel.slides.length;
+      unawaited(
+        _pageController.animateToPage(
+          next,
+          duration: const Duration(milliseconds: 550),
+          curve: Curves.easeInOutCubic,
+        ),
+      );
     });
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _pageController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    final isWide = width >= 600;
-    final s = HeroBannerCarousel.slides[_current];
+    final size = MediaQuery.sizeOf(context);
+    final isWide = size.width >= 600;
+    final isShort = size.width > size.height && size.height < 500;
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.35);
+    // Tinggi konsisten antar slide & cukup aman untuk portrait, landscape, dan skala font besar.
+    final totalHeight = (isShort ? 216.0 : (isWide ? 248.0 : 278.0)) * textScale;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppTheme.radiusLg),
-      child: GestureDetector(
-        onHorizontalDragEnd: (details) {
-          final v = details.primaryVelocity ?? 0;
-          if (v < -250) {
-            _goTo(_current + 1);
-          } else if (v > 250) {
-            _goTo(_current - 1);
-          }
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOutCubic,
-          width: double.infinity,
-          constraints: BoxConstraints(minHeight: isWide ? 248.0 : 228.0),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: s.gradient,
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-          child: Stack(
-            children: [
-              // Ornamen geometris halus kanan bawah
-              Positioned(
-                right: -50,
-                bottom: -60,
-                child: IgnorePointer(
-                  child: Container(
-                    width: isWide ? 260 : 190,
-                    height: isWide ? 260 : 190,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppTheme.unidaGold.withValues(alpha: 0.12),
+      child: SizedBox(
+        width: double.infinity,
+        height: totalHeight,
+        child: Stack(
+          children: [
+            PageView.builder(
+              controller: _pageController,
+              itemCount: HeroBannerCarousel.slides.length,
+              onPageChanged: (idx) {
+                setState(() => _current = idx);
+                _startAutoSlide();
+              },
+              itemBuilder: (_, idx) {
+                final s = HeroBannerCarousel.slides[idx];
+                return Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: s.gradient,
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
                   ),
-                ),
-              ),
-              // Konten dinamis + pagination dots agar tidak pernah overflow/menimpa dots
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 240),
-                    curve: Curves.easeOutCubic,
-                    alignment: Alignment.topCenter,
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 280),
-                      switchInCurve: Curves.easeOutCubic,
-                      switchOutCurve: Curves.easeInCubic,
-                      transitionBuilder: (child, animation) {
-                        final offset = Tween<Offset>(
-                          begin: Offset(0.06 * _direction, 0),
-                          end: Offset.zero,
-                        ).animate(animation);
-                        return FadeTransition(
-                          opacity: animation,
-                          child: SlideTransition(position: offset, child: child),
-                        );
-                      },
-                      child: Padding(
-                        key: ValueKey<int>(_current),
+                  child: Stack(
+                    children: [
+                      // Ornamen geometris halus kanan bawah di dalam tiap slide agar tidak terpotong garis dots.
+                      Positioned(
+                        right: -50,
+                        bottom: -60,
+                        child: IgnorePointer(
+                          child: Container(
+                            width: isWide ? 260 : 190,
+                            height: isWide ? 260 : 190,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: AppTheme.unidaGold.withValues(alpha: 0.12),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Padding(
                         padding: EdgeInsets.fromLTRB(
                           isWide ? 28 : 18,
-                          isWide ? 24 : 18,
+                          isShort ? 14 : (isWide ? 22 : 18),
                           isWide ? 28 : 18,
-                          14,
+                          32,
                         ),
                         child: Column(
-                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 4,
-                              crossAxisAlignment: WrapCrossAlignment.center,
+                            Row(
                               children: [
-                                Text(
-                                  s.tag,
-                                  style: const TextStyle(
-                                    color: AppTheme.unidaGold,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 0.6,
+                                Flexible(
+                                  child: Text(
+                                    s.tag,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: AppTheme.unidaGold,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.6,
+                                    ),
                                   ),
                                 ),
-                                Text(
-                                  '· ${s.badge}',
-                                  style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.8),
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w500,
+                                if (isWide) ...[
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Text(
+                                      '· ${s.badge}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: Colors.white.withValues(alpha: 0.8),
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                ],
                               ],
                             ),
-                            const SizedBox(height: 10),
+                            SizedBox(height: isShort ? 6 : 8),
                             ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 620),
                               child: Text(
                                 s.title,
                                 style: TextStyle(
                                   color: Colors.white,
-                                  fontSize: isWide ? 24 : 19,
+                                  fontSize: isShort ? 19 : (isWide ? 24 : 18.5),
                                   fontWeight: FontWeight.w800,
                                   height: 1.22,
                                 ),
@@ -236,11 +239,11 @@ class _HeroBannerCarouselState extends State<HeroBannerCarousel> {
                                   fontSize: isWide ? 13 : 12,
                                   height: 1.35,
                                 ),
-                                maxLines: 2,
+                                maxLines: isShort ? 1 : 2,
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                            const SizedBox(height: 14),
+                            SizedBox(height: isShort ? 10 : 14),
                             Wrap(
                               spacing: 10,
                               runSpacing: 8,
@@ -260,7 +263,7 @@ class _HeroBannerCarouselState extends State<HeroBannerCarousel> {
                                   ),
                                   child: Text(s.ctaText),
                                 ),
-                                if (_current == 0 && widget.onOpenMerchant != null)
+                                if (idx == 0 && widget.onOpenMerchant != null)
                                   TextButton.icon(
                                     style: TextButton.styleFrom(
                                       foregroundColor: Colors.white,
@@ -280,37 +283,40 @@ class _HeroBannerCarouselState extends State<HeroBannerCarousel> {
                           ],
                         ),
                       ),
-                    ),
+                    ],
                   ),
-                  // Pagination Dots
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12, top: 2),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        for (var i = 0; i < HeroBannerCarousel.slides.length; i++)
-                          GestureDetector(
-                            onTap: () => _goTo(i),
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 220),
-                              margin: const EdgeInsets.symmetric(horizontal: 4),
-                              width: i == _current ? 22 : 8,
-                              height: 8,
-                              decoration: BoxDecoration(
-                                color: i == _current
-                                    ? AppTheme.unidaGold
-                                    : Colors.white.withValues(alpha: 0.42),
-                                borderRadius: BorderRadius.circular(AppTheme.radiusFull),
-                              ),
-                            ),
-                          ),
-                      ],
+                );
+              },
+            ),
+            // Pagination Dots overlay di area padding bawah slide agar tidak terpotong garis warna.
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 12,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 0; i < HeroBannerCarousel.slides.length; i++)
+                    GestureDetector(
+                      onTap: () => _goTo(i),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 280),
+                        curve: Curves.easeOutCubic,
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        width: i == _current ? 24 : 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: i == _current
+                              ? AppTheme.unidaGold
+                              : Colors.white.withValues(alpha: 0.42),
+                          borderRadius: BorderRadius.circular(AppTheme.radiusFull),
+                        ),
+                      ),
                     ),
-                  ),
                 ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

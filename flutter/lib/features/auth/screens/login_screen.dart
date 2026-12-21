@@ -249,22 +249,21 @@ class _LoginScreenState extends State<LoginScreen> {
                       : Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Text('Masuk dengan Google'),
+                            const Flexible(
+                              child: Text(
+                                'Masuk dengan Google',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
                             if (isMock) ...[
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.border,
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: const Text(
-                                  'Segera',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    color: AppTheme.muted,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                              const SizedBox(width: 6),
+                              const Text(
+                                '· Segera',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: AppTheme.muted,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ],

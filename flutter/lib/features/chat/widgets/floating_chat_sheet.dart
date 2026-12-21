@@ -47,22 +47,27 @@ class FloatingChatSheet extends StatefulWidget {
       return;
     }
 
-    final width = MediaQuery.sizeOf(context).width;
-    if (width >= 700) {
+    final size = MediaQuery.sizeOf(context);
+    if (size.width >= 700) {
+      final isShort = size.height < 520;
       await showDialog<void>(
         context: context,
-        builder: (_) => Dialog(
-          clipBehavior: Clip.antiAlias,
-          insetPadding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460, maxHeight: 680),
-            child: FloatingChatSheet(
-              initialStoreId: storeId,
-              initialConvId: convId,
-              initialBuyerId: buyerId,
+        builder: (ctx) {
+          final availH = MediaQuery.sizeOf(ctx).height - MediaQuery.viewInsetsOf(ctx).bottom;
+          final maxH = (availH - (isShort ? 16 : 48)).clamp(220.0, 680.0);
+          return Dialog(
+            clipBehavior: Clip.antiAlias,
+            insetPadding: EdgeInsets.symmetric(horizontal: 24, vertical: isShort ? 8 : 24),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: 460, maxHeight: maxH),
+              child: FloatingChatSheet(
+                initialStoreId: storeId,
+                initialConvId: convId,
+                initialBuyerId: buyerId,
+              ),
             ),
-          ),
-        ),
+          );
+        },
       );
     } else {
       await showModalBottomSheet<void>(

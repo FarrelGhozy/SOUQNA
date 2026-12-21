@@ -8,11 +8,15 @@ class AppBreakpoints {
 
   static const double tablet = 600;
   static const double rail = 768;
+  static const double railMinHeight = 520;
   static const double expanded = 840;
   static const double wide = 1200;
 
   static bool isCompact(double width) => width < tablet;
-  static bool useRail(double width) => width >= rail;
+  static bool useRail(double width, [double? height]) =>
+      width >= rail && (height == null || height >= railMinHeight);
+  static bool isShortLandscape(double width, double height) =>
+      width > height && height < 500;
   static bool isExpanded(double width) => width >= expanded;
 
   static double horizontalPadding(double width) {

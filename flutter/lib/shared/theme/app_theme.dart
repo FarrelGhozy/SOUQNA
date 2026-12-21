@@ -130,9 +130,10 @@ class AppTheme {
       ),
       navigationRailTheme: const NavigationRailThemeData(
         backgroundColor: unidaNavy,
-        selectedIconTheme: IconThemeData(color: unidaNavy),
+        useIndicator: false,
+        indicatorColor: Colors.transparent,
+        selectedIconTheme: IconThemeData(color: unidaGold),
         unselectedIconTheme: IconThemeData(color: Color(0xCCFFFFFF)),
-        indicatorColor: unidaGold,
         selectedLabelTextStyle: TextStyle(
           fontFamily: 'Plus Jakarta Sans',
           color: unidaGold,

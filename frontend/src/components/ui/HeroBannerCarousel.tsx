@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from './Button.js';
 import { ChevronLeftIcon, ChevronRightIcon, StoreIcon } from './Icons.js';
@@ -57,127 +57,125 @@ const SLIDES: Slide[] = [
 
 export function HeroBannerCarousel() {
   const [current, setCurrent] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const pointerStartX = useRef<number | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const navigate = useNavigate();
+
+  const restartTimer = useCallback(() => {
+    if (timerRef.current) clearInterval(timerRef.current);
+    timerRef.current = null;
+    if (paused) return;
+    timerRef.current = setInterval(() => {
+      setCurrent((prev) => (prev + 1) % SLIDES.length);
+    }, 6000);
+  }, [paused]);
 
   const nextSlide = useCallback(() => {
     setCurrent((prev) => (prev + 1) % SLIDES.length);
-  }, []);
+    restartTimer();
+  }, [restartTimer]);
 
   const prevSlide = useCallback(() => {
     setCurrent((prev) => (prev - 1 + SLIDES.length) % SLIDES.length);
-  }, []);
+    restartTimer();
+  }, [restartTimer]);
+
+  const goToSlide = useCallback((idx: number) => {
+    setCurrent(idx);
+    restartTimer();
+  }, [restartTimer]);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setCurrent((current + 1) % SLIDES.length);
-    }, 6000);
+    restartTimer();
     return () => {
-      clearTimeout(timer);
+      if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [current]);
+  }, [restartTimer]);
 
-  const slide = SLIDES[current];
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    pointerStartX.current = e.clientX;
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (pointerStartX.current === null) return;
+    const delta = e.clientX - pointerStartX.current;
+    pointerStartX.current = null;
+    if (delta <= -50) nextSlide();
+    else if (delta >= 50) prevSlide();
+  };
 
   return (
     <section
       className="hero-carousel"
       aria-label="Banner Promosi Utama"
-      style={{ background: slide.gradient }}
+      aria-roledescription="carousel"
     >
-      {/* Background Graphic Decor */}
+      {/* Horizontal Sliding Track */}
       <div
-        aria-hidden="true"
+        className="hero-track"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onFocus={() => setPaused(true)}
+        onBlur={() => setPaused(false)}
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={() => { pointerStartX.current = null; }}
         style={{
-          position: 'absolute',
-          right: -40,
-          bottom: -40,
-          width: 320,
-          height: 320,
-          borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(212, 175, 55, 0.15) 0%, transparent 70%)',
-          pointerEvents: 'none',
-        }}
-      />
-
-      {/* Main Content */}
-      <div
-        style={{
-          padding: 'var(--space-8) 56px var(--space-8) 60px',
-          maxWidth: 720,
-          position: 'relative',
-          zIndex: 1,
+          width: `${SLIDES.length * 100}%`,
+          transform: `translate3d(-${(current * 100) / SLIDES.length}%, 0, 0)`,
         }}
       >
-        {/* Eyebrow Tag (teks polos berwarna tanpa pill) */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}>
-          <span
+        {SLIDES.map((slide, idx) => (
+          <div
+            key={slide.id}
+            className="hero-slide"
+            aria-hidden={idx !== current}
             style={{
-              fontSize: '12px',
-              fontWeight: 800,
-              color: 'var(--unida-gold)',
-              letterSpacing: '0.07em',
+              width: `${100 / SLIDES.length}%`,
+              background: slide.gradient,
             }}
           >
-            {slide.tag}
-          </span>
-          {slide.badge && (
-            <span
-              style={{
-                fontSize: '12px',
-                fontWeight: 500,
-                color: 'rgba(255, 255, 255, 0.78)',
-              }}
-            >
-              · {slide.badge}
-            </span>
-          )}
-        </div>
+            <div className="hero-slide-decor" aria-hidden="true" />
+            <div className="hero-slide-content">
+              <div className="hero-eyebrow">
+                <span className="hero-tag-text">{slide.tag}</span>
+                {slide.badge && (
+                  <span className="hero-badge-text">· {slide.badge}</span>
+                )}
+              </div>
 
-        {/* Title & Description */}
-        <h2
-          style={{
-            color: 'var(--surface)',
-            fontSize: 'clamp(22px, 3.5vw, 32px)',
-            fontWeight: 800,
-            lineHeight: 1.25,
-            marginBottom: 'var(--space-2)',
-          }}
-        >
-          {slide.title}
-        </h2>
-        <p
-          style={{
-            color: 'rgba(255, 255, 255, 0.88)',
-            fontSize: '14px',
-            lineHeight: 1.55,
-            marginBottom: 'var(--space-5)',
-            maxWidth: 580,
-          }}
-        >
-          {slide.description}
-        </p>
+              <h2 className="hero-slide-title">{slide.title}</h2>
+              <p className="hero-slide-desc">{slide.description}</p>
 
-        {/* Action Buttons */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <Button
-            variant="gold"
-            size="md"
-            onClick={() => navigate(slide.ctaLink)}
-            style={{ fontWeight: 700 }}
-          >
-            {slide.ctaText}
-          </Button>
+              <div className="hero-slide-actions">
+                <Button
+                  variant="gold"
+                  size="md"
+                  tabIndex={idx === current ? 0 : -1}
+                  onClick={() => navigate(slide.ctaLink)}
+                  style={{ fontWeight: 700 }}
+                >
+                  {slide.ctaText}
+                </Button>
 
-          {slide.secondaryCtaText && slide.secondaryCtaLink && (
-            <Link to={slide.secondaryCtaLink} className="hero-secondary-link">
-              <StoreIcon size={14} />
-              <span>{slide.secondaryCtaText}</span>
-            </Link>
-          )}
-        </div>
+                {slide.secondaryCtaText && slide.secondaryCtaLink && (
+                  <Link
+                    to={slide.secondaryCtaLink}
+                    tabIndex={idx === current ? 0 : -1}
+                    className="hero-secondary-link"
+                  >
+                    <StoreIcon size={14} />
+                    <span>{slide.secondaryCtaText}</span>
+                  </Link>
+                )}
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
 
-      {/* Prev / Next Arrows (Desktop) */}
+      {/* Prev / Next Arrows (Desktop & Tablet) */}
       <button
         type="button"
         onClick={prevSlide}
@@ -197,36 +195,17 @@ export function HeroBannerCarousel() {
       </button>
 
       {/* Pagination Dots */}
-      <div
-        style={{
-          position: 'absolute',
-          bottom: 12,
-          left: '50%',
-          transform: 'translateX(-50%)',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          zIndex: 2,
-        }}
-      >
+      <div className="hero-dots">
         {SLIDES.map((s, idx) => {
           const active = idx === current;
           return (
             <button
               key={s.id}
               type="button"
-              onClick={() => setCurrent(idx)}
+              onClick={() => goToSlide(idx)}
               aria-label={`Pindah ke slide ${idx + 1}`}
-              style={{
-                width: active ? 22 : 8,
-                height: 8,
-                borderRadius: 'var(--radius-full)',
-                background: active ? 'var(--unida-gold)' : 'rgba(255, 255, 255, 0.4)',
-                border: 'none',
-                cursor: 'pointer',
-                transition: 'all var(--transition-normal)',
-                padding: 0,
-              }}
+              aria-current={active ? 'true' : undefined}
+              className={`hero-dot${active ? ' is-active' : ''}`}
             />
           );
         })}

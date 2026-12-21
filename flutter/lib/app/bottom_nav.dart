@@ -172,10 +172,24 @@ class _BottomNavState extends State<BottomNav> {
     };
   }
 
+  Widget _railLabel(String text, bool selected) => Container(
+        padding: const EdgeInsets.only(bottom: 3),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: selected ? AppTheme.unidaGold : Colors.transparent,
+              width: 2,
+            ),
+          ),
+        ),
+        child: Text(text),
+      );
+
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    final useRail = AppBreakpoints.useRail(width);
+    final size = MediaQuery.sizeOf(context);
+    final useRail = AppBreakpoints.useRail(size.width, size.height);
+    final shortLandscape = AppBreakpoints.isShortLandscape(size.width, size.height);
 
     return ListenableBuilder(
       listenable: Listenable.merge([
@@ -200,7 +214,7 @@ class _BottomNavState extends State<BottomNav> {
 
         return Scaffold(
           appBar: AppBar(
-            toolbarHeight: 64,
+            toolbarHeight: shortLandscape ? 48 : 64,
             centerTitle: false,
             titleSpacing: 16,
             flexibleSpace: AppTheme.topBarFlexibleSpace,
@@ -238,78 +252,87 @@ class _BottomNavState extends State<BottomNav> {
               ? Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    NavigationRail(
-                      selectedIndex: _index,
-                      labelType: NavigationRailLabelType.all,
-                      minWidth: 80,
-                      onDestinationSelected: (v) => unawaited(_selectTab(v, seller)),
-                      destinations: seller
-                          ? const [
-                              NavigationRailDestination(
-                                icon: Icon(Icons.dashboard_outlined),
-                                selectedIcon: Icon(Icons.dashboard),
-                                label: Text('Ringkasan'),
-                              ),
-                              NavigationRailDestination(
-                                icon: Icon(Icons.inventory_2_outlined),
-                                selectedIcon: Icon(Icons.inventory_2),
-                                label: Text('Produk'),
-                              ),
-                              NavigationRailDestination(
-                                icon: Icon(Icons.receipt_long_outlined),
-                                selectedIcon: Icon(Icons.receipt_long),
-                                label: Text('Pesanan'),
-                              ),
-                              NavigationRailDestination(
-                                icon: Icon(Icons.settings_outlined),
-                                selectedIcon: Icon(Icons.settings),
-                                label: Text('Toko'),
-                              ),
-                              NavigationRailDestination(
-                                icon: Icon(Icons.storefront_outlined),
-                                selectedIcon: Icon(Icons.storefront),
-                                label: Text('Pasar'),
-                              ),
-                            ]
-                          : [
-                              const NavigationRailDestination(
-                                icon: Icon(Icons.home_outlined),
-                                selectedIcon: Icon(Icons.home),
-                                label: Text('Beranda'),
-                              ),
-                              const NavigationRailDestination(
-                                icon: Icon(Icons.search_outlined),
-                                selectedIcon: Icon(Icons.search),
-                                label: Text('Cari'),
-                              ),
-                              NavigationRailDestination(
-                                icon: Badge.count(
-                                  count: cartCount,
-                                  isLabelVisible: cartCount > 0,
-                                  backgroundColor: AppTheme.unidaGold,
-                                  textColor: AppTheme.unidaNavy,
-                                  child: const Icon(Icons.shopping_cart_outlined),
-                                ),
-                                selectedIcon: Badge.count(
-                                  count: cartCount,
-                                  isLabelVisible: cartCount > 0,
-                                  backgroundColor: AppTheme.unidaGold,
-                                  textColor: AppTheme.unidaNavy,
-                                  child: const Icon(Icons.shopping_cart),
-                                ),
-                                label: const Text('Keranjang'),
-                              ),
-                              const NavigationRailDestination(
-                                icon: Icon(Icons.receipt_outlined),
-                                selectedIcon: Icon(Icons.receipt),
-                                label: Text('Pesanan'),
-                              ),
-                              const NavigationRailDestination(
-                                icon: Icon(Icons.person_outline),
-                                selectedIcon: Icon(Icons.person),
-                                label: Text('Akun'),
-                              ),
-                            ],
+                    LayoutBuilder(
+                      builder: (_, railConstraints) => SingleChildScrollView(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(minHeight: railConstraints.maxHeight),
+                          child: IntrinsicHeight(
+                            child: NavigationRail(
+                              selectedIndex: _index,
+                              labelType: NavigationRailLabelType.all,
+                              minWidth: 84,
+                              onDestinationSelected: (v) => unawaited(_selectTab(v, seller)),
+                              destinations: seller
+                                  ? [
+                                      NavigationRailDestination(
+                                        icon: const Icon(Icons.dashboard_outlined),
+                                        selectedIcon: const Icon(Icons.dashboard),
+                                        label: _railLabel('Ringkasan', _index == 0),
+                                      ),
+                                      NavigationRailDestination(
+                                        icon: const Icon(Icons.inventory_2_outlined),
+                                        selectedIcon: const Icon(Icons.inventory_2),
+                                        label: _railLabel('Produk', _index == 1),
+                                      ),
+                                      NavigationRailDestination(
+                                        icon: const Icon(Icons.receipt_long_outlined),
+                                        selectedIcon: const Icon(Icons.receipt_long),
+                                        label: _railLabel('Pesanan', _index == 2),
+                                      ),
+                                      NavigationRailDestination(
+                                        icon: const Icon(Icons.settings_outlined),
+                                        selectedIcon: const Icon(Icons.settings),
+                                        label: _railLabel('Toko', _index == 3),
+                                      ),
+                                      NavigationRailDestination(
+                                        icon: const Icon(Icons.storefront_outlined),
+                                        selectedIcon: const Icon(Icons.storefront),
+                                        label: _railLabel('Pasar', _index == 4),
+                                      ),
+                                    ]
+                                  : [
+                                      NavigationRailDestination(
+                                        icon: const Icon(Icons.home_outlined),
+                                        selectedIcon: const Icon(Icons.home),
+                                        label: _railLabel('Beranda', _index == 0),
+                                      ),
+                                      NavigationRailDestination(
+                                        icon: const Icon(Icons.search_outlined),
+                                        selectedIcon: const Icon(Icons.search),
+                                        label: _railLabel('Cari', _index == 1),
+                                      ),
+                                      NavigationRailDestination(
+                                        icon: Badge.count(
+                                          count: cartCount,
+                                          isLabelVisible: cartCount > 0,
+                                          backgroundColor: AppTheme.unidaGold,
+                                          textColor: AppTheme.unidaNavy,
+                                          child: const Icon(Icons.shopping_cart_outlined),
+                                        ),
+                                        selectedIcon: Badge.count(
+                                          count: cartCount,
+                                          isLabelVisible: cartCount > 0,
+                                          backgroundColor: AppTheme.unidaGold,
+                                          textColor: AppTheme.unidaNavy,
+                                          child: const Icon(Icons.shopping_cart),
+                                        ),
+                                        label: _railLabel('Keranjang', _index == 2),
+                                      ),
+                                      NavigationRailDestination(
+                                        icon: const Icon(Icons.receipt_outlined),
+                                        selectedIcon: const Icon(Icons.receipt),
+                                        label: _railLabel('Pesanan', _index == 3),
+                                      ),
+                                      NavigationRailDestination(
+                                        icon: const Icon(Icons.person_outline),
+                                        selectedIcon: const Icon(Icons.person),
+                                        label: _railLabel('Akun', _index == 4),
+                                      ),
+                                    ],
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                     const VerticalDivider(width: 1, color: AppTheme.border),
                     Expanded(child: bodyWidget),
@@ -327,80 +350,83 @@ class _BottomNavState extends State<BottomNav> {
           floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
           bottomNavigationBar: useRail
               ? null
-              : BottomNavigationBar(
-                  currentIndex: _index,
-                  type: BottomNavigationBarType.fixed,
-                  selectedItemColor: AppTheme.unidaGold,
-                  unselectedItemColor: Colors.white70,
-                  backgroundColor: AppTheme.unidaNavy,
-                  onTap: (v) => unawaited(_selectTab(v, seller)),
-                  items: seller
-                      ? const [
-                          BottomNavigationBarItem(
-                            icon: Icon(Icons.dashboard_outlined),
-                            activeIcon: Icon(Icons.dashboard),
-                            label: 'Ringkasan',
-                          ),
-                          BottomNavigationBarItem(
-                            icon: Icon(Icons.inventory_2_outlined),
-                            activeIcon: Icon(Icons.inventory_2),
-                            label: 'Produk',
-                          ),
-                          BottomNavigationBarItem(
-                            icon: Icon(Icons.receipt_long_outlined),
-                            activeIcon: Icon(Icons.receipt_long),
-                            label: 'Pesanan',
-                          ),
-                          BottomNavigationBarItem(
-                            icon: Icon(Icons.settings_outlined),
-                            activeIcon: Icon(Icons.settings),
-                            label: 'Toko',
-                          ),
-                          BottomNavigationBarItem(
-                            icon: Icon(Icons.storefront_outlined),
-                            activeIcon: Icon(Icons.storefront),
-                            label: 'Pasar',
-                          ),
-                        ]
-                      : [
-                          const BottomNavigationBarItem(
-                            icon: Icon(Icons.home_outlined),
-                            activeIcon: Icon(Icons.home),
-                            label: 'Beranda',
-                          ),
-                          const BottomNavigationBarItem(
-                            icon: Icon(Icons.search_outlined),
-                            activeIcon: Icon(Icons.search),
-                            label: 'Cari',
-                          ),
-                          BottomNavigationBarItem(
-                            icon: Badge.count(
-                              count: cartCount,
-                              isLabelVisible: cartCount > 0,
-                              backgroundColor: AppTheme.unidaGold,
-                              textColor: AppTheme.unidaNavy,
-                              child: const Icon(Icons.shopping_cart_outlined),
+              : SafeArea(
+                  top: false,
+                  child: BottomNavigationBar(
+                    currentIndex: _index,
+                    type: BottomNavigationBarType.fixed,
+                    selectedItemColor: AppTheme.unidaGold,
+                    unselectedItemColor: Colors.white70,
+                    backgroundColor: AppTheme.unidaNavy,
+                    onTap: (v) => unawaited(_selectTab(v, seller)),
+                    items: seller
+                        ? const [
+                            BottomNavigationBarItem(
+                              icon: Icon(Icons.dashboard_outlined),
+                              activeIcon: Icon(Icons.dashboard),
+                              label: 'Ringkasan',
                             ),
-                            activeIcon: Badge.count(
-                              count: cartCount,
-                              isLabelVisible: cartCount > 0,
-                              backgroundColor: AppTheme.unidaGold,
-                              textColor: AppTheme.unidaNavy,
-                              child: const Icon(Icons.shopping_cart),
+                            BottomNavigationBarItem(
+                              icon: Icon(Icons.inventory_2_outlined),
+                              activeIcon: Icon(Icons.inventory_2),
+                              label: 'Produk',
                             ),
-                            label: 'Keranjang',
-                          ),
-                          const BottomNavigationBarItem(
-                            icon: Icon(Icons.receipt_outlined),
-                            activeIcon: Icon(Icons.receipt),
-                            label: 'Pesanan',
-                          ),
-                          const BottomNavigationBarItem(
-                            icon: Icon(Icons.person_outline),
-                            activeIcon: Icon(Icons.person),
-                            label: 'Akun',
-                          ),
-                        ],
+                            BottomNavigationBarItem(
+                              icon: Icon(Icons.receipt_long_outlined),
+                              activeIcon: Icon(Icons.receipt_long),
+                              label: 'Pesanan',
+                            ),
+                            BottomNavigationBarItem(
+                              icon: Icon(Icons.settings_outlined),
+                              activeIcon: Icon(Icons.settings),
+                              label: 'Toko',
+                            ),
+                            BottomNavigationBarItem(
+                              icon: Icon(Icons.storefront_outlined),
+                              activeIcon: Icon(Icons.storefront),
+                              label: 'Pasar',
+                            ),
+                          ]
+                        : [
+                            const BottomNavigationBarItem(
+                              icon: Icon(Icons.home_outlined),
+                              activeIcon: Icon(Icons.home),
+                              label: 'Beranda',
+                            ),
+                            const BottomNavigationBarItem(
+                              icon: Icon(Icons.search_outlined),
+                              activeIcon: Icon(Icons.search),
+                              label: 'Cari',
+                            ),
+                            BottomNavigationBarItem(
+                              icon: Badge.count(
+                                count: cartCount,
+                                isLabelVisible: cartCount > 0,
+                                backgroundColor: AppTheme.unidaGold,
+                                textColor: AppTheme.unidaNavy,
+                                child: const Icon(Icons.shopping_cart_outlined),
+                              ),
+                              activeIcon: Badge.count(
+                                count: cartCount,
+                                isLabelVisible: cartCount > 0,
+                                backgroundColor: AppTheme.unidaGold,
+                                textColor: AppTheme.unidaNavy,
+                                child: const Icon(Icons.shopping_cart),
+                              ),
+                              label: 'Keranjang',
+                            ),
+                            const BottomNavigationBarItem(
+                              icon: Icon(Icons.receipt_outlined),
+                              activeIcon: Icon(Icons.receipt),
+                              label: 'Pesanan',
+                            ),
+                            const BottomNavigationBarItem(
+                              icon: Icon(Icons.person_outline),
+                              activeIcon: Icon(Icons.person),
+                              label: 'Akun',
+                            ),
+                          ],
+                  ),
                 ),
         );
       },

@@ -380,12 +380,12 @@ class SouqnaLogo extends StatelessWidget {
       return lockup;
     }
 
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      runSpacing: 4,
       children: [
         lockup,
-        const SizedBox(width: 8),
         Text(
           subtext!,
           style: TextStyle(
