@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { SafeImage } from '../../../components/common/SafeImage.js';
-import { Badge } from '../../../components/ui/Badge.js';
 import { CheckIcon, HeartIcon, PlusIcon, StarIcon, StoreIcon } from '../../../components/ui/Icons.js';
 import { useAuthStore } from '../../../stores/useAuthStore.js';
 import { useCartStore } from '../../../stores/useCartStore.js';
@@ -112,7 +111,7 @@ export function ProductCard({ p, storeName, onWishlistChange }: ProductCardProps
 
         <div className="product-card-badges">
           {habis ? (
-            <Badge variant="danger">Stok habis</Badge>
+            <span className="badge-photo-danger">Stok habis</span>
           ) : (
             <>
               <span className="badge-cod">COD</span>

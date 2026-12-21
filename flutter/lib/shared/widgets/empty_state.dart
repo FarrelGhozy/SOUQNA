@@ -28,14 +28,7 @@ class EmptyState extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: const BoxDecoration(
-                  color: AppTheme.infoSoft,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: 36, color: AppTheme.unidaBlue),
-              ),
+              Icon(icon, size: 44, color: AppTheme.unidaBlue),
               const SizedBox(height: 16),
               Text(
                 title,
@@ -87,14 +80,7 @@ class ErrorView extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: const BoxDecoration(
-                  color: AppTheme.dangerSoft,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.error_outline, size: 36, color: AppTheme.danger),
-              ),
+              const Icon(Icons.error_outline, size: 44, color: AppTheme.danger),
               const SizedBox(height: 14),
               Text(
                 message,

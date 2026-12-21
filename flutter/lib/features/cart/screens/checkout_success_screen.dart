@@ -32,18 +32,10 @@ class CheckoutSuccessScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(24),
                   child: Column(
                     children: [
-                      Container(
-                        width: 64,
-                        height: 64,
-                        decoration: const BoxDecoration(
-                          color: AppTheme.successSoft,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.check_circle_rounded,
-                          color: AppTheme.success,
-                          size: 40,
-                        ),
+                      const Icon(
+                        Icons.check_circle_rounded,
+                        color: AppTheme.success,
+                        size: 52,
                       ),
                       const SizedBox(height: 14),
                       const Text(

@@ -150,42 +150,46 @@
   filter: brightness(0.95);
 }
 
-/* Badges */
+/* Status Labels (teks murni berwarna tanpa bungkusan pill agar jelas beda dari button) */
 .badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 8px;
+  padding: 0;
   font-size: var(--font-size-caption);
-  font-weight: 600;
-  border-radius: var(--radius-sm);
+  font-weight: 700;
   line-height: 1.3;
+  background: transparent;
+  border: none;
 }
 .badge-warning {
-  background: var(--warning-soft);
   color: var(--warning);
 }
 .badge-info {
-  background: var(--info-soft);
   color: var(--info);
 }
 .badge-success {
-  background: var(--success-soft);
   color: var(--success);
 }
 .badge-danger {
-  background: var(--danger-soft);
   color: var(--danger);
 }
 .badge-gold {
-  background: var(--gold-soft);
-  color: var(--unida-navy);
-  border: 1px solid var(--unida-gold);
+  color: var(--warning);
 }
 .badge-muted {
-  background: var(--surface-muted);
   color: var(--muted);
-  border: 1px solid var(--border);
+}
+/* Khusus label di atas foto produk agar tetap kontras terbaca */
+.badge-photo-danger {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-caption);
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--danger);
 }
 
 /* Forms */
@@ -286,10 +290,6 @@
   margin: var(--space-4) 0;
 }
 .empty-state-icon {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--surface-muted);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -772,8 +772,6 @@
 }
 
 .home-benefit-icon {
-  padding: 10px;
-  border-radius: var(--radius-md);
   display: flex;
   align-items: center;
   justify-content: center;

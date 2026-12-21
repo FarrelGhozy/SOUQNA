@@ -154,7 +154,7 @@ export function LoginPage() {
           <GoogleIcon size={18} />
           <span>Masuk dengan Google</span>
           {mockMode && (
-            <Badge variant="muted" style={{ fontSize: '10px', padding: '2px 6px', marginLeft: 4 }}>
+            <Badge variant="muted" style={{ fontSize: '10px', marginLeft: 4 }}>
               Segera
             </Badge>
           )}

@@ -290,22 +290,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               style: const TextStyle(fontSize: 12.5, color: AppTheme.muted),
                             ),
                             const SizedBox(height: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: AppTheme.unidaGoldSoft,
-                                borderRadius: BorderRadius.circular(AppTheme.radiusFull),
-                                border: Border.all(
-                                  color: AppTheme.unidaGold.withValues(alpha: 0.6),
-                                ),
-                              ),
-                              child: Text(
-                                _roleLabel(s.role),
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppTheme.unidaNavy,
-                                ),
+                            Text(
+                              _roleLabel(s.role),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.unidaBlue,
                               ),
                             ),
                             const SizedBox(height: 12),
@@ -359,18 +349,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Row(
+                          const Row(
                             children: [
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.unidaGoldSoft,
-                                  borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-                                ),
-                                child: const Icon(Icons.storefront, color: AppTheme.unidaNavy, size: 22),
-                              ),
-                              const SizedBox(width: 12),
-                              const Expanded(
+                              Icon(Icons.storefront, color: AppTheme.unidaNavy, size: 24),
+                              SizedBox(width: 12),
+                              Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -420,21 +403,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                       side: const BorderSide(color: AppTheme.warning, width: 1.2),
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
+                    child: const Padding(
+                      padding: EdgeInsets.all(16),
                       child: Row(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: AppTheme.warningSoft,
-                              borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-                            ),
-                            child: const Icon(Icons.store_mall_directory_outlined,
-                                color: AppTheme.warning, size: 22),
-                          ),
-                          const SizedBox(width: 12),
-                          const Expanded(
+                          Icon(Icons.store_mall_directory_outlined,
+                              color: AppTheme.warning, size: 24),
+                          SizedBox(width: 12),
+                          Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -464,18 +440,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Row(
+                          const Row(
                             children: [
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.infoSoft,
-                                  borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-                                ),
-                                child: const Icon(Icons.store, color: AppTheme.unidaBlue, size: 22),
-                              ),
-                              const SizedBox(width: 12),
-                              const Expanded(
+                              Icon(Icons.store, color: AppTheme.unidaBlue, size: 24),
+                              SizedBox(width: 12),
+                              Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [

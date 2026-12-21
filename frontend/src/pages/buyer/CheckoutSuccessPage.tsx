@@ -82,15 +82,13 @@ export function CheckoutSuccessPage() {
       >
         <div
           style={{
-            width: 64,
-            height: 64,
-            borderRadius: '50%',
-            background: 'var(--success-soft)',
             color: 'var(--success)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontSize: '32px',
+            fontSize: '44px',
+            lineHeight: 1,
+            fontWeight: 700,
             marginBottom: 'var(--space-3)',
           }}
         >

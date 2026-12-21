@@ -145,12 +145,9 @@ export function HomePage() {
             <h2 style={{ fontSize: '20px', margin: 0 }}>Kategori Pilihan Kampus</h2>
             <span
               style={{
-                fontSize: '12px',
-                background: 'var(--info-soft)',
+                fontSize: '13px',
                 color: 'var(--unida-blue)',
-                padding: '2px 8px',
-                borderRadius: 'var(--radius-full)',
-                fontWeight: 600,
+                fontWeight: 700,
               }}
             >
               {cats.length} Kategori

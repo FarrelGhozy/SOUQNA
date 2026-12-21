@@ -121,7 +121,6 @@ class _HomeScreenState extends State<HomeScreen> {
         title: 'Bayar di Tempat (COD)',
         desc: 'Transaksi aman & langsung saat pesanan tiba',
         accent: AppTheme.unidaGold,
-        iconBg: AppTheme.unidaGoldSoft,
         iconColor: AppTheme.unidaNavy,
       ),
       (
@@ -129,7 +128,6 @@ class _HomeScreenState extends State<HomeScreen> {
         title: 'Civitas Terverifikasi',
         desc: 'Penjual mahasiswa, staf, & unit resmi kampus',
         accent: AppTheme.unidaBlue,
-        iconBg: AppTheme.infoSoft,
         iconColor: AppTheme.unidaBlue,
       ),
       (
@@ -137,7 +135,6 @@ class _HomeScreenState extends State<HomeScreen> {
         title: 'Bebas Biaya Admin',
         desc: 'Harga transparan tanpa potongan tersembunyi',
         accent: AppTheme.success,
-        iconBg: AppTheme.successSoft,
         iconColor: AppTheme.success,
       ),
     ];
@@ -147,7 +144,6 @@ class _HomeScreenState extends State<HomeScreen> {
       String title,
       String desc,
       Color accent,
-      Color iconBg,
       Color iconColor,
     }) b) {
       return Container(
@@ -168,16 +164,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 borderRadius: BorderRadius.circular(AppTheme.radiusFull),
               ),
             ),
-            const SizedBox(width: 10),
-            Container(
-              padding: const EdgeInsets.all(9),
-              decoration: BoxDecoration(
-                color: b.iconBg,
-                borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-              ),
-              child: Icon(b.icon, size: 20, color: b.iconColor),
-            ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
+            Icon(b.icon, size: 24, color: b.iconColor),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -343,19 +332,12 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                         if (_cats.isNotEmpty)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: AppTheme.infoSoft,
-                              borderRadius: BorderRadius.circular(AppTheme.radiusFull),
-                            ),
-                            child: Text(
-                              '${_cats.length} Kategori',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: AppTheme.unidaBlue,
-                                fontWeight: FontWeight.w700,
-                              ),
+                          Text(
+                            '${_cats.length} Kategori',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppTheme.unidaBlue,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                       ],

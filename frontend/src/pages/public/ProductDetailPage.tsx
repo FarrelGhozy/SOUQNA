@@ -192,7 +192,7 @@ export function ProductDetailPage() {
             />
             {habis && (
               <div style={{ position: 'absolute', top: 16, left: 16 }}>
-                <Badge variant="danger">Stok Habis</Badge>
+                <span className="badge-photo-danger">Stok Habis</span>
               </div>
             )}
           </div>
