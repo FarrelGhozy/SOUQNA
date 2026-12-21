@@ -108,7 +108,6 @@ export function HomePage() {
         </form>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '13px', color: 'var(--muted)' }}>
-          <span>Pencarian Cepat:</span>
           <button
             type="button"
             className="quick-search-chip"

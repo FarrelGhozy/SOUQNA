@@ -271,10 +271,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       runSpacing: 6,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        const Text(
-                          'Pencarian Cepat:',
-                          style: TextStyle(fontSize: 12, color: AppTheme.muted),
-                        ),
                         ActionChip(
                           label: const Text('Ayam Geprek'),
                           visualDensity: VisualDensity.compact,
