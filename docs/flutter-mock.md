@@ -53,8 +53,7 @@ Asset lokal berada di `flutter/assets/mocks/*.json` (mirror `frontend/src/mocks/
   - `< 768px` atau tinggi `< 520px` (termasuk HP landscape `800×360`, `844×390`, `915×412`): `BottomNavigationBar` (`AppBar` `48px` di landscape pendek), grid produk 2 kolom, filter & chat adaptif/scrollable.
   - `>= 768px && height >= 520px`: `NavigationRail` underline emas `2px` tanpa pill, konten terpusat simetris (`ResponsiveContent`),
     grid 3–5 kolom (`AdaptiveProductGrid`), modal chat terpusat (`maxWidth: 460`).
-- `ProductCard` memakai helper `core/utils/rating.dart` (sementara deterministik
-  agar parity dengan FE; akan diganti ulasan riil saat FE ikut berubah).
+- `ProductCard` memakai helper `core/utils/rating.dart` untuk menampilkan rating dan jumlah ulasan riil (`rating` & `review_count` dari API/mock), atau `"Belum ada ulasan"` bila belum ada ulasan.
 - Widget hanya lewat `api_client.dart` / services / state notifiers.
 - Format IDR: `NumberFormat.currency(locale: 'id_ID', symbol: 'Rp', decimalDigits: 0)`.
 - Tanggal Asia/Jakarta mengikuti `date_id.dart` (`DateTime.tryParse` aman).
@@ -89,7 +88,7 @@ Hasil verifikasi terakhir (2026-12-21):
 - `flutter test`: **30/30 All tests passed!** (termasuk matriks portrait/landscape `360–1280px` & `image_compressor_test.dart`)
 - `flutter build web --dart-define-from-file=.env`: sukses (`build/web`)
 - `flutter build apk --debug --dart-define-from-file=.env`: sukses (`build/app/outputs/flutter-apk/app-debug.apk`, tanpa NDK)
-- `./scripts/demo-e2e.sh`: **LOLOS** (parity mock, zero secrets, OpenAPI 67 endpoint)
+- `./scripts/demo-e2e.sh`: **LOLOS** (parity mock, zero secrets, OpenAPI 71 endpoint)
 
 ## 5. Tema UNIDA Gontor
 

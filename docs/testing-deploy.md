@@ -4,14 +4,14 @@
 
 | Pemeriksaan | Status | Catatan |
 |---|---|---|
-| `cd backend && bun run verify` | Lolos | `oxlint` 0 warning/error, `tsc --noEmit`, **87/87 tests** |
+| `cd backend && bun run verify` | Lolos | `oxlint` 0 warning/error, `tsc --noEmit`, **89/89 tests** |
 | `cd frontend && bun run verify` | Lolos | `oxlint` 0 warning/error, `tsc --noEmit`, **66/66 tests**, `vite build` |
 | `cd flutter && flutter analyze` | Lolos | **0 issues** (`Flutter 3.47.9 / Dart 3.13.7`) |
 | `cd flutter && flutter test` | Lolos | **30/30 tests** (termasuk matriks portrait/landscape & `image_compressor_test.dart`) |
 | `cd flutter && flutter build web --dart-define-from-file=.env` | Lolos | Output `flutter/build/web` |
-| `cd flutter && flutter build apk --debug --dart-define-from-file=.env` | Lolos | Output `app-debug.apk`, zero NDK *(warning non-blocking KGP)* |
-| `./scripts/demo-e2e.sh` | Lolos | Parity mock, zero secrets, `api-spec validate` (67 endpoint) |
-| GitHub Actions CI | Aktif | `.github/workflows/ci.yml` *(catatan: job `flutter-quality` masih `continue-on-error: true` — gap G9)* |
+| `cd flutter && flutter build apk --debug --dart-define-from-file=.env` | Lolos | Output `app-debug.apk`, zero NDK *(warning non-blocking KGP — G8)* |
+| `./scripts/demo-e2e.sh` | Lolos | Parity mock (`42 varian sama`), zero secrets, `api-spec validate` (**71 endpoint**, **73 Bruno**) |
+| GitHub Actions CI | Aktif | `.github/workflows/ci.yml` (`web-quality`, `backend-quality`, `flutter-quality` ketat) |
 
 ## 2. Variabel Environment
 
@@ -59,7 +59,7 @@ Dijalankan dengan `--dart-define-from-file=.env` (bukan hardcode di source).
 | Stok minus / race voucher | Transaksi Prisma atomik + conditional decrement |
 | IDOR / akses lintas akun | `authContext` live DB + ownership check di service |
 | MIME spoofing & beban S3 | Kompresi WebP client-side + validasi magic bytes `RIFF....WEBP` + batas `1 MB`/`2 MB` |
-| DB dev tertimpa test integrasi | Jangan jalankan `m18_real_api_integration.test.ts` pada DB berisi akun nyata (gap G5) |
+| DB dev tertimpa test integrasi | `m18_real_api_integration.test.ts` tidak lagi menjalankan `seed:demo` otomatis (opt-in `ALLOW_DESTRUCTIVE_TEST_SEED=true`) |
 | Secret bocor di klien/git | `.env` git-ignored, validasi fail-fast `env.ts`, cek grep di `demo-e2e.sh` |
 | Chat membengkak | Auto-purge pesan > 7 hari |
 

@@ -39,7 +39,7 @@ Panduan pengujian penerimaan pengguna (User Acceptance Testing) untuk mode mock 
 |:--:|---|---|---|:---:|
 | 3.1 | **Masuk sebagai Admin** | Login menggunakan akun Admin (`admin@souqna.id`, password sesuai `backend/.env` / mock `password123`). | Akses Panel Admin lewat `/me` → top bar admin aktif dengan 8 halaman. | ✅ Lolos |
 | 3.2 | **Dashboard Statistik Kampus** | Buka `/admin`. | Statistik ringkas seluruh civitas: jumlah user, toko aktif, total transaksi COD, dan voucher aktif. | ✅ Lolos |
-| 3.3 | **Moderasi Produk & Kategori** | Buka `/admin/products` (live + mock) dan `/admin/categories` (mock-only). | Suspend/aktifkan produk tersimpan ke DB; CRUD kategori admin di mode real tercatat sebagai gap G2 di `implementation-audit.md`. | ⚠️ Sebagian (G2) |
+| 3.3 | **Moderasi Produk & Kategori** | Buka `/admin/products` dan `/admin/categories`. | Suspend/aktifkan produk dan tambah/ubah/nonaktifkan kategori tersimpan ke DB disertai audit log (`GET/POST/PATCH/DELETE /admin/categories*`). | ✅ Lolos |
 | 3.4 | **Manajemen Voucher Promo** | Buka `/admin/vouchers`, buat kode promo baru dengan tipe fixed / persentase. | Voucher langsung dapat divalidasi oleh pembeli saat checkout belanja. | ✅ Lolos |
 | 3.5 | **Log Audit Aktivitas** | Buka `/admin/audit-logs`. | Semua aksi moderasi, perubahan status order, dan aktivitas penting tercatat rapi secara kronologis. | ✅ Lolos |
 

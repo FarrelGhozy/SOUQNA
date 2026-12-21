@@ -16,9 +16,9 @@ SOUQNA/
 │   └── README.md                    # Pointer & dokumentasi DB MySQL/Prisma
 ├── api-spec/
 │   ├── README.md                    # Panduan OpenAPI & Bruno OpenCollection YAML
-│   ├── openapi.yaml                 # Bundled OpenAPI 3.1.0 (67 endpoint)
+│   ├── openapi.yaml                 # Bundled OpenAPI 3.1.0 (71 endpoint)
 │   ├── src/                         # Sumber modular OpenAPI (base, schemas, paths)
-│   ├── bruno/                       # Koleksi Bruno OpenCollection (69 request .yml)
+│   ├── bruno/                       # Koleksi Bruno OpenCollection (73 request .yml)
 │   ├── standards/                   # response-envelope, auth-jwt-lifecycle, business-rules-cod
 │   ├── audit/contract-sync-audit.md # Catatan sinkronisasi kontrak vs backend
 │   └── scripts/                     # bundle-openapi.ts, generate-bruno.ts, validate.ts

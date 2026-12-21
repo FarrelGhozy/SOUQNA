@@ -10,7 +10,7 @@ Dokumen ini merangkum status keselarasan kontrak di `api-spec/` terhadap impleme
 | `POST /me/delete-request` | Tidak ada | Dihilangkan dari OpenAPI |
 | `POST /uploads/sign` | Tidak ada | Diganti ke multipart `POST /uploads` |
 | `POST /admin/users/{id}/send-password-recovery` | Tidak ada | Diganti alur Better Auth `/auth/request-password-reset` |
-| `GET/POST/PATCH/DELETE /admin/categories*` | Belum ada di backend | **Gap Backend** (tetap di luar scope fase M23) |
+| `GET/POST/PATCH/DELETE /admin/categories*` | Selesai (`0c76da7`) | Tersedia di `backend/src/modules/admin/admin-category.service.ts`, OpenAPI & Bruno (`10-admin/*-category.yml`) |
 | `POST /admin/products/{id}/hide` & `/publish` | Tidak ada | Diganti ke `PATCH /admin/products/{id}/status` |
 | `DELETE /admin/vouchers/{id}` | Tidak ada | Diganti `PATCH /admin/vouchers/{id}` (`is_active: false`) |
 
@@ -38,5 +38,5 @@ Migrasi sistem autentikasi `backend/` dari Native JWT manual (`jose`) ke **Bette
 | **Modularisasi Domain Backend** | Selesai memisahkan `users/`, `upload/`, `catalog/`, `cart/`, `checkout/` (`checkout.pricing.ts`), `orders/`, `merchant/`, `wishlist/`, `reviews/`, `chat/`, `admin/` menjadi pola `routes -> schema -> service -> repository` + `oxlint --deny-warnings`. |
 | **Client Frontend & Flutter (M23–M26)** | **Sudah diadaptasi**: `frontend/` dan `flutter/` memakai endpoint Better Auth (`/auth/sign-in/email`, `/auth/sign-up/email`, `/auth/sign-in/social`, `/auth/sign-out`, `/auth/get-session`, `/auth/request-password-reset`, `/auth/reset-password`, `/auth/change-password`) serta Google Sign-In native Android (`google_sign_in` v7.2 `idToken`). |
 | **Bridge OAuth Mobile (`GET /api/v1/mobile/oauth-callback`)** | Tersedia di `backend/src/modules/mobile/mobile-oauth.routes.ts` sebagai fallback bridge khusus skema `souqna://auth/callback` (anti open-redirect). Belum dimodelkan sebagai path OpenAPI utama karena di luar alur bisnis CRUD. |
-| **Upload WebP-only & Mismatch `UploadResult` (Gap G1)** | Backend (`upload.service.ts`) mewajibkan `image/webp` + magic bytes `RIFF....WEBP` dengan batas `1 MB`/`2 MB` dan struktur key terkelompok (`avatars/`, `stores/`, `products/`). **Gap aktif G1**: `s3.driver.ts:89-94` mengembalikan `{ key, url, mimeType, sizeBytes }`, sedangkan `UploadResult` di `api-spec/src/schemas/auth.yaml:338-353` & `frontend/src/types/api.ts:34` mengharapkan `{ url, key, size, mime_type }`. |
+| **Upload WebP-only & `UploadResult` `snake_case` (G1 ditutup `0c76da7`)** | Backend (`upload.service.ts`) mewajibkan `image/webp` + magic bytes `RIFF....WEBP` dengan batas `1 MB`/`2 MB`, struktur key terkelompok (`avatars/`, `stores/`, `products/`), dan mengembalikan `{ url, key, size, mime_type }` selaras dengan `api-spec/` & kedua klien. |
 | **Update Gambar Produk Merchant** | `PATCH /merchant/products/{id}` telah disinkronkan agar menerima field opsional `image_url`/`images` dan mengembalikan `images` pada respons `200`. |

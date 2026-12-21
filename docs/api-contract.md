@@ -126,7 +126,7 @@
 
 ## 7.8 Modul Merchant (`/api/v1/merchant/*`)
 
-Endpoint selain `POST /merchant/store` memvalidasi kepemilikan toko (`requireAuth` + `requireOwnedStore` memastikan `store.ownerId = req.user.id`). Catatan audit: helper `requireMerchant` (`store.status === 'ACTIVE'`) belum dipasang di route ini — lihat `docs/implementation-audit.md`.
+Endpoint baca (`GET /merchant/*`), `reject`, dan `mark-paid` memvalidasi kepemilikan toko (`requireAuth` + `requireOwnedStore` memastikan `store.ownerId = req.user.id`). Seluruh mutasi toko, katalog, varian, dan pemenuhan pesanan (`PATCH /merchant/store`, `POST/PATCH/DELETE /merchant/products*`, `POST/PATCH /merchant/variants*`, `accept`, `ready-for-pickup`, `out-for-delivery`) wajib lolos `requireMerchant` (`store.status === 'ACTIVE'`).
 
 | Method | Endpoint | Akses | Deskripsi |
 |---|---|---|---|
@@ -182,4 +182,8 @@ Semua endpoint admin dilindungi guard role `RoleType.ADMIN`.
 | `GET` | `/admin/vouchers` | Admin | Daftar kupon promo voucher kampus. |
 | `POST` | `/admin/vouchers` | Admin | Membuat kupon voucher diskon baru (persen/nominal, masa berlaku, kuota pemakaian). |
 | `PATCH` | `/admin/vouchers/:id` | Admin | Mengubah status aktif atau kuota voucher. |
+| `GET` | `/admin/categories` | Admin | Daftar seluruh kategori produk termasuk status nonaktif beserta jumlah produk. |
+| `POST` | `/admin/categories` | Admin | Menambah kategori produk baru (slug unik + audit log). |
+| `PATCH` | `/admin/categories/:id` | Admin | Memperbarui nama, deskripsi, atau status aktif kategori (+ audit log). |
+| `DELETE` | `/admin/categories/:id` | Admin | Menonaktifkan kategori produk (soft delete + audit log). |
 | `GET` | `/admin/audit-logs` | Admin | Riwayat rekaman audit aktivitas admin untuk akuntabilitas operasional. |

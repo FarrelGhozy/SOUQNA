@@ -11,7 +11,7 @@ Seluruh aplikasi berjalan **dual-mode** (`mock` offline untuk demo cepat vs `rea
 | Web (`frontend/`) | React 19 + Vite 8 + React Router 7 + Zustand + Axios (dual-mode), kompresi gambar WebP client-side, tema Biru UNIDA Gontor (**66 unit test lolos**) |
 | Backend (`backend/`) | Bun 1.5 + Elysia + Prisma + MySQL 8.0, **Better Auth** (email/password + Google OAuth + reset password), **S3-only WebP-only** terstruktur (**87 test lolos**) |
 | Flutter (`flutter/`) | Flutter `3.47.9` / Dart `3.13.7` (Android & Web), dual-mode, 9 service modular, Google Sign-In hybrid (native v7.2 Android / redirect Better Auth Web), kompresi WebP (**30 test lolos**) |
-| Kontrak API (`api-spec/`) | **Single Source of Truth** OpenAPI 3.1.0 (67 endpoint) + Bruno OpenCollection YAML (`opencollection: 1.0.0`, 69 request `.yml`) |
+| Kontrak API (`api-spec/`) | **Single Source of Truth** OpenAPI 3.1.0 (71 endpoint) + Bruno OpenCollection YAML (`opencollection: 1.0.0`, 73 request `.yml`) |
 | Database (`db/` & `docker-compose.mysql.yml`) | MySQL 8.0 via Docker (default port `3307`) atau MySQL host/VPS |
 | Akun Demo Seeder | Lihat [docs/demo-accounts.md](docs/demo-accounts.md) |
 | Audit & Pekerjaan Aktif | [docs/implementation-audit.md](docs/implementation-audit.md) & [TODO.md](TODO.md) |
@@ -75,7 +75,7 @@ Reset data demo mock web: hapus key `souqna:*` di `localStorage`. Reset Flutter 
 
 ```text
 SOUQNA/
-├── api-spec/                  # SSOT OpenAPI 3.1 (67 endpoint) + Bruno OpenCollection YAML
+├── api-spec/                  # SSOT OpenAPI 3.1 (71 endpoint) + Bruno OpenCollection YAML
 ├── backend/                   # Bun + Elysia + Better Auth + Prisma + MySQL + S3 WebP
 ├── frontend/                  # React 19 + Vite + Zustand + Axios + WebP compressor
 ├── flutter/                   # Android & Web + Dio + Google Sign-In native v7.2 + WebP

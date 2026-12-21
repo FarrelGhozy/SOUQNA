@@ -36,7 +36,7 @@ Dikonfigurasi di `backend/src/lib/auth.ts` menggunakan API bawaan `Bun.password`
 
 - Middleware `authContext` (`backend/src/middlewares/auth.middleware.ts`) menggunakan Elysia `.derive(...)` untuk membaca sesi Better Auth, lalu melakukan **query live DB** untuk `isActive`, `roles`, dan kepemilikan `store` (tidak bergantung pada snapshot klaim token basi).
 - Helper guard: `requireAuth(user)`, `requireAdmin(user)`, dan `requireMerchant(user)`.
-  - *Catatan audit*: saat ini `merchant.routes.ts` memakai `requireAuth` + `merchantStoreService.requireOwnedStore()` yang mengecek `store.ownerId`, tetapi belum memanggil `requireMerchant` (belum memblokir toko non-`ACTIVE` pada semua aksi tulis) — tercatat di [implementation-audit.md](implementation-audit.md).
+  - `merchant.routes.ts` menerapkan `requireMerchant(user)` (`store.status === 'ACTIVE'`) pada seluruh mutasi toko, produk, varian, dan pemenuhan pesanan (`accept`, `ready-for-pickup`, `out-for-delivery`); akses baca + `reject`/`mark-paid` tetap memakai `requireAuth` + kepemilikan toko agar order berjalan tetap dapat dilihat atau diselesaikan. Upload folder `products` juga mensyaratkan toko berstatus `ACTIVE`.
 - **Anti-IDOR**: seluruh operasi `cart`, `orders`, `checkout`, `merchant`, `reviews`, `wishlist`, dan `chat` memvalidasi kepemilikan `buyerId` / `ownerId` / partisipan percakapan di layer service.
 - **Moderasi & Cabut Sesi**: menonaktifkan user (`PATCH /admin/users/:id/status`) atau menghapus user (`DELETE /admin/users/:id`) segera mencabut baris `sessions` di database.
 

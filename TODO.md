@@ -240,9 +240,9 @@ Bukti 2026-11-14 (M20):
 
 - [x] W1 roles fallback basi: diselesaikan di M23 — `backend/src/middlewares/auth.middleware.ts` selalu membaca sesi via `auth.api.getSession` dan me-load `isActive`, `roles`, dan `store` langsung dari database tanpa fallback klaim token.
 - [x] W2 audit pelunasan hilang: diselesaikan di M23 — `backend/src/modules/merchant/merchant-order.service.ts` (`markPaid`) selalu mencatat entri `OrderStatusHistory` saat pelunasan tunai COD dikonfirmasi.
-- [ ] W3 isolasi test: M18 `beforeAll` reseed DB (`m18_real_api_integration.test.ts`) + jalan paralel dengan backend test = flaky. Fix: gunakan DB test terpisah atau akun fixture tanpa `clearAllTables` (gap G5).
+- [x] W3 isolasi test: diselesaikan (`b3e1353`, gap G5) — `m18_real_api_integration.test.ts` tidak lagi menjalankan `seed:demo` otomatis (opt-in `ALLOW_DESTRUCTIVE_TEST_SEED=true`).
 - [x] W4 Flutter real roadmap: selesai di M24 — seluruh 9 service (`auth`, `catalog`, `cart`, `checkout`, `orders`, `merchant`, `social`, `admin`, `upload`) sudah dual-mode dengan `Dio` + Better Auth + `flutter test` 30/30.
-- [ ] W5 voucher limit seed: `HEMAT5K` seed tanpa `usage_limit`, jadi uji persist hanya uji increment, bukan penolakan limit. Fix: seed/test voucher berlimit + uji tolak saat habis (gap G6).
+- [x] W5 voucher limit seed: diselesaikan (`b3e1353`, gap G6) — `HEMAT5K` memiliki `usage_limit: 100` di JSON web & Flutter serta dipetakan `seed-demo.ts`.
 
 ## M22 — Refactor `api-spec/` + Web Frontend (Zustand, Axios, Oxlint)
 
@@ -293,18 +293,18 @@ Bukti 2026-12-20 (M24):
 - [x] Perjelas tombol upload/hapus dan bersihkan teks bantu logo toko (`f734fc5`).
 - [x] Daftar akun demo seeder terpisah di `docs/demo-accounts.md` (`0728851`).
 
-## Backlog Aktif / Gap Terbuka (`docs/implementation-audit.md`)
+## Backlog & Status Audit (`docs/implementation-audit.md`)
 
-- [ ] **G1** Seragamkan kontrak `POST /api/v1/uploads`: `sizeBytes`/`mimeType` di backend vs `size`/`mime_type` di `api-spec/` & web.
-- [ ] **G2** Tambah endpoint CRUD `/admin/categories*` di backend (saat ini mock-only).
-- [ ] **G3** Putuskan & selesaikan `adminService.sendPasswordRecovery` (saat ini mock-only).
-- [ ] **G4** Pasang/tinjau guard `requireMerchant` (`store.status === 'ACTIVE'`) di `merchant.routes.ts`.
-- [ ] **G5 (W3)** Isolasi test `m18_real_api_integration.test.ts` tanpa `seed:demo` destruktif.
-- [ ] **G6 (W5)** Tambah `usage_limit` pada voucher mock `HEMAT5K` (web & Flutter parity).
-- [ ] **G7** Tambah agregat `avg_rating` / `review_count` riil di `GET /products` untuk mengganti rating deterministik `ProductCard`.
-- [ ] **G8** Pantau deprecation KGP `flutter_image_compress_common` untuk kompatibilitas Flutter mendatang.
-- [ ] **G9** Hapus `continue-on-error: true` job `flutter-quality` di `.github/workflows/ci.yml`.
-- [ ] **G10** Perbaiki label statis `27 varian sama` di `scripts/demo-e2e.sh:33` menjadi hitungan dinamis (42 varian).
+- [x] **G1** Seragamkan kontrak `POST /api/v1/uploads` ke `snake_case` (`size`, `mime_type`) di backend & Flutter (`0c76da7`).
+- [x] **G2** Tambah endpoint CRUD `/admin/categories*` di backend + OpenAPI/Bruno + integrasi web (`0c76da7`).
+- [x] **G3** Hapus delegasi mock `adminService.sendPasswordRecovery` pada mode real; arahkan ke `/forgot-password` hingga mailer SMTP aktif (`5ae56b9`).
+- [x] **G4** Pasang guard `requireMerchant` (`store.status === 'ACTIVE'`) di mutasi `merchant.routes.ts` & upload `products` (`0c76da7`).
+- [x] **G5 (W3)** Isolasi test `m18_real_api_integration.test.ts` tanpa `seed:demo` destruktif otomatis (`b3e1353`).
+- [x] **G6 (W5)** Tambah `usage_limit: 100` pada voucher mock `HEMAT5K` (web & Flutter parity + `seed-demo.ts`) (`b3e1353`).
+- [x] **G7** Tampilkan rating & jumlah ulasan riil di `ProductCard` web & Flutter tanpa angka deterministik (`5ae56b9`).
+- [ ] **G8** Pantau deprecation KGP `flutter_image_compress_common` untuk kompatibilitas Flutter mendatang (upstream non-blocking).
+- [x] **G9** Hapus `continue-on-error: true` job `flutter-quality` di `.github/workflows/ci.yml` (`b3e1353`).
+- [x] **G10** Perbaiki label statis `27 varian sama` di `scripts/demo-e2e.sh:33` menjadi hitungan dinamis `42 varian sama` (`b3e1353`).
 
 ## Definition of Done demo akhir
 

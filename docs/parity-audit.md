@@ -22,7 +22,7 @@ Tanggal audit diperbarui: 2026-12-21. Admin (M7) web-only by design; Android tid
 | Kategori/Toko/Produk/Varian | `frontend/src/mocks/*.json` | `flutter/assets/mocks/*.json` | 5 cat, 4 store, 24 prod, 42 var (parity terverifikasi `demo-e2e.sh`) |
 | Gambar produk | `frontend/public/images/products/` | `flutter/assets/images/products/` | **24 file `.jpg`** identik + fallback error |
 | Avatar civitas | `frontend/public/images/avatars/*.svg` | `flutter/assets/images/avatars/*.png` | 6 avatar identik (konversi 256×256 `.png`) |
-| Rating `ProductCard` | Deterministik dari ID produk | `core/utils/rating.dart` (deterministik) | Parity sementara dengan FE; detail produk sudah memakai rating ulasan riil |
+| Rating `ProductCard` | Ulasan riil (`rating`, `review_count` atau `"Belum ada ulasan"`) | `core/utils/rating.dart` (ulasan riil) | Parity penuh web & Flutter (tanpa rating sintetis) |
 
 ## Layar & Fitur M1–M7
 
@@ -38,7 +38,6 @@ Tanggal audit diperbarui: 2026-12-21. Admin (M7) web-only by design; Android tid
 
 ## Gap Tersisa
 
-1. Rating pada `ProductCard` masih deterministik (mengikuti FE saat ini); detail produk sudah memakai rating ulasan riil.
-2. Kontrak `POST /uploads` mismatch (`sizeBytes`/`mimeType` di backend vs `size`/`mime_type` di `api-spec/` & web) — tercatat di [implementation-audit.md](implementation-audit.md).
-3. `admin/categories` CRUD dan `adminService.sendPasswordRecovery` belum ada di backend (masih fallback mock).
-4. Uji visual/interaktif manual di perangkat Android fisik saat HP tersambung USB (`adb reverse tcp:3000 tcp:3000 && adb install -r flutter/build/app/outputs/flutter-apk/app-debug.apk`).
+1. Peringatan Gradle KGP deprecation dari plugin `flutter_image_compress_common` (G8 — non-blocking, dipantau upstream).
+2. Pengiriman email reset kata sandi otomatis (baik mandiri maupun dari tombol recovery admin) menunggu integrasi mailer SMTP di produksi.
+3. Uji visual/interaktif manual di perangkat Android fisik saat HP tersambung USB (`adb reverse tcp:3000 tcp:3000 && adb install -r flutter/build/app/outputs/flutter-apk/app-debug.apk`).

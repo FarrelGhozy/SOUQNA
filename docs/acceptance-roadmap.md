@@ -16,8 +16,8 @@
 | Checkout split multi-toko & voucher `round100` | Dual-mode | Dual-mode | Live (atomik `$transaction`) |
 | COD 2-langkah (`confirm-received` → `mark-paid`) | Dual-mode | Dual-mode | Live (`RECEIVED_BY_BUYER`) |
 | Wishlist / review selesai / chat purge 7 hari | Dual-mode | Dual-mode | Live |
-| Merchant CRUD & KPI `completed+paid` | Dual-mode | Dual-mode | Live *(gap G4 guard `requireMerchant`)* |
-| Admin web (8 halaman) | Dual-mode | Tidak ada (by design) | Live *(gap G2 `admin/categories`, G3 `sendPasswordRecovery`)* |
+| Merchant CRUD & KPI `completed+paid` | Dual-mode | Dual-mode | Live (`requireMerchant` aktif) |
+| Admin web (8 halaman, CRUD kategori live) | Dual-mode | Tidak ada (by design) | Live *(recovery admin menunggu mailer SMTP)* |
 | Hapus akun (admin) + anonimisasi | Dual-mode | Tidak ada (by design) | Live (`DELETE /admin/users/:id`) |
 | Payment gateway digital / kurir / AI | Tidak | Tidak | Out of scope |
 
@@ -34,9 +34,6 @@
 
 ## 3. Prioritas Berikutnya
 
-- Seragamkan kontrak `UploadResult` (`sizeBytes`/`mimeType` vs `size`/`mime_type` — G1).
-- Implementasikan endpoint `/admin/categories*` (G2) dan putuskan alur `sendPasswordRecovery` admin (G3).
-- Tinjau pemasangan `requireMerchant` di `merchant.routes.ts` (G4).
-- Isolasi test integrasi FE `m18_real_api_integration.test.ts` tanpa `seed:demo` (G5).
-- Tambahkan `usage_limit` pada voucher mock `HEMAT5K` (G6) dan agregat rating ulasan riil di `GET /products` (G7).
-- Aktifkan gate ketat CI Flutter setelah stabil (G9).
+- Pantau pembaruan `flutter_image_compress_common` terkait peringatan Gradle KGP (G8).
+- *(Opsional produksi)* Aktifkan mailer SMTP nyata bila ingin mengaktifkan pengiriman email reset password mandiri dan trigger recovery dari panel admin.
+- Uji visual/interaktif langsung di perangkat Android fisik via USB (`adb reverse tcp:3000 tcp:3000 && adb install -r flutter/build/app/outputs/flutter-apk/app-debug.apk`).
