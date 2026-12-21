@@ -1,72 +1,31 @@
-# 1. Produk — SOUQNA
+# Produk & Keputusan Terkunci — SOUQNA
 
-> Disarikan dari `SOUQNA_MVP.md` §1–§3. Detail penuh tetap di file root.
+## 1. Ringkasan Produk
 
-## Ringkasan
+SOUQNA adalah marketplace kampus dan UMKM civitas akademika Universitas Darussalam Gontor. Seluruh transaksi menggunakan **COD Kampus** (uang tunai saat serah terima di area kampus atau diantar merchant), tanpa payment gateway atau kurir pihak ketiga.
 
-Marketplace kampus + UMKM sekitar. Pola marketplace modern dengan scope kecil
-untuk proyek akademik Web & Android, dikerjakan dengan standar produk nyata:
-alur jelas, data konsisten, UI rapi, dan kualitas terukur.
+## 2. Stack Aktif (Pasca-M26)
 
-- Web: React + Vite + React Router (runtime Bun), HTTP: Axios
-- Android: Flutter, HTTP: Dio
-- Backend: Bun + Elysia.js + Prisma ORM + MySQL 8.0 (aktif M16–M18)
-- Auth: Native JWT (access 15 mnt + refresh 30 hari, rotation + reuse detection); Google = target M19
-- File: Local disk / S3-compatible (`STORAGE_DRIVER`). Scheduler: cleanup chat 7 hari.
-- Tema: Biru UNIDA Gontor (`docs/design-system.md`).
-
-Tanpa payment gateway. COD: bayar tunai saat serah terima, merchant menandai
-lunas manual.
-
-Browsing katalog tanpa login. Login wajib untuk: checkout, wishlist, chat,
-ulasan, jadi merchant.
-
-## Tujuan
-
-1. Katalog + kategori + pencarian + detail + variasi + stok.
-2. Checkout multi-merchant dalam 1 proses.
-3. Pecah jadi 1 order per toko.
-4. Merchant kelola toko/produk/variasi/stok/pesanan.
-5. Status pesanan & status bayar COD terpisah.
-6. Wishlist, chat teks, ulasan, voucher, admin sederhana.
-7. Web & Android pakai backend + DB bisnis yang sama.
-
-## Tidak termasuk MVP
-
-Payment gateway/QRIS/VA, kurir eksternal/GPS, ekspedisi nasional, chat
-gambar/video/voice, multi-toko per akun, variasi lintas-kombinasi kompleks,
-AI/rekomendasi/iklan/flash-sale/loyalty, iOS wajib, moderasi AI, dark mode.
-
-## Prinsip
-
-- Sederhana, bisa didemo, tetapi tidak asal jadi.
-- Backend sumber kebenaran harga/stok/auth/voucher/status.
-- Validasi server wajib; validasi UI saja tidak cukup.
-- Web/Android tidak akses tabel bisnis langsung — lewat API.
-- Jangan perluas scope sebelum M9–M12 stabil.
-- Status kapabilitas harus jujur: mock vs target backend.
-
-## Keputusan terkunci (ringkas)
-
-| Topik | Keputusan |
+| Lapisan | Teknologi |
 |---|---|
-| Pendaftaran | Terbuka, tanpa pre-input admin |
-| Login | Email/password Native JWT; Google = target M19 |
-| Browsing | Tanpa login boleh |
-| Transaksi | Wajib login |
-| Peran | 1 akun = pembeli + merchant |
-| Aktivasi merchant | Otomatis setelah form toko valid; 1 akun 1 toko |
-| Variasi | Harga+stok per variasi |
-| Keranjang | Multi-merchant, per user |
-| Checkout | 1 grup `checkouts` → N `orders` (1 per toko) |
-| Pembayaran | COD saja; lunas ditandai merchant setelah terima tunai |
-| Selesai | `received_by_buyer` + `paid` dua-duanya |
-| Pemenuhan | Ambil sendiri / diantar merchant; biaya ditentukan merchant |
-| Voucher | Admin saja |
-| Chat | Teks saja, pesan auto-hapus 7 hari, thread tetap ada |
-| Ulasan | Hanya untuk item order `completed`, 1 ulasan per order-item |
-| Wishlist | Per akun |
-| Reset password | Admin picu email recovery; admin tidak lihat password |
-| Hapus user | Cek order aktif dulu; riwayat selesai dipertahankan anonim; email boleh daftar lagi; toko lama tidak pulih |
-| Admin | Users, kategori, moderasi produk, orders, voucher; bukan pemroses pembayaran |
-| Tema | Biru UNIDA Gontor; gold hanya aksen |
+| Web Frontend | React `19.3.1`, Vite `8.3.5`, React Router `7.18.5`, TypeScript `7.0.2`, Zustand `5.1.0`, Axios `1.21.0`, Bun `1.5.0` |
+| Mobile & Web App | Flutter `3.47.9` / Dart `3.13.7`, Dio `5.11.1`, `google_sign_in` `7.2.0`, `image_picker` `1.2.4`, `flutter_image_compress` `2.5.1` |
+| Backend REST API | Bun `1.5.0`, Elysia.js `1.4.32`, TypeBox, Prisma ORM `6.4.1`, MySQL `8.0` |
+| Autentikasi | **Better Auth** `1.7.30` (Argon2id via `Bun.password`, cookie sesi + Bearer `set-auth-token`, Google OAuth Web & native `idToken` Android, reset password mandiri `/auth/request-password-reset`) |
+| Media Storage | **S3-only, WebP-only** (`@aws-sdk/client-s3`) dengan kompresi client-side Web & Flutter dan validasi magic bytes di server |
+| Kontrak API | Single Source of Truth di [../api-spec/README.md](../api-spec/README.md) (OpenAPI 3.1.0 + Bruno OpenCollection YAML) |
+| Tema Visual | Biru UNIDA Gontor (`#0B2A4A`, `#1E6091`, `#D4AF37`) — [design-system.md](design-system.md) |
+
+## 3. Keputusan Produk yang Dikunci
+
+1. **COD saja**: metode bayar tunggal `COD`; status pelunasan terpisah (`unpaid` / `paid`). Penyelesaian pesanan membutuhkan 2 langkah eksplisit (`confirm-received` oleh pembeli → `mark-paid` oleh penjual).
+2. **1 akun maksimal 1 toko**: setiap pengguna dapat bertindak sebagai pembeli sekaligus membuka satu gerai merchant (peralihan mode terpusat di halaman profil `/me`).
+3. **Multi-toko split checkout**: 1 checkout dengan keranjang dari N toko otomatis dipecah menjadi N pesanan per toko dengan alokasi diskon voucher proporsional dibulatkan `round100`.
+4. **Reset password mandiri**: pengguna mengajukan reset password melalui `POST /api/v1/auth/request-password-reset` (token diverifikasi via `POST /api/v1/auth/reset-password`).
+5. **Seluruh unggahan gambar WebP-only ke S3**: logo toko, foto produk, dan foto profil kustom dikompres di klien menjadi `image/webp` dan diunggah langsung ke `POST /api/v1/uploads` tanpa input URL teks manual.
+6. **Tanpa elemen visual bernuansa AI**: tidak ada logo/ikon AI, pill status/tag hero, kotak pembungkus ikon, atau garis aksen warna samping/atas pada kartu.
+7. **Data historis immutable**: item order dan identitas serah terima disimpan sebagai snapshot; penghapusan produk yang sudah memiliki order berubah menjadi `HIDDEN`.
+
+## 4. Di Luar Scope Saat Ini
+
+- Payment gateway digital (QRIS/VA/e-wallet), kurir pihak ketiga, push notification real-time, fitur AI, multi-toko per akun, dan migrasi `admin/categories` / `sendPasswordRecovery` live (tercatat di [implementation-audit.md](implementation-audit.md)).

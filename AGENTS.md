@@ -5,94 +5,64 @@ Aturan kerja agen di repo ini. Dibaca sebelum mengubah apa pun.
 ## 1. Bahasa & konteks
 
 - Jawab singkat, teknis, Indonesia bila user Indonesia. Tanpa emoji kecuali diminta.
-- Verifikasi dengan baca file + eksekusi (`bun`, tes) bila memungkinkan. Jangan klaim tanpa bukti.
+- Verifikasi dengan baca file + eksekusi (`bun`, `flutter`, tes) bila memungkinkan. Jangan klaim tanpa bukti.
 - Jika dokumen dan code berbeda, catat di `docs/implementation-audit.md` lalu perbaiki lewat issue — jangan diam-diam menormalkan bug.
 
-## 2. Prioritas saat ini
+## 2. Status & arsitektur aktif
 
-- **Fokus: `frontend/` + `flutter/` dengan data dummy.** `backend/` + `db/` stub — jangan implementasi backend/DB/Auth real kecuali user minta eksplisit.
-- Fase M9–M12: dokumentasi/design system → correctness mock + UI web → Flutter/UX → quality/release.
-- Acuan: `SOUQNA_MVP.md` (baseline) + `docs/*.md`. `TODO.md` adalah status kerja aktif.
+- **Seluruh platform (`frontend/`, `backend/`, `flutter/`) aktif dalam mode dual-mode** (mock offline vs backend nyata).
+  - **Backend**: Bun `1.5` + Elysia + Prisma + MySQL `8.0` + **Better Auth** (email/password + Google OAuth + reset password) + **S3-only WebP-only** terstruktur (`POST /api/v1/uploads`).
+  - **Web (`frontend/`)**: React 19 + Vite 8 + React Router 7 + Zustand + Axios (`src/services/*.service.ts`) + kompresi WebP client-side.
+  - **Flutter (`flutter/`)**: Flutter `3.47.9` / Dart `3.13.7` (Android & Web), 9 service modular (`lib/core/services/`), `google_sign_in` v7.2 native Android / redirect Better Auth Web, kompresi WebP client-side.
+  - **Kontrak API SSOT**: `api-spec/` (OpenAPI 3.1 + Bruno OpenCollection YAML `.yml`).
+- Acuan: `SOUQNA_MVP.md` (baseline terkunci, jangan dihapus) + `docs/README.md` + `TODO.md`.
 - Tema visual: **Biru UNIDA Gontor** di `docs/design-system.md`. Jangan menambah warna brand baru tanpa memperbarui dokumen itu.
 
 ## 3. Perintah & runtime
 
 - JS runtime = **Bun** (`bun install`, `bun run dev`, `bunx`). Dilarang campur `npm/npx` untuk `frontend/`/`backend/`.
-- Web dev: `bun --bun vite` sesuai MVP. Flutter: `flutter pub get && flutter run` (SDK belum ada di mesin ini — buat struktur manual saja).
-- Cek instruksi lokal (README/AGENTS per folder) sebelum perintah generik.
-- Quality gate yang tersedia: `cd frontend && bun run build`, `bunx tsc --noEmit`, `./scripts/demo-e2e.sh`.
-- Git commit: Lakukan commit lokal git otomatis per tahap/stage pengerjaan yang stabil (setelah lolos verify) dengan commit message deskriptif.
+- Web dev: `cd frontend && bun run dev` (`http://localhost:5173`). Quality gate: `cd frontend && bun run verify`.
+- Backend dev: `cd backend && bun run dev` (`http://localhost:3000`). Prisma wajib via `bun run prisma:*`. Quality gate: `cd backend && bun run verify`.
+- Flutter: `cd flutter && flutter analyze && flutter test`. Build: `flutter build web --dart-define-from-file=.env` & `flutter build apk --debug --dart-define-from-file=.env`.
+- Parity & spec gate: `bun run api-spec/scripts/validate.ts` dan `./scripts/demo-e2e.sh`.
+- Git commit: lakukan commit lokal per tahap stabil (setelah lolos verify) dengan commit message deskriptif.
 
 ## 4. Struktur & file
 
 - Jangan buat folder `apps/` atau `infra/` baru. Ikuti `docs/repo-structure.md`.
 - Utamakan edit file ada daripada buat baru. Jangan buat file kecuali perlu.
-- Route web terpusat `frontend/src/routes/router.tsx`; guard baca sesi mock lewat `mock-auth.currentSession()`.
-- Parity data: `frontend/src/mocks/*` ↔ `flutter/lib/mocks/*` — ID/slug/harga/stok/status harus sama.
+- Route web terpusat `frontend/src/routes/router.tsx` (`/categories` redirect ke `/search`); guard membaca `useAuthStore` (`guards.tsx`).
+- Parity data: `frontend/src/mocks/*.json` ↔ `flutter/assets/mocks/*.json` — ID/slug/harga/stok/status harus sama.
 - Dokumentasi baru/berubah wajib masuk index `docs/README.md` dan, bila relevan, `TODO.md`.
 
-## 5. Mock-first (wajib)
+## 5. Dual-mode & media (wajib)
 
-- UI dilarang import mock langsung — lewat `api-client` (`frontend/src/lib/api-client.ts`, `flutter/lib/core/api/api_client.dart`) yang return `Promise/Future` + `delay` simulasi.
-- Field snake_case sama seperti kontrak API agar ganti ke backend nyata tinggal ganti transport.
-- Harga/total/voucher dihitung helper (simulasi server), bukan dari input komponen.
-- Gambar remote wajib ada `onError/errorBuilder` fallback.
-- Status data mock tidak boleh bocor antar user: order/cart/ownership harus mengikuti aturan di issue #11.
+- UI dilarang import mock langsung — web lewat `frontend/src/services/*.service.ts`, Flutter lewat `flutter/lib/core/api/api_client.dart` / `core/services/*.dart`.
+- Field kontrak API memakai `snake_case`.
+- Harga/total/voucher dihitung helper (simulasi server di mock), bukan dari input komponen.
+- Seluruh upload gambar (logo toko, foto produk, foto profil kustom) wajib dikompres di klien ke **`image/webp`** sebelum dikirim ke `POST /api/v1/uploads` (tanpa input URL teks manual).
+- Gambar remote wajib punya fallback `onError` (`SafeImage`/`Avatar`) atau `errorBuilder` (`ProductImage`/`AppAvatar`).
+- Data pengguna harus terisolasi per user (`owner_id`, `role`, `buyer_id`).
 
 ## 6. Larangan
 
-- Dilarang taruh secret di `VITE_*`, source Flutter, atau commit `.env`.
-- Dilarang akses tabel bisnis langsung dari klien; semua lewat `api-client`.
-- Dilarang perluas scope (push notif, payment digital, kurir, AI) sebelum M9–M12 stabil.
-- Dilarang menggunakan logo, ikon, atau elemen visual bernuansa AI (seperti Sparkles/bintang AI, wand magic, robot, dsb.) di seluruh UI; SOUQNA adalah marketplace riil civitas kampus tanpa fitur AI.
-- Dilarang mengklaim backend/Auth/DB/Google login selesai selama masih mock.
-- Plan mode: jika aktif, diskusi saja, tulis rencana hanya di `/home/fazy/.opencode/plan` bila diminta.
+- Dilarang taruh secret di `VITE_*`, `flutter/.env`, `--dart-define`, source Flutter/web, atau commit `.env`.
+- Dilarang akses tabel bisnis langsung dari klien; semua lewat REST API `/api/v1` atau adapter mock.
+- Dilarang menggunakan logo, ikon, atau elemen visual bernuansa AI (Sparkles, wand, robot, dsb.), pill kotak dekoratif pada status/tag hero/subtext logo, kotak pembungkus ikon, atau garis aksen warna samping/atas pada kartu.
+- Dilarang menghapus/mereset database produksi atau DB lokal yang berisi akun Google nyata tanpa izin eksplisit user.
+- Dilarang mengklaim fitur/tes selesai tanpa output eksekusi nyata.
 
 ## 7. Gaya kode & UI
 
 - Komentar singkat, tanpa chain-of-thought panjang. Referensi file `path:line` saat tunjuk kode.
-- Web: gunakan token di `frontend/src/styles/tokens.css` (target M10); jangan taruh hex langsung di page/component.
-- Flutter: gunakan theme di `flutter/lib/shared/theme/app_theme.dart` (target M11), bukan `colorSchemeSeed` acak.
-- Status order/pembayaran/pemenuhan memakai label Indonesia, bukan enum mentah.
-- Sertakan loading/empty/error/success state untuk halaman yang memuat data.
-- Jangan memakai `alert()` untuk feedback utama; gunakan toast/alert komponen.
+- Web: gunakan token di `frontend/src/styles/tokens.css`; jangan taruh hex langsung di page/component.
+- Flutter: gunakan theme di `flutter/lib/shared/theme/app_theme.dart` dan `withValues(alpha:)` (bukan `withOpacity`).
+- Navbar aktif memakai warna emas UNIDA (`#D4AF37`) + underline `2px`, tanpa background pill/kotak.
+- Status order/pembayaran/pemenuhan memakai label Indonesia sebagai teks berwarna (bukan pill/enum mentah).
+- Sertakan loading/empty/error/success state untuk halaman yang memuat data; gunakan toast/modal komponen, bukan `alert()`.
 
-## 8. Standar Flow & UX Web Frontend (M14)
+## 8. Standar Kualitas & Keamanan (Wajib)
 
-### 8.1 Alur Kanonik Aplikasi (End-to-End)
-1. **Discovery & Katalog**:
-   - Header sticky: Brand Biru UNIDA + gradient bar, live search, shortcut kategori, counter badge keranjang live, akses profil pengguna dinamis (peralihan mode penjual/admin terpusat di halaman profil, bukan di navbar pembeli).
-   - Home: Hero promo carousel interaktif (banner rotasi & navigasi dot), kategori pill cepat, section "Produk Terlaris & Rekomendasi" dengan badge promo, rating ⭐, wishlist toggle, dan tombol quick-add/pilih varian.
-   - Pencarian: Filter drawer/sidebar responsif (kategori, filter harga min-max, rating bintang, metode penyerahan), dismissal chips untuk filter aktif, pagination/infinite list.
-2. **Detail Produk & Variasi**:
-   - Preview visual produk dengan fallback `onError`.
-   - Varian chips interaktif (sinkronisasi harga/stok instan), quantity counter `[-] n [+]`.
-   - Card informasi toko penjual + link gerai + shortcut chat.
-   - Section ulasan asli civitas kampus dari pesanan `completed`.
-3. **Keranjang & Checkout Multi-Toko (COD Kampus)**:
-   - Keranjang: Dikelompokkan rapi per toko penjual, inline quantity stepper, indikator stok dinamis, ringkasan subtotal.
-   - Checkout terstruktur: Pemilihan metode pemenuhan per toko (ambil di gerai vs diantar merchant), input lokasi kampus, voucher diskon admin terpusat, rincian biaya transparan (1 checkout memecah jadi N order per toko).
-4. **Pelacakan Pesanan (Order Tracking Stepper)**:
-   - Visual timeline stepper 4 tahap: Menunggu Konfirmasi Toko → Diproses Penjual → Siap Diambil / Diantar → Selesai & Lunas.
-   - Rincian serah terima COD: lokasi titik temu di kampus, total uang tunai yang harus disiapkan, tombol aksi kontekstual (Batalkan, Terima Barang, Hubungi Penjual via Chat).
-5. **Mode Toko & Manajemen Merchant / Admin**:
-   - Peralihan konteks penjual & admin terpusat di Halaman Profil (`/me`) tanpa polusi navbar pembeli, dashboard analitik ringkas, manajemen pesanan dengan filter status cepat (Tab: Menunggu, Diproses, Siap, Selesai), dan toggle stok produk instan.
-
-## 9. Kualitas Kode, Keterbacaan Developer & Keamanan (Wajib)
-
-1. **Tidak Berbelit-belit & Efisien (KISS / YAGNI)**:
-   - Hindari over-engineering, abstraksi bertingkat yang tidak perlu, atau wrapping fungsi berlapis tanpa nilai tambah.
-   - Gunakan pendekatan langsung dan idiomatik. Logika bisnis harus to-the-point, modular, dan efisien dalam penggunaan memori dan siklus render React.
-   - Bersihkan kode mati (dead code), variabel yang tidak dipakai, dan fungsi pembungkus yang redundan.
-2. **Keterbacaan Pengembang Manusia (Human-Readable Code)**:
-   - Kode harus mudah dibaca, dipahami, dan dipelihara oleh developer manusia, bukan hanya oleh model AI.
-   - Beri nama variabel, interface, fungsi, dan state secara jelas dan mencerminkan domain bisnis pasar kampus (contoh: `storeBreakdown`, `handleConfirmCancel`, `isOutOfStock`), hindari singkatan cryptic.
-   - Struktur komponen teratur dan konsisten: Imports -> Types/Interfaces -> Deklarasi Komponen -> Hooks/State -> Handlers -> Early Returns (loading/empty/error) -> Render JSX.
-3. **Keamanan & Ketahanan (Security & Robustness)**:
-   - Sanitasi input: Periksa dan batasi input pengguna sebelum parsing atau perhitungan (cegah NaN, desimal tidak wajar, atau parsing crash).
-   - Penanganan Data & Storage: Parsing JSON/storage wajib dibungkus blok try-catch dengan fallback aman untuk mencegah runtime crash.
-   - Guard Otorisasi: Validasi kepemilikan data (`owner_id`, `role`, `buyer_id`) harus ditegakkan di layer logika/API simulasi, bukan sekadar menyembunyikan tombol di antarmuka.
-   - Pencegahan Memory Leak: Setiap `addEventListener` atau timer wajib di-cleanup di return statement `useEffect`.
-   - Tautan eksternal (`target="_blank"`) wajib menyertakan atribut `rel="noreferrer noopener"`.
-
-
+1. **KISS / YAGNI**: hindari over-engineering dan abstraksi bertingkat tanpa nilai tambah; bersihkan dead code.
+2. **Human-Readable Code**: penamaan jelas sesuai domain pasar kampus (`storeBreakdown`, `handleConfirmCancel`, `isOutOfStock`), struktur komponen konsisten.
+3. **Security & Robustness**: sanitasi input numerik (cegah NaN/negatif), bungkus JSON/storage parse dalam `try-catch`, tegakkan guard kepemilikan di backend/adapter, cleanup `addEventListener`/timer di `useEffect`, serta `rel="noreferrer noopener"` pada tautan `target="_blank"`.

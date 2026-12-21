@@ -1,3 +1,5 @@
+> **[ARSIP HISTORIS — SNAPSHOT M12]** Catatan rilis demo mock-first `v1.0.0-demo` (sebelum backend live, Better Auth, Flutter parity penuh, dan S3 WebP). Status terkini lihat [../../README.md](../../README.md) dan [../../TODO.md](../../TODO.md).
+
 # Release Notes — SOUQNA v1.0.0-demo
 
 Versi rilis demo mock-first aplikasi **SOUQNA — Pasar Kita UNIDA Gontor**.

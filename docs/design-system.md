@@ -1,8 +1,7 @@
 # Design System — SOUQNA
 
-Acuan visual dan komponen untuk web (`frontend/`) dan Android (`flutter/`).
-Dokumen ini berlaku untuk fase **UI maturity** setelah baseline mock M0–M8.
-Backend/DB/Auth real tetap di luar scope sampai fase backend dimulai.
+Acuan visual dan komponen untuk web (`frontend/`) dan Flutter (`flutter/`).
+Berlaku lintas platform (dual-mode mock/real) dengan identitas warna **Biru UNIDA Gontor**. Jangan memakai logo/crest UNIDA tanpa izin; palette warna bukan klaim afiliasi resmi.
 
 Prinsip: **rapi, terpercaya, hangat, dan kontekstual kampus/UMKM** — bukan sekadar
 template marketplace. Identitas warna mengacu ke Biru UNIDA Gontor yang diberikan
@@ -37,8 +36,8 @@ Identitas visual SOUQNA mengadopsi empat pilar simbolik:
 
 Varian Asset & File Kanonik:
 - **Favicon & App Icon**: `frontend/public/favicon.svg` (SVG dinamis), `apple-touch-icon.png` (180×180), `favicon.png` (32×32).
-- **Logo Penuh Vertikal**: `frontend/public/images/logo.svg` (SVG vektor murni), `logo-512.png`, `logo-192.png`.
-- **Logo Horizontal**: `frontend/public/images/logo-horizontal.svg` (latar terang), `logo-horizontal-white.svg` (latar gelap).
+- **Logo Horizontal Web**: memakai asset PNG (`logo-mark*.png` + `logo-text*.png`) di `frontend/src/components/ui/SouqnaLogo.tsx` (selaras dengan Flutter).
+- **Logo Penuh Vertikal**: `frontend/public/images/logo.svg`, `logo-512.png`, `logo-192.png`.
 - **Lambang Mark Saja**: `frontend/public/images/logo-mark.svg`.
 - **Komponen Web React**: `frontend/src/components/ui/SouqnaLogo.tsx` (`<SouqnaLogo />` & `<SouqnaMark />`).
 - **Komponen Flutter**: `flutter/lib/shared/widgets/souqna_logo.dart` (`SouqnaLogo` & `SouqnaMark`).
@@ -158,19 +157,19 @@ Jangan memakai shadow besar pada daftar panjang; gunakan border.
 
 ## 5. Layout dan breakpoint
 
-| Breakpoint | Lebar | Perilaku |
+| Breakpoint Web | Lebar | Perilaku |
 |---|---:|---|
-| Mobile | < 640 px | 1 kolom, bottom nav, filter collapsible |
-| Tablet | 640–1023 px | 2 kolom, nav ringkas |
-| Desktop | ≥ 1024 px | Container 1200 px, sidebar merchant/admin |
-| Wide | ≥ 1280 px | Container maksimal 1280 px |
+| Mobile | < 640 px | Grid 2 kolom, bottom nav, filter drawer, `BenefitHighlights` disembunyikan |
+| Tablet | 640–1023 px | Grid 3 kolom, nav ringkas |
+| Desktop | ≥ 1024 px | Container 1200 px, grid 4 kolom, navigasi top bar tunggal |
 
 Aturan:
 
 - Container publik: max-width 1200 px, padding horizontal 16 px (mobile) / 24 px.
-- Grid produk: 2 kolom (mobile), 3 (tablet), 4–5 (desktop).
+- Grid produk web: 2 kolom (`<640px`), 3 (`>=640px`), 4 (`>=1024px`). Flutter: 2/3/4/5 adaptif.
 - Auth: panel brand + form; mobile hanya form.
-- Merchant/admin: sidebar 240 px di desktop, drawer/tab di mobile.
+- Merchant/admin web: navigasi terpusat di top bar (tanpa sidebar desktop).
+- Flutter HP landscape (`height < 520px`): otomatis memakai `BottomNavigationBar` + `AppBar` `48px` (tanpa `NavigationRail` agar bebas overflow).
 - Checkout/cart: konten + ringkasan sticky di desktop; stacked di mobile.
 - Header publik: tinggi 64 px; mobile memakai bottom nav 5 tab.
 - Tidak boleh ada horizontal scroll pada 320–390 px.
@@ -246,19 +245,16 @@ Jangan menampilkan enum mentah ke pengguna.
 
 ### 6.6 Navigasi
 
-- Web publik desktop: header navy, wordmark putih, link putih, active gold.
+- Web publik desktop: header navy, logo putih, menu aktif teks emas (`#D4AF37`) + **garis bawah `2px`** tanpa background pill/kotak.
 - Web publik mobile: bottom nav 5 tab: Beranda, Cari, Keranjang, Pesanan, Akun.
-- Lockup logo topbar (web + Flutter harus sama):
-  - Web: `<SouqnaLogo variant="horizontal" theme="dark" size="md" subtext="UNIDA Gontor" />`
-    (`frontend/src/layouts/layouts.tsx`), mark 28 px + wordmark 21 px putih + subtext putih 70%.
-  - Flutter: `SouqnaLogo(size: SouqnaLogoSize.md, isDark: true, subtext: 'UNIDA Gontor')`
-    (`flutter/lib/app/bottom_nav.dart`), mark 26 px + wordmark 20 px putih + subtext putih 70%.
-  - Jangan memakai `size.sm` di topbar; `sm` terlalu kecil di HP dan membuat
-    mark terlihat buram. Tinggi AppBar Flutter 64 px mengikuti header web 64 px.
-- Merchant/admin desktop: sidebar navy; item aktif memakai background biru gelap
-  dan indikator gold di kiri.
-- Flutter: `NavigationBar`/`BottomNavigationBar` 5 tab; AppBar navy.
-- Fokus keyboard harus terlihat; skip link “Lewati ke konten” di web.
+- Lockup logo topbar (web + Flutter konsisten tanpa `subtext` agar rapi):
+  - Web: `<SouqnaLogo ... />` di `frontend/src/layouts/Header.tsx`.
+  - Flutter: `SouqnaLogo(size: SouqnaLogoSize.md, isDark: true)` di `flutter/lib/app/bottom_nav.dart`.
+  - Tinggi header web 64 px; AppBar Flutter 64 px (48 px pada HP landscape pendek).
+- Merchant/admin web desktop: top bar navy dengan underline emas pada menu aktif (tanpa sidebar).
+- Flutter: `BottomNavigationBar` (HP & landscape pendek) / `NavigationRail` tanpa pill + underline emas `2px` di bawah label aktif (tablet/desktop).
+- Fokus keyboard terlihat; skip link “Lewati ke konten utama” di web.
+- **Standar Kebersihan Visual (M25)**: status order/produk/toko berupa **teks murni berwarna tanpa pill/kotak** (kecuali overlay di atas foto produk); ikon **tanpa kotak pembungkus**; kartu **polos tanpa garis aksen warna samping/atas**; tag hero & subtext logo **tanpa pill**.
 
 ### 6.7 Tabel dan dashboard
 
@@ -273,9 +269,8 @@ Jangan menampilkan enum mentah ke pengguna.
 
 ### 7.1 Publik
 
-- **Beranda:** hero singkat + CTA, kategori, produk terbaru, produk tersedia.
-- **Pencarian:** search, filter chip, sort, grid, pagination; filter sticky di desktop.
-- **Kategori:** grid card kategori dengan deskripsi singkat.
+- **Beranda:** hero slider `translate3d` + CTA, search cepat (tanpa label `"Pencarian Cepat:"`), `BenefitHighlights` (disembunyikan di `<= 640px`), kategori pill cepat, produk terbaru & tersedia.
+- **Pencarian:** search, filter chip, sort, grid, pagination; filter sticky di desktop, drawer di mobile (rute `/categories` publik dialihkan ke `/search`).
 - **Detail produk:** 2 kolom desktop (gambar + info), 1 kolom mobile; varian,
   stok, harga, toko, wishlist, chat, ulasan.
 - **Detail toko:** header toko, status, metode pemenuhan, produk toko.
@@ -429,7 +424,7 @@ utama harus tetap token di atas.
 - Tampilkan skeleton saat memuat daftar.
 - Beri umpan balik sukses/gagal yang jelas.
 - Uji 390 px, 768 px, 1280 px.
-- Pertahankan kontrak `api-client` dan field snake_case.
+- Pertahankan kontrak service (`frontend/src/services/*.service.ts` / `flutter/lib/core/services/*.dart`) dan field `snake_case`.
 
 **Don't**
 
@@ -445,12 +440,11 @@ utama harus tetap token di atas.
 
 ## 11. Checklist adopsi
 
-- [ ] Token web tersedia dan tidak ada hex liar di page/component.
-- [ ] Komponen dasar web tersedia dan dipakai ulang.
-- [ ] Header/sidebar/bottom nav responsif.
-- [ ] Flutter `ThemeData` memakai palette UNIDA.
-- [ ] Semua status memakai label dan badge.
-- [ ] Loading, empty, error, success state ada di halaman utama.
-- [ ] Kontras dan fokus keyboard lolos audit.
-- [ ] Uji viewport 390/768/1280 dan emulator Android.
-- [ ] Screenshot before/after dilampirkan di issue/PR.
+- [x] Token web tersedia (`frontend/src/styles/tokens.css`) dan tidak ada hex liar di page/component.
+- [x] Komponen dasar web tersedia dan dipakai ulang (`frontend/src/components/ui/`).
+- [x] Header/top bar/NavigationRail/bottom nav responsif (termasuk HP landscape).
+- [x] Flutter `ThemeData` memakai palette UNIDA (`flutter/lib/shared/theme/app_theme.dart`).
+- [x] Semua status memakai label Bahasa Indonesia sebagai teks berwarna (tanpa pill).
+- [x] Loading, empty, error, success state ada di halaman utama.
+- [x] Kontras dan fokus keyboard teraudit (`docs/accessibility-audit.md`).
+- [x] Uji viewport `360–1280px` & landscape `800×360` / `844×390` via widget test & Playwright.

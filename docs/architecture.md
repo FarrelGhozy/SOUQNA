@@ -1,99 +1,50 @@
-# 3. Arsitektur
+# Arsitektur Sistem — SOUQNA
 
-> Dokumen acuan arsitektur sistem SOUQNA. Backend & Database menggunakan stack mandiri berbasis Bun + Elysia.js + Prisma ORM + MySQL dengan abstraksi Dual Storage (Local/S3) serta kontainerisasi Docker yang portabel.
+SOUQNA adalah platform marketplace civitas akademika Universitas Darussalam Gontor (UNIDA Gontor) dengan metode pembayaran **COD Kampus** (tunai fisik). Arsitektur repositori berjalan **dual-mode** (`mock` offline vs `real` backend live) di Web dan Flutter.
 
-## 3.1 Komponen Sistem
+## 1. Gambaran Sistem
 
-| Komponen | Teknologi | Status / Peran |
-|---|---|---|
-| **Web Frontend** | React 19 + Vite + React Router (Bun) | Demo mock aktif, siap transisi ke HTTP |
-| **HTTP Web Client** | Axios | Terpasang, siap diarahkan ke `/api/v1` |
-| **Mobile Android** | Flutter | Demo mock aktif, parity data lengkap |
-| **HTTP Mobile Client** | Dio | Terpasang, siap diarahkan ke `/api/v1` |
-| **Backend Runtime** | Bun | Runtime performa tinggi & ekosistem TypeScript native |
-| **Backend Framework** | Elysia.js | REST API framework performa tinggi berbasis Web Standards |
-| **ORM & Data Layer** | Prisma ORM | Tipe data aman (type-safe), migrasi & seeding terpadu |
-| **Database** | MySQL 8.0 | Standar RDBMS, container Docker terisolasi & portabel |
-| **Storage Engine** | Dual-Driver (Local Disk / S3-Compatible) | Simpan di filesystem lokal (default) atau beralih ke S3 via `.env` |
-| **Autentikasi** | Native JWT + Argon2id | Mandiri tanpa vendor-lockin, rotasi refresh token di DB |
-| **Dokumentasi API** | Elysia Swagger (OpenAPI 3.0) | Dokumentasi interaktif Swagger UI & skema OpenAPI terpusat |
-| **Scheduler** | Bun Timer / Cron Job | Pembersihan pesan chat otomatis setelah 7 hari |
+```mermaid
+flowchart LR
+  Web["Web App (React 19 + Vite + Zustand + Axios)"]
+  Flt["Flutter App (Android & Web + Dio)"]
+  CompW["WebP Compressor (Canvas API)"]
+  CompF["WebP Compressor (flutter_image_compress)"]
+  API["Backend API (Bun 1.5 + Elysia.js)"]
+  BA["Better Auth (Email/Password + Google OAuth)"]
+  DB[("MySQL 8.0 (Prisma ORM)")]
+  S3[("S3-Compatible Storage (WebP-only)")]
 
-## 3.2 Data Flow Saat Ini (Mock)
-
-```text
-Halaman Web / Layar Flutter
-   │  (hanya melalui api-client)
-   ▼
-frontend/src/lib/api-client.ts  ◄── mocks/*.ts
-flutter/lib/core/api/api_client.dart ◄── mocks/*.dart
-   │
-   ├── localStorage (web) / SharedPreferences (Flutter)
-   ├── Simulasi kalkulasi harga/stok/total/voucher di helper
-   └── Latensi realistis (20–80ms)
+  Web --> CompW --> API
+  Flt --> CompF --> API
+  Web -->|"VITE_USE_MOCK=false"| API
+  Flt -->|"USE_MOCK=false"| API
+  API --> BA
+  API --> DB
+  API --> S3
 ```
 
-**Aturan Arsitektur Mock:**
-- UI dilarang mengimpor file `mocks/` secara langsung.
-- `api-client` adalah satu-satunya pintu gerbang data di antarmuka klien.
-- Seluruh bentuk field menggunakan format `snake_case` agar 100% identik dengan respon backend nyata.
+## 2. Lapisan Klien (Dual-Mode)
 
-## 3.3 Target Arsitektur Backend Nyata
+- **Web (`frontend/`)**:
+  - Transport HTTP: Axios (`frontend/src/services/http/axios-instance.ts`) dengan `withCredentials: true`, header `Authorization: Bearer`, dan rotasi header `set-auth-token`.
+  - Layer data: `frontend/src/services/*.service.ts` + mapper `snake_case` di `services/mappers/`.
+  - State global: Zustand (`useAuthStore`, `useCartStore`, `useCheckoutStore`, `useChatStore`, `useWishlistStore`, `useUIStore`).
+  - Mode mock (`VITE_USE_MOCK=true`): `frontend/src/mocks/*.json` + adapter terisolasi `frontend/src/mocks/adapter/*.adapter.ts` dengan persistensi `localStorage` per user.
+  - Media klien: `frontend/src/utils/image-compressor.ts` + `frontend/src/components/common/ImageUploadField.tsx`.
+- **Flutter (`flutter/`)**:
+  - Transport HTTP: Dio (`flutter/lib/core/network/dio_client.dart`) dengan adapter Web (`withCredentials: true`) dan mobile (`Bearer` + `set-auth-token` di `SharedPreferences`).
+  - Layer data: 9 service modular di `flutter/lib/core/services/` (`auth`, `catalog`, `cart`, `checkout`, `orders`, `merchant`, `social`, `admin`, `upload`) dibungkus facade `core/api/api_client.dart`.
+  - Auth hybrid: `google_sign_in: ^7.2.0` (native Android Credential Manager → `idToken` ke `/auth/sign-in/social`) dan redirect OAuth Better Auth (Web + fallback bridge `GET /api/v1/mobile/oauth-callback`).
+  - Mode mock (`USE_MOCK=true`): `flutter/assets/mocks/*.json` + `flutter/lib/core/mocks/mock_store.dart` (`SharedPreferences`).
+  - Media klien: `flutter/lib/core/utils/image_compressor.dart` + `flutter/lib/shared/widgets/image_upload_field.dart`.
 
-```text
-┌──────────────────────┐         ┌──────────────────────┐
-│  Web (Axios Client)  │         │ Flutter (Dio Client) │
-└──────────┬───────────┘         └──────────┬───────────┘
-           │                                │
-           │   Authorization: Bearer <JWT>  │
-           └────────────────┬───────────────┘
-                            ▼
-              ┌───────────────────────────┐
-              │     Elysia.js Backend     │
-              │         (/api/v1)         │
-              ├───────────────────────────┤
-              │ • Rate Limiter & CORS     │
-              │ • Auth Guard & RBAC Macro │
-              │ • TypeBox Schema Validator│
-              │ • Swagger UI (/swagger)   │
-              └─────────────┬─────────────┘
-                            │
-       ┌────────────────────┼────────────────────┐
-       ▼                    ▼                    ▼
-┌──────────────┐     ┌──────────────┐     ┌──────────────┐
-│  Prisma ORM  │     │Storage Driver│     │Scheduled Cron│
-└──────┬───────┘     └──────┬───────┘     └──────┬───────┘
-       │                    │                    │
-       ▼                    ▼                    ▼
-┌──────────────┐     ┌──────────────┐     ┌──────────────┐
-│ MySQL 8.0 DB │     │ Local ./dir  │     │ Purge Chat   │
-│ (Docker/VPS) │     │    atau S3   │     │   > 7 Hari   │
-└──────────────┘     └──────────────┘     └──────────────┘
-```
+## 3. Lapisan Backend (`backend/`)
 
-**Tahapan Transisi ke Backend Nyata:**
-1. Mengalihkan transport di `frontend/src/lib/api-client.ts` dan `flutter/lib/core/api/api_client.dart` ke baseURL backend (`/api/v1`).
-2. Menambahkan interceptor untuk menyisipkan header `Authorization: Bearer <access_token>` dan penanganan refresh token otomatis.
-3. Mempertahankan signature fungsi dan bentuk data agar komponen UI tidak mengalami breaking changes.
-4. Menghapus fallback mock setelah seluruh endpoint stabil dan lolos pengujian integrasi.
-
-## 3.4 Prinsip & Keamanan Wajib
-
-1. **Satu Sumber Kontrak Data**: Kontrak payload API diatur terpusat di `docs/api-contract.md` dan sinkron dengan schema Prisma.
-2. **Kemandirian Infrastruktur**: Database MySQL dapat dijalankan via Docker Container (`docker-compose.mysql.yml`), MySQL bawaan laptop (XAMPP/MySQL Native), atau VPS produksi hanya dengan mengubah konfigurasi di `.env`.
-3. **Validasi Server-Side Mutlak**: Backend tidak boleh mempercayai `user_id`, `role`, harga satuan, total tagihan, diskon voucher, atau status transaksi yang dikirimkan oleh klien. Semua dihitung dan divalidasi ulang di backend.
-4. **Keamanan Kredensial**:
-   - Dilarang menaruh secret di variabel `VITE_*` web atau source code Flutter.
-   - Variabel `.env` tidak boleh di-commit ke Git.
-   - Sandi pengguna di-hash menggunakan algoritma **Argon2id** melalui `Bun.password`.
-5. **Otorisasi & Ownership Guard**:
-   - Pembeli hanya dapat mengakses profil, keranjang, dan pesanan miliknya sendiri.
-   - Merchant hanya dapat mengakses dan memodifikasi pesanan serta produk dari gerai/toko miliknya.
-   - Admin memiliki akses moderasi (status toko, suspend produk, kupon voucher, audit log), tetapi tidak memproses serah terima uang COD fisik.
-6. **Integritas Transaksi Finansial**:
-   - Transaksi checkout, reservasi kuota stok varian, klaim voucher, dan penyelesaian order wajib menggunakan Prisma Interactive Transactions (`prisma.$transaction`).
-   - Riwayat item pesanan (`order_items`) menggunakan snapshot tanpa cascade delete sehingga riwayat pembukuan tetap utuh meskipun akun atau produk dihapus.
-7. **Abstraksi Media & Storage**:
-   - Penyimpanan gambar produk dan avatar memakai modul terisolasi `IStorageService`.
-   - Secara default menyimpan di filesystem lokal (`backend/uploads/`) yang disajikan melalui `@elysiajs/static`.
-   - Dapat dialihkan seketika ke S3-compatible storage (AWS S3, Cloudflare R2, MinIO) dengan mengubah konfigurasi driver di `.env`.
+- **Runtime & Framework**: Bun `1.5` + Elysia.js + validasi TypeBox (`src/app.ts` di-mount di `src/index.ts`).
+- **Database**: MySQL `8.0` via Prisma ORM (`backend/prisma/schema.prisma`), portabilitas Docker (`3307`) / host / VPS via `MYSQL_*` atau `DATABASE_URL` yang dirakit di `src/config/env.ts`.
+- **Autentikasi**: **Better Auth** (`src/lib/auth.ts`) dengan hashing Argon2id via `Bun.password`, tabel `users`, `sessions`, `accounts`, `verifications`, hook `databaseHooks.user.create.after` untuk menyalin avatar Google ke `profiles.avatar_url`, serta middleware `authContext` (`src/middlewares/auth.middleware.ts`).
+- **Media Storage**: **S3-only, WebP-only** (`src/services/storage/s3.driver.ts`), validasi magic bytes `RIFF....WEBP`, struktur key per entitas (`avatars/<userId>/`, `stores/<storeId>/`, `products/<storeId>/<yyyy>/<mm>/`), dan `Cache-Control: public, max-age=31536000, immutable`.
+- **Background Scheduler**: auto-purge pesan chat > 7 hari (`src/index.ts`).
+- **Kontrak API SSOT**: [../api-spec/README.md](../api-spec/README.md) (OpenAPI 3.1.0 + Bruno OpenCollection YAML).
+- **Dokumen rinci**: [storage-strategy.md](storage-strategy.md), [auth-security-spec.md](auth-security-spec.md), [database-mysql-prisma.md](database-mysql-prisma.md), [api-contract.md](api-contract.md).

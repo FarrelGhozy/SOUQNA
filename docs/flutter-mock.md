@@ -16,14 +16,14 @@ flutter/lib/
 ├── core/
 │   ├── api/api_client.dart      # Facade tipis yang mempertahankan kontrak lama
 │   ├── auth/mock_auth.dart      # Sesi + TokenStorage + persistensi override profil
-│   ├── config/app_config.dart   # Konfigurasi --dart-define (USE_MOCK, API_BASE_URL, OAUTH_SCHEME)
+│   ├── config/app_config.dart   # Konfigurasi --dart-define (USE_MOCK, API_BASE_URL, OAUTH_SCHEME, GOOGLE_WEB_CLIENT_ID)
 │   ├── mappers/                 # auth_mapper.dart, order_mapper.dart
 │   ├── mocks/mock_store.dart    # Persistensi cart/stock/voucher/wishlist/store lokal
 │   ├── models/app_models.dart
 │   ├── network/                 # api_exception, dio_client, token_storage, dio_adapter_{stub,web}
-│   ├── services/                # auth, catalog, cart, checkout, orders, merchant, social, admin
+│   ├── services/                # auth, catalog, cart, checkout, orders, merchant, social, admin, upload
 │   ├── state/app_state.dart     # CartState, WishlistState, ChatState
-│   └── utils/                   # chat_helpers, date_id, money, rating
+│   └── utils/                   # chat_helpers, date_id, image_compressor, money, rating
 ├── features/
 │   ├── auth/screens/            # login, register, reset_password, profile
 │   ├── catalog/screens/         # home, search, product_detail, store_detail
@@ -37,11 +37,11 @@ flutter/lib/
     ├── theme/app_theme.dart     # Token warna Biru UNIDA, Plus Jakarta Sans, label Indonesia
     └── widgets/                 # responsive_layout, product_card, product_image, hero_banner_carousel,
                                  # order_tracking_stepper, status_badge, app_avatar, app_alert, app_toast,
-                                 # confirm_dialog, empty_state, skeleton_box, souqna_logo
+                                 # confirm_dialog, empty_state, image_upload_field, skeleton_box, souqna_logo
 ```
 
 Asset lokal berada di `flutter/assets/mocks/*.json` (mirror `frontend/src/mocks/*.json`),
-`flutter/assets/images/products/` (27 gambar produk), `flutter/assets/images/avatars/`
+`flutter/assets/images/products/` (**24 gambar produk** `.jpg`), `flutter/assets/images/avatars/`
 (6 avatar civitas `.png` 256×256), dan `flutter/assets/fonts/` (`Plus Jakarta Sans` OFL).
 
 ## 2. Aturan parity & responsif
@@ -50,8 +50,8 @@ Asset lokal berada di `flutter/assets/mocks/*.json` (mirror `frontend/src/mocks/
 - Navigasi 5 tab pembeli: Beranda, Cari, Keranjang, Pesanan, Akun. Mode penjual
   (`sellerMode` + `hasStore`) beralih ke Ringkasan, Produk, Pesanan, Toko, Pasar.
 - Breakpoint adaptif (`responsive_layout.dart`):
-  - `< 768px`: `BottomNavigationBar`, grid produk 2 kolom, filter & chat sebagai bottom sheet.
-  - `>= 768px`: `NavigationRail` Navy/Gold, konten terpusat simetris (`ResponsiveContent`),
+  - `< 768px` atau tinggi `< 520px` (termasuk HP landscape `800×360`, `844×390`, `915×412`): `BottomNavigationBar` (`AppBar` `48px` di landscape pendek), grid produk 2 kolom, filter & chat adaptif/scrollable.
+  - `>= 768px && height >= 520px`: `NavigationRail` underline emas `2px` tanpa pill, konten terpusat simetris (`ResponsiveContent`),
     grid 3–5 kolom (`AdaptiveProductGrid`), modal chat terpusat (`maxWidth: 460`).
 - `ProductCard` memakai helper `core/utils/rating.dart` (sementara deterministik
   agar parity dengan FE; akan diganti ulasan riil saat FE ikut berubah).
@@ -84,10 +84,11 @@ cd flutter && flutter build apk --debug --dart-define-from-file=.env
 ./scripts/demo-e2e.sh
 ```
 
-Hasil verifikasi terakhir (2026-12-20):
-- `flutter analyze`: **No issues found!** (0.8s)
-- `flutter test`: **19/19 All tests passed!** (termasuk multi-viewport `360–1280px` & `HeroBannerCarousel`)
-- `flutter build apk --debug --dart-define-from-file=.env`: sukses (`build/app/outputs/flutter-apk/app-debug.apk`, 155M, 67.6s)
+Hasil verifikasi terakhir (2026-12-21):
+- `flutter analyze`: **No issues found!**
+- `flutter test`: **30/30 All tests passed!** (termasuk matriks portrait/landscape `360–1280px` & `image_compressor_test.dart`)
+- `flutter build web --dart-define-from-file=.env`: sukses (`build/web`)
+- `flutter build apk --debug --dart-define-from-file=.env`: sukses (`build/app/outputs/flutter-apk/app-debug.apk`, tanpa NDK)
 - `./scripts/demo-e2e.sh`: **LOLOS** (parity mock, zero secrets, OpenAPI 67 endpoint)
 
 ## 5. Tema UNIDA Gontor

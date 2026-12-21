@@ -42,14 +42,14 @@ lib/
 ├── core/
 │   ├── api/api_client.dart       # Facade tipis yang mendelegasikan ke 8 services
 │   ├── auth/mock_auth.dart       # Sesi + TokenStorage + persistensi override profil
-│   ├── config/app_config.dart    # Baca --dart-define (USE_MOCK, API_BASE_URL, OAUTH_SCHEME)
+│   ├── config/app_config.dart    # Baca --dart-define (USE_MOCK, API_BASE_URL, OAUTH_SCHEME, GOOGLE_WEB_CLIENT_ID)
 │   ├── mappers/                  # auth_mapper.dart, order_mapper.dart
 │   ├── mocks/mock_store.dart     # Persistensi cart/stock/voucher/wishlist/store lokal
 │   ├── models/app_models.dart
 │   ├── network/                  # api_exception, dio_client, token_storage, dio_adapter_{stub,web}
-│   ├── services/                 # auth, catalog, cart, checkout, orders, merchant, social, admin
+│   ├── services/                 # auth, catalog, cart, checkout, orders, merchant, social, admin, upload
 │   ├── state/app_state.dart      # CartState, WishlistState, ChatState
-│   └── utils/                    # chat_helpers, date_id, money, rating
+│   └── utils/                    # chat_helpers, date_id, image_compressor, money, rating
 ├── features/
 │   ├── auth/screens/             # login, register, reset_password, profile
 │   ├── catalog/screens/          # home, search, product_detail, store_detail
@@ -63,7 +63,7 @@ lib/
     ├── theme/app_theme.dart      # ColorScheme Biru UNIDA, font Plus Jakarta Sans, label Indonesia
     └── widgets/                  # responsive_layout, product_card, product_image, hero_banner_carousel,
                                   # order_tracking_stepper, status_badge, app_avatar, app_alert, app_toast,
-                                  # confirm_dialog, empty_state, skeleton_box, souqna_logo
+                                  # confirm_dialog, empty_state, image_upload_field, skeleton_box, souqna_logo
 ```
 
 Seed data dummy Flutter berada di `assets/mocks/*.json` (mirror `frontend/src/mocks/*.json`),
@@ -73,9 +73,13 @@ di `assets/fonts/`.
 ## Aturan
 
 - Parity dengan `frontend/src/mocks/`: id/slug/nama/harga/stok/status sama persis.
-- Navigasi 5 tab pembeli: Beranda, Cari, Keranjang, Pesanan, Akun (adaptif
-  `BottomNavigationBar` di `<768px` dan `NavigationRail` di `>=768px`).
+- Navigasi 5 tab pembeli: Beranda, Cari, Keranjang, Pesanan, Akun (adaptif:
+  `BottomNavigationBar` di `< 768px` atau tinggi `< 520px` seperti HP landscape dengan `AppBar` `48px`,
+  dan `NavigationRail` underline emas `2px` tanpa pill di tablet/desktop `>= 768px && height >= 520px`).
   Merchant via menu akun. Admin disembunyikan (prioritas web).
+- Media & kompresi: seluruh unggahan logo toko, foto produk, dan foto profil kustom memakai
+  `image_picker` + `ImageCompressor` (`flutter_image_compress` → `image/webp`) + `UploadService` +
+  `ImageUploadField`. Tanpa input URL teks manual.
 - Widget hanya mengakses data lewat `core/api/api_client.dart` / services / state
   notifiers. Dilarang akses mock JSON langsung dari widget.
 - Auth lewat `core/auth/mock_auth.dart` + `core/services/auth_service.dart`
@@ -95,8 +99,8 @@ di `assets/fonts/`.
 - **Branch Real (`USE_MOCK=false`)**:
   - Terintegrasi ke backend Elysia + Better Auth lewat `DioClient` (header Bearer +
     rotasi `set-auth-token` di mobile; `BrowserHttpClientAdapter(withCredentials: true)` di Web)
-    untuk seluruh 8 service (`auth`, `catalog`, `cart`, `checkout`, `orders`,
-    `merchant`, `social`, `admin`).
+    untuk seluruh 9 service (`auth`, `catalog`, `cart`, `checkout`, `orders`,
+    `merchant`, `social`, `admin`, `upload`).
   - Android HTTP cleartext hanya diaktifkan pada `android/app/src/debug/` dan
     `src/profile/` (`network_security_config.xml`) agar pengujian via IP Tailscale/LAN
     bebas dilakukan; build `release` tetap HTTPS-only.
@@ -113,8 +117,7 @@ di `assets/fonts/`.
   `withOpacity` (pakai `withValues(alpha:)`).
 - Palette: navy `#0B2A4A`, blue `#1E6091`, blue-hover `#164E77`, gold `#D4AF37`,
   bg `#F1F5F9`, text `#0F172A`.
-- Dilarang memakai ikon/elemen visual bernuansa AI.
-- Status order/pembayaran/pemenuhan memakai label Indonesia lewat `AppTheme` /
-  `StatusBadge`, bukan enum mentah.
+- Dilarang memakai ikon/elemen visual bernuansa AI, pill status/tag, kotak pembungkus ikon, atau garis aksen warna samping/atas kartu.
+- Status order/pembayaran/pemenuhan memakai label Indonesia sebagai teks berwarna lewat `AppTheme` / `StatusBadge`, bukan enum mentah.
 - Semua layar data wajib punya loading/empty/error/success state dan responsif
-  simetris di HP (`360–412px`), tablet (`768–1024px`), dan desktop (`1280px`).
+  simetris di portrait HP (`360–412px`), landscape HP (`800×360`, `844×390`, `915×412`), tablet (`768–1024px`), dan desktop (`1280px`).

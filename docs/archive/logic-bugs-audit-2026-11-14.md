@@ -1,3 +1,5 @@
+> **[ARSIP HISTORIS — RESOLVED M19–M24]** Dokumen ini adalah snapshot audit pra-perbaikan (2026-11-14) dan beberapa path file lama di dalamnya sudah dipindahkan/dihapus. Status gap aktif kini tercatat di [../implementation-audit.md](../implementation-audit.md) dan [../../TODO.md](../../TODO.md).
+
 # Audit Bug Logic & Flow Data SOUQNA — Real Usage
 
 Tanggal: 2026-11-14

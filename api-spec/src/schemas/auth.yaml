@@ -341,10 +341,10 @@ UploadResult:
   properties:
     url:
       type: string
-      example: "https://cdn.example.com/souqna/products/abc123.webp"
+      example: "https://cdn.example.com/souqna/products/store-01/2026/12/abc123.webp"
     key:
       type: string
-      example: "products/abc123.webp"
+      example: "products/store-01/2026/12/abc123.webp"
     size:
       type: integer
       example: 245120

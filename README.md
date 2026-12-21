@@ -1,120 +1,94 @@
-# SOUQNA — Pasar Kita
+# SOUQNA — Pasar Kita (UNIDA Gontor)
 
-Marketplace kampus + UMKM sekitar. COD saja, tanpa payment gateway.
+Marketplace kampus dan unit usaha civitas akademika Universitas Darussalam Gontor. Pembayaran menggunakan **COD (Bayar di Tempat)** saja, tanpa payment gateway eksternal.
 
-Proyek ini adalah **demo mock-first** untuk tugas akhir Web & Android. Web dan
-Flutter memakai data dummy yang sama; backend/DB/Auth real sengaja ditunda.
-Fokus fase berikutnya adalah mematangkan UI/UX, correctness mock, dan quality
-gate — bukan menambah fitur di luar MVP.
+Seluruh aplikasi berjalan **dual-mode** (`mock` offline untuk demo cepat vs `real` terhubung ke backend Elysia + Better Auth + MySQL 8.0 + S3 WebP).
 
-## Status
+## Status Saat Ini
 
 | Area | Status |
 |---|---|
-| Web React + Vite + React Router | **Dual-mode (Mock & Real API)** — modular, Zustand + Axios + UI primitives (M0–M22) |
-| Kontrak API (`api-spec/`) | **Single Source of Truth** OpenAPI 3.1 (67 endpoint) + Bruno OpenCollection (69 request `.yml`) |
-| Flutter Android | Struktur + layar mock M1–M6; SDK siap di CI & workstation |
-| Backend Bun + Elysia + Prisma + MySQL 8.0 | **Aktif M16–M18** — Native JWT, dual-mode mock/real |
-| Auth/DB/Storage real | **Aktif M16–M18** (Google OAuth + recovery email masih target M19) |
-| Tema Biru UNIDA Gontor | Selesai & aktif di web & Flutter (`docs/design-system.md`) |
-| Quality Gates & Test Suite | **Oxlint (0 warning/error), tsc --noEmit, 61 unit tests lolos**, CI GitHub Actions aktif |
+| Web (`frontend/`) | React 19 + Vite 8 + React Router 7 + Zustand + Axios (dual-mode), kompresi gambar WebP client-side, tema Biru UNIDA Gontor (**66 unit test lolos**) |
+| Backend (`backend/`) | Bun 1.5 + Elysia + Prisma + MySQL 8.0, **Better Auth** (email/password + Google OAuth + reset password), **S3-only WebP-only** terstruktur (**87 test lolos**) |
+| Flutter (`flutter/`) | Flutter `3.47.9` / Dart `3.13.7` (Android & Web), dual-mode, 9 service modular, Google Sign-In hybrid (native v7.2 Android / redirect Better Auth Web), kompresi WebP (**30 test lolos**) |
+| Kontrak API (`api-spec/`) | **Single Source of Truth** OpenAPI 3.1.0 (67 endpoint) + Bruno OpenCollection YAML (`opencollection: 1.0.0`, 69 request `.yml`) |
+| Database (`db/` & `docker-compose.mysql.yml`) | MySQL 8.0 via Docker (default port `3307`) atau MySQL host/VPS |
+| Akun Demo Seeder | Lihat [docs/demo-accounts.md](docs/demo-accounts.md) |
+| Audit & Pekerjaan Aktif | [docs/implementation-audit.md](docs/implementation-audit.md) & [TODO.md](TODO.md) |
 
-Rincian gap dan status per kapabilitas: `docs/implementation-audit.md`.
-Pekerjaan aktif: `TODO.md`. Issue: GitHub #9–#21.
+## Peta Dokumentasi
 
-## Dokumen
+- **README per bagian**:
+  - [frontend/README.md](frontend/README.md) — web React + Vite, dual-mode, kompresi WebP, testing.
+  - [backend/README.md](backend/README.md) — server Elysia, Better Auth, Prisma, S3 WebP, seeding, testing.
+  - [flutter/README.md](flutter/README.md) — aplikasi Android & Web, Google Sign-In native v7.2, `adb reverse`/Tailscale, build APK.
+  - [db/README.md](db/README.md) — MySQL 8.0, Docker Compose, init script, migrasi Prisma.
+  - [api-spec/README.md](api-spec/README.md) — OpenAPI 3.1 bundled & koleksi Bruno OpenCollection YAML.
+  - [docs/README.md](docs/README.md) — index seluruh spesifikasi teknis & arsip historis (`docs/archive/`).
+- **Baseline terkunci**: [SOUQNA_MVP.md](SOUQNA_MVP.md) (jangan dihapus/diubah).
+- **Aturan agen**: [AGENTS.md](AGENTS.md), [frontend/AGENTS.md](frontend/AGENTS.md), [flutter/AGENTS.md](flutter/AGENTS.md).
 
-- Baseline terkunci: `SOUQNA_MVP.md` (jangan hapus).
-- Kontrak API SSOT: `api-spec/README.md` (`api-spec/openapi.yaml` + `api-spec/bruno/`), disinkronkan ke `docs/api-contract.md` + `docs/openapi.yaml`.
-- Index kerja: `docs/README.md`.
-- Design system: `docs/design-system.md`.
-- Aturan agen: `AGENTS.md`, `frontend/AGENTS.md`, `flutter/AGENTS.md`.
+## Stack & Versi Utama
 
-## Stack
-
-Versi aktual mengikuti `frontend/package.json` (`frontend/bun.lock`) dan `flutter/pubspec.yaml`.
+Mengikuti `frontend/package.json`, `backend/package.json`, dan `flutter/pubspec.yaml`:
 
 | Komponen | Versi |
 |---|---|
-| Bun | 1.4.4 |
-| React / ReactDOM | 19.3.1 |
-| Vite / plugin React | 8.3.5 / 6.1.2 |
-| React Router DOM | 7.18.5 |
-| Zustand | 5.1.0 |
-| Axios (Web) | 1.21.0 |
-| TypeScript / Oxlint | 7.0.2 / 1.97.0 |
-| Flutter / Dart | target 3.47.8 / 3.13.7 (belum terpasang di mesin ini) |
-| Dio / intl / shared_preferences | 5.11.1 / 0.20.3 / 2.5.6 |
-| Backend | Bun + Elysia.js + Prisma ORM + MySQL 8.0 (aktif M15–M18) |
+| Bun | `1.5.0` |
+| React / ReactDOM / Vite | `19.3.1` / `19.3.1` / `8.3.5` |
+| React Router DOM / Zustand / Axios | `7.18.5` / `5.1.0` / `1.21.0` |
+| TypeScript / Oxlint | `7.0.2` / `1.97.0` |
+| Elysia / Better Auth / Prisma | `1.4.32` / `1.7.30` / `6.4.1` |
+| Flutter / Dart | `3.47.9` / `3.13.7` |
+| Dio / `google_sign_in` / `image_picker` / `flutter_image_compress` | `5.11.1` / `7.2.0` / `1.2.4` / `2.5.1` |
 
-Axios (web) dan Dio (Flutter) adalah transport HTTP real; mode mock vs real
-via `VITE_USE_MOCK` / `useMock` (mock tetap default untuk demo).
-
-## Jalan cepat
+## Jalan Cepat
 
 ```sh
-# Validasi kontrak API Single Source of Truth (OpenAPI + Bruno)
+# 1. Database MySQL 8.0 (Docker, default port 3307)
+docker compose --env-file backend/.env -f docker-compose.mysql.yml up -d
+
+# 2. Backend (Bun + Elysia + Prisma)
+cd backend && cp .env.example .env && bun install
+bun run prisma:generate && bun run prisma:push && bun run seed:demo
+bun run dev          # http://localhost:3000 (Swagger: /swagger, Health: /health)
+bun run verify       # oxlint + tsc + 87 tests
+
+# 3. Frontend Web (Bun + Vite)
+cd frontend && cp .env.example .env && bun install
+bun run dev          # http://localhost:5173
+bun run verify       # oxlint + tsc + 66 unit tests + vite build
+
+# 4. Flutter Android / Web
+cd flutter && cp .env.example .env && flutter pub get
+flutter analyze && flutter test
+flutter run -d chrome --web-port=8080 --dart-define-from-file=.env
+
+# 5. Validasi kontrak & parity end-to-end
 bun run api-spec/scripts/validate.ts
-
-# Web (Bun)
-cd frontend
-bun install
-bun run dev         # http://localhost:5173
-bun run verify      # Jalankan oxlint + tsc --noEmit + 61 unit tests + vite build
-
-# Cek parity & quality gate E2E lengkap
 ./scripts/demo-e2e.sh
-
-# Android (setelah Flutter SDK terpasang)
-cd flutter
-flutter pub get
-flutter run
-flutter analyze
-flutter test
 ```
 
-Login demo web: buka `/login`, masukkan email apa saja atau pilih akun preset
-buyer/merchant/admin. Ini bukan Supabase Auth.
+Reset data demo mock web: hapus key `souqna:*` di `localStorage`. Reset Flutter mock: clear app data / uninstall aplikasi.
 
-Reset data demo web: hapus key `souqna:*` di localStorage lewat DevTools.
-Reset Flutter: clear app data / uninstall aplikasi.
-
-## Struktur
-
-`api-spec/` SSOT kontrak API + Bruno · `frontend/` React+Vite+Router+Zustand+Axios · `flutter/` Android · `backend/` Elysia+Prisma · `db/` pointer MySQL · `docs/` modular.
+## Struktur Repositori
 
 ```text
-api-spec/
-├── openapi.yaml         # Spesifikasi OpenAPI 3.1 terbundel (67 endpoint)
-├── bruno/               # Bruno OpenCollection (69 request + contoh response)
-└── scripts/             # Bundler & validator kontrak OpenAPI <-> Bruno
-
-frontend/src/
-├── components/          # ui/ (primitives reusable) + common/ (SafeImage, StatusBadges, ErrorBoundary)
-├── features/            # Komponen & helper per domain (auth, cart, catalog, chat, checkout, merchant, orders, profile)
-├── layouts/             # AppShell, Header, Footer, MobileBottomNav + Public/Auth/Account/Merchant/Admin
-├── mocks/               # Seed JSON (*.json) & adapter simulasi terisolasi (adapter/*.adapter.ts)
-├── pages/               # Terkelompok per peran (public, auth, buyer, merchant, admin)
-├── routes/              # router.tsx (lazy merchant/admin) + guards.tsx
-├── services/            # Layer API modular (http/, mappers/, *.service.ts)
-├── stores/              # Zustand stores (useAuthStore, useCartStore, useWishlistStore, useCheckoutStore, useChatStore, useUIStore)
-├── styles/              # tokens.css, base.css, components.css, layouts.css
-├── types/               # Tipe domain & API (snake_case)
-└── utils/               # format, pricing, storage
-
-flutter/lib/
-├── app/                 # app.dart + bottom_nav.dart
-├── core/                # api, auth, utils
-├── features/            # layar per fitur
-├── mocks/               # mirror data web
-└── shared/widgets/      # ProductCard + widget bersama
+SOUQNA/
+├── api-spec/                  # SSOT OpenAPI 3.1 (67 endpoint) + Bruno OpenCollection YAML
+├── backend/                   # Bun + Elysia + Better Auth + Prisma + MySQL + S3 WebP
+├── frontend/                  # React 19 + Vite + Zustand + Axios + WebP compressor
+├── flutter/                   # Android & Web + Dio + Google Sign-In native v7.2 + WebP
+├── db/                        # Dokumentasi & acuan database MySQL/Prisma
+├── docker/mysql/init/         # Skrip init charset utf8mb4 container MySQL
+├── docker-compose.mysql.yml   # Compose MySQL 8.0 (default port 3307)
+├── docs/                      # Dokumentasi teknis aktif (+ docs/archive/ historis)
+└── scripts/demo-e2e.sh        # Cek parity mock, guard import, kontrak API, & build web
 ```
 
-## Aturan penting
+## Aturan Utama
 
-- UI **tidak boleh** import `mocks/` langsung; semua lewat `services/`.
-- Field memakai snake_case seperti kontrak API.
-- Harga/total/voucher dihitung helper, bukan input komponen.
-- Gambar remote wajib punya fallback.
-- Jangan commit secret, `.env`, service-role key, atau token.
-- Backend/DB/Auth real tidak dikerjakan sebelum M9–M12 stabil.
+- UI dilarang import `mocks/` langsung; wajib lewat `services/` (web) atau `core/api/api_client.dart` + `core/services/` (Flutter).
+- Seluruh gambar yang diunggah ke S3 wajib dikompres ke **WebP** di klien terlebih dahulu (tanpa input URL teks manual).
+- Field kontrak API memakai `snake_case`; label status UI memakai Bahasa Indonesia.
+- Jangan pernah commit `.env`, secret server, client secret OAuth, atau token.

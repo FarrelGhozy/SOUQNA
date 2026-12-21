@@ -1,61 +1,60 @@
-# ERD — SOUQNA (Prisma & MySQL 8.0)
+# ERD — SOUQNA (MySQL 8.0 / Prisma)
 
-Status: **Spesifikasi Final MySQL & Prisma ORM**. Skema lengkap didefinisikan di `docs/database-mysql-prisma.md` dan akan dimuat di `backend/prisma/schema.prisma`. Mock `frontend/src/mocks/*` ↔ `flutter/lib/mocks/*` memakai nama field `snake_case` yang konsisten.
+Diagram relasi entitas aktual sesuai [../backend/prisma/schema.prisma](../backend/prisma/schema.prisma).
+Data mock JSON parity berada di `frontend/src/mocks/*.json` dan `flutter/assets/mocks/*.json` (persistensi mock Flutter di `flutter/lib/core/mocks/mock_store.dart`).
 
 ```mermaid
 erDiagram
-    USERS ||--o| PROFILES : has
-    USERS ||--o{ USER_ROLES : assigned
-    USERS ||--o{ REFRESH_TOKENS : manages
-    USERS ||--o| STORES : owns
-    STORES ||--o{ PRODUCTS : lists
-    CATEGORIES ||--o{ PRODUCTS : classifies
-    PRODUCTS ||--o{ PRODUCT_VARIANTS : has
-    PRODUCTS ||--o{ PRODUCT_IMAGES : has
-    USERS ||--o{ CART_ITEMS : owns
-    PRODUCT_VARIANTS ||--o{ CART_ITEMS : selected
-    USERS ||--o{ CHECKOUTS : places
-    CHECKOUTS ||--o{ ORDERS : splits_into
-    STORES ||--o{ ORDERS : fulfills
-    ORDERS ||--o{ ORDER_ITEMS : contains
-    ORDERS ||--o{ ORDER_STATUS_HISTORY : records
-    VOUCHERS ||--o{ VOUCHER_REDEMPTIONS : redeemed
-    CHECKOUTS ||--o| VOUCHER_REDEMPTIONS : applies
-    USERS ||--o{ WISHLIST_ITEMS : saves
-    PRODUCTS ||--o{ WISHLIST_ITEMS : wished
-    STORES ||--o{ CONVERSATIONS : receives
-    CONVERSATIONS ||--o{ MESSAGES : contains
-    ORDER_ITEMS ||--o| REVIEWS : reviewed_by
-    USERS ||--o{ ADMIN_AUDIT_LOGS : writes
+  users ||--o| profiles : "1:1"
+  users ||--o{ user_roles : "RBAC"
+  users ||--o{ sessions : "Better Auth"
+  users ||--o{ accounts : "credential/google"
+  users ||--o| stores : "1 user max 1 store"
+  users ||--o{ cart_items : "per user"
+  users ||--o{ checkouts : "SetNull"
+  users ||--o{ orders : "SetNull"
+  users ||--o{ wishlist_items : "wishlist"
+  users ||--o{ reviews : "Restrict"
+  users ||--o{ conversations : "buyer"
+  users ||--o{ messages : "sender"
+  users ||--o{ admin_audit_logs : "admin"
+
+  categories ||--o{ products : "Restrict"
+  stores ||--o{ products : "Cascade"
+  stores ||--o{ orders : "Restrict"
+  stores ||--o{ conversations : "Cascade"
+
+  products ||--o{ product_images : "S3 WebP"
+  products ||--o{ product_variants : "Cascade"
+  products ||--o{ wishlist_items : "Cascade"
+  products ||--o{ order_items : "SetNull"
+  products ||--o{ reviews : "SetNull"
+
+  product_variants ||--o{ cart_items : "Restrict"
+  product_variants ||--o{ order_items : "SetNull"
+
+  checkouts ||--o{ orders : "split N toko"
+  checkouts ||--o| voucher_redemptions : "1 checkout max 1 voucher"
+  vouchers ||--o{ voucher_redemptions : "Restrict"
+
+  orders ||--o{ order_items : "Cascade"
+  orders ||--o{ order_status_history : "Cascade"
+  order_items ||--o| reviews : "1 item 1 review"
+  conversations ||--o{ messages : "auto-purge 7d"
 ```
 
-## Daftar Tabel & Atribut Kunci (MySQL 8.0)
+## Ringkasan Atribut & Constraint Penting
 
-| Tabel | Primary Key / Unique | Atribut Kunci & Tipe Data |
-|---|---|---|
-| `users` | PK `id` (UUID) | `email` (unique), `password_hash` (Argon2id), `is_active`, `created_at`, `updated_at` |
-| `profiles` | PK `id` (UUID), unique `user_id` | `full_name`, `phone`, `avatar_url`, `default_location`, `created_at`, `updated_at` |
-| `user_roles` | PK `id`, unique (`user_id`, `role`) | `role` (`ADMIN`), `created_at` |
-| `refresh_tokens` | PK `id`, unique `token_hash` | `user_id`, `expires_at`, `revoked_at`, `created_at` |
-| `categories` | PK `id`, unique `slug` | `name`, `description`, `is_active`, `created_at`, `updated_at` |
-| `stores` | PK `id`, unique `owner_id`, unique `slug` | `owner_id`, `name`, `description`, `logo_url`, `pickup_location`, `delivery_available`, `delivery_fee`, `status` (`ACTIVE`/`INACTIVE`/`SUSPENDED`) |
-| `products` | PK `id`, unique `slug` | `store_id`, `category_id`, `name`, `description`, `status` (`DRAFT`/`PUBLISHED`/`HIDDEN`/`SUSPENDED`) |
-| `product_images` | PK `id` | `product_id`, `image_url` (path lokal/S3), `sort_order` |
-| `product_variants` | PK `id` | `product_id`, `sku`, `label`, `options_json`, `price` (DECIMAL 12,2), `stock_quantity`, `is_active` |
-| `cart_items` | PK `id`, unique (`user_id`, `product_variant_id`) | `user_id`, `product_variant_id`, `quantity`, `created_at`, `updated_at` |
-| `checkouts` | PK `id`, unique `checkout_code` | `buyer_id` (nullable), `subtotal`, `discount_total`, `grand_total` (DECIMAL 12,2) |
-| `orders` | PK `id`, unique (`checkout_id`, `store_id`) | `checkout_id`, `store_id`, `buyer_id`, `status`, `payment_method` (`COD`), `payment_status` (`UNPAID`/`PAID`), `delivery_method`, `delivery_fee`, `subtotal`, `discount_amount`, `grand_total`, snapshot pembeli & lokasi |
-| `order_items` | PK `id` | `order_id`, `product_id` (nullable), `product_variant_id` (nullable), `product_name_snapshot`, `variant_label_snapshot`, `unit_price_snapshot`, `quantity`, `line_total` |
-| `order_status_history` | PK `id` | `order_id`, `from_status`, `to_status`, `changed_by`, `note`, `created_at` |
-| `vouchers` | PK `id`, unique `code` | `description`, `discount_type` (`PERCENTAGE`/`FIXED_AMOUNT`), `discount_value`, `minimum_subtotal`, `maximum_discount`, `starts_at`, `ends_at`, `usage_limit`, `used_count`, `is_active` |
-| `voucher_redemptions` | PK `id`, unique `checkout_id` | `voucher_id`, `checkout_id`, `user_id`, `discount_amount` |
-| `wishlist_items` | PK `id`, unique (`user_id`, `product_id`) | `user_id`, `product_id`, `created_at` |
-| `conversations` | PK `id`, unique (`buyer_id`, `store_id`) | `buyer_id`, `store_id`, `created_at`, `updated_at` |
-| `messages` | PK `id` | `conversation_id`, `sender_id`, `body` (VARCHAR 2000), `is_read`, `created_at` (index purge 7 hari) |
-| `reviews` | PK `id`, unique `order_item_id` | `order_item_id`, `product_id`, `buyer_id`, `rating` (1–5), `review_text`, `display_name_snapshot` |
-| `admin_audit_logs` | PK `id` | `admin_user_id`, `action`, `target_type`, `target_id`, `metadata` JSON, `created_at` |
-
-## Catatan Integritas & Relasi
-1. **Preservasi Snapshot Tanpa Cascade Delete**: Item pesanan (`order_items`) mempertahankan nama, variasi, dan harga riil saat pembelian. Relasi ke katalog menggunakan `onDelete: SetNull` agar riwayat pembukuan dan order tidak hilang jika produk diubah/dihapus seller.
-2. **Kalkulasi Akurat**: Seluruh kalkulasi harga, potongan diskon voucher COD multi-toko (pembulatan kelipatan Rp 100), dan grand total menggunakan tipe data `DECIMAL(12,2)`.
-3. **Pembersihan Otomatis Pesan**: Index pada `messages(created_at)` dirancang untuk query pembersihan otomatis pesan berusia lebih dari 7 hari tanpa menghapus riwayat thread percakapan (`conversations`).
+- **Autentikasi Better Auth**:
+  - `users` (`id`, `name`, `email` unik, `email_verified`, `image`, `is_active`).
+  - `sessions` (`token` unik, `expires_at`, `user_id` cascade).
+  - `accounts` (`provider_id`, `account_id`, `password` Argon2id, token OAuth).
+  - `verifications` (`identifier`, `value`, `expires_at`).
+- **Katalog & Media**:
+  - `products.status` default `DRAFT` (`DRAFT | PUBLISHED | HIDDEN | SUSPENDED`).
+  - `product_images.image_url` menyimpan URL publik **S3 WebP**.
+  - `stores.logo_url` menyimpan URL publik **S3 WebP** (opsional).
+- **Transaksi & Snapshot Historis**:
+  - `cart_items.product_variant_id` memakai `onDelete: Restrict` agar varian dalam keranjang tidak terhapus diam-diam.
+  - `orders` memiliki enum `status` 9 nilai (`CREATED`, `PENDING_MERCHANT_CONFIRMATION`, `ACCEPTED`, `READY_FOR_PICKUP`, `OUT_FOR_DELIVERY`, `RECEIVED_BY_BUYER`, `COMPLETED`, `CANCELLED`, `REJECTED`), `payment_method = COD`, `payment_status = UNPAID | PAID`, `handover_location_snapshot`, dan `UNIQUE(checkout_id, store_id)`.
+  - `reviews.product_id` bersifat nullable (`onDelete: SetNull`) agar ulasan tetap aman walau produk dihapus.

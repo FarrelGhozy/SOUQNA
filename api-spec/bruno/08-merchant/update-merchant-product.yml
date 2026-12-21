@@ -50,7 +50,14 @@ examples:
             "data": {
               "id": "prod-01",
               "name": "Nasi Ayam Geprek Sambal Matah Spesial",
-              "status": "PUBLISHED"
+              "status": "PUBLISHED",
+              "images": [
+                {
+                  "id": "img-01",
+                  "image_url": "https://cdn.example.com/souqna/products/store-01/2026/12/abc123.webp",
+                  "sort_order": 0
+                }
+              ]
             }
           }
   - name: 400 Response (Validation Error)
@@ -216,7 +223,14 @@ docs: |-
     "data": {
       "id": "prod-01",
       "name": "Nasi Ayam Geprek Sambal Matah Spesial",
-      "status": "PUBLISHED"
+      "status": "PUBLISHED",
+      "images": [
+        {
+          "id": "img-01",
+          "image_url": "https://cdn.example.com/souqna/products/store-01/2026/12/abc123.webp",
+          "sort_order": 0
+        }
+      ]
     }
   }
   ```

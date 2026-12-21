@@ -34,13 +34,7 @@ Batas minimum WCAG 2.2 Level AA:
 ## 2. Navigasi Keyboard & Fokus Interaktif
 
 - **Skip Link:** Disediakan tautan `.skip-link` di bagian paling atas halaman yang mengarah langsung ke `#main-content`, terlihat otomatis saat menerima fokus keyboard (tombol `Tab`).
-- **Focus Rings:** Semua elemen interaktif (`button`, `input`, `select`, `textarea`, `a`) memiliki indikator visual fokus yang tegas:
-  ```css
-  :focus-visible {
-    outline: 2px solid var(--unida-blue);
-    outline-offset: 2px;
-  }
-  ```
+- **Focus Rings:** Fokus keyboard memakai outline `2px solid var(--unida-blue)` (`outline-offset: 2px`) pada `.btn:focus-visible` (`frontend/src/styles/components.css:76-79`), dan styling fokus terpisah pada `.form-input:focus` (`components.css:223`). *(Tautan `<a>` belum memiliki rule `:focus-visible` global khusus.)*
 - **Tab Order Deterministik:** Urutan navigasi tab mengikuti alur logis: Header Brand → Navigasi Menu → Konten Utama → Form Inputs → Tombol Aksi → Footer.
 - **Modal Dialog Escape & Trap:** Komponen `Modal.tsx` mendukung penutupan dengan tombol `Escape` dan fokus terkontrol.
 
@@ -61,7 +55,7 @@ Batas minimum WCAG 2.2 Level AA:
 ## 4. Target Sentuh Minimum (Touch Target Size)
 
 Berdasarkan WCAG 2.5.5 dan 2.5.8 (Target Size):
-- **Tombol Utama & Sekunder:** Kelas `.btn` diatur memiliki `min-height: 44px` dan padding horizontal yang lapang.
+- **Tombol Utama & Sekunder:** Base `.btn` diatur `min-height: 44px` (`components.css:67`), sedangkan variasi kompak `.btn-sm` (`min-height: 32px`) dan `.btn-md` (`min-height: 40px`) dipakai pada konteks padat.
 - **Field Input & Select:** `.form-input`, `.form-select`, `.form-textarea` memiliki `min-height: 44px`.
 - **Navigasi Bawah Mobile (Bottom Nav):** Memiliki tinggi `62px` dengan masing-masing tombol navigasi memiliki area sentuh `min-height: 48px`.
 - **Jumlah Kuantitas (Stepper):** Tombol stepper `+` dan `−` pada keranjang belanja dan halaman detail memiliki area klik yang mudah dijangkau jari tanpa salah sentuh.
@@ -76,31 +70,21 @@ Berdasarkan WCAG 2.5.5 dan 2.5.8 (Target Size):
    - Grid produk menampilkan 2 kolom proporsional dengan gambar rasio 1:1.
    - Bilah navigasi bawah (Mobile Bottom Nav) tetap stabil di bagian bawah viewport.
    - Form checkout dan ringkasan belanja tersusun vertikal (stacked column).
-2. **Layar Tablet (768px, mis. iPad Mini):**
-   - Grid produk beralih mulus ke 3 kolom.
+2. **Layar Tablet (`>= 640px`, mis. 768px iPad Mini):**
+   - Grid produk beralih mulus ke 3 kolom (`frontend/src/styles/layouts.css:21-31`).
    - Dialog modal terpusat dengan padding nyaman.
-3. **Layar Komputer / Laptop (1024px – 1280px):**
+3. **Layar Komputer / Laptop (`>= 1024px` – `1280px`):**
    - Container maksimal 1200px dengan padding horizontal 24px.
    - Grid produk 4 kolom.
    - Layout keranjang dan checkout menggunakan format 2 kolom (Kolom Item 2fr + Kolom Ringkasan Pesanan 1fr).
-   - Sidebar navigasi merchant dan admin tampil permanen di sebelah kiri.
+   - Navigasi merchant dan admin terpusat di top bar (tanpa sidebar desktop).
 
 ---
 
 ## 6. Preferensi Pengguna (Zoom 200% & Reduced Motion)
 
 - **Zoom 200%:** Seluruh tata letak menggunakan unit relatif (`rem`, `px` terukur, dan flexbox/grid dinamis), sehingga pada perbesaran zoom 200% seluruh teks tetap terbaca tanpa overlap teks atau pemotongan konten.
-- **Reduced Motion:** Telah diimplementasikan media query `@media (prefers-reduced-motion: reduce)` di `frontend/src/index.css`:
-  ```css
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
-    }
-  }
-  ```
+- **Reduced Motion:** Media query `@media (prefers-reduced-motion: reduce)` aktif di `frontend/src/styles/base.css:82-89` (dan di `layouts.css:1013` untuk slider `.hero-track`).
   Pengguna dengan sensitivitas vestibular atau preferensi pengurangan animasi di sistem operasi akan mendapatkan transisi instan tanpa efek zoom/shimmer yang memusingkan.
 
 ---
@@ -111,4 +95,4 @@ Pada kode Flutter (`flutter/lib/`):
 - `AppTheme.lightTheme` mengonfigurasi `colorScheme` dengan rasio kontras identik.
 - `NavigationBar` dan `BottomNavigationBarThemeData` mengonfigurasi label teks terbaca dan ukuran touch target bawaan Material 3 (48×48 dp).
 - `CardTheme` dan `InputDecorationTheme` memiliki batas border yang tegas (`border` `#E2E8F0`).
-- Gambar produk menggunakan `Image.network` dengan `errorBuilder` untuk menampilkan placeholder ramah pengguna.
+- Gambar produk & avatar dibungkus `ProductImage` / `AppAvatar` (`errorBuilder` fallback aman).

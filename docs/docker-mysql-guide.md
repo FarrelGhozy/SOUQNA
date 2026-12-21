@@ -9,8 +9,6 @@
 File Docker Compose ditempatkan khusus di **root direktori proyek** (`docker-compose.mysql.yml`) agar mudah diakses tanpa mencemari folder aplikasi lain.
 
 ```yaml
-version: '3.8'
-
 services:
   souqna-mysql:
     image: mysql:8.0
@@ -27,7 +25,7 @@ services:
       MYSQL_USER: ${MYSQL_USER:-souqna_user}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-souqna_password}
     ports:
-      - "${MYSQL_PORT:-3306}:3306"
+      - "${MYSQL_PORT:-3307}:3306"
     volumes:
       - ./docker/mysql/data:/var/lib/mysql
       - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
@@ -66,7 +64,7 @@ SOUQNA/
 
 ## 3. Matriks Portabilitas (Switching Database)
 
-Aplikasi SOUQNA (Prisma ORM) **hanya membaca satu variabel**: `DATABASE_URL` dari `backend/.env`. Perpindahan lingkungan tidak memerlukan perubahan kode aplikasi sama sekali.
+Aplikasi SOUQNA (Prisma ORM) membaca `DATABASE_URL`. Bila `DATABASE_URL` tidak diset eksplisit, `backend/src/config/env.ts` **merakitnya otomatis** dari `MYSQL_HOST`, `MYSQL_PORT` (default `3307`), `MYSQL_USER`, `MYSQL_PASSWORD`, dan `MYSQL_DATABASE` di `backend/.env`. Selalu jalankan Prisma lewat skrip `bun run prisma:*` agar `.env` termuat otomatis.
 
 | Skenario | Nilai `DATABASE_URL` di `backend/.env` | Langkah Operasional |
 |---|---|---|

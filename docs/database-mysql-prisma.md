@@ -13,7 +13,7 @@
 5. **Integritas Historis (Snapshot Preservation)**:
    - Data transaksi (`orders`, `order_items`, `checkouts`) menyimpan **snapshot** nama produk, opsi varian, harga satuan, dan data pemesan pada saat transaksi terjadi.
    - Relasi foreign key pada `order_items` ke `products` dan `product_variants` menggunakan `onDelete: SetNull` atau tanpa cascade, sehingga penghapusan katalog oleh penjual tidak merusak riwayat transaksi yang sah.
-6. **Data Parity Mock**: Struktur tabel mencakup seluruh field yang digunakan oleh `frontend/src/mocks/*` dan `flutter/lib/mocks/*`.
+6. **Data Parity Mock**: Struktur tabel mencakup seluruh field yang digunakan oleh `frontend/src/mocks/*.json` dan `flutter/assets/mocks/*.json`.
 
 ---
 
@@ -51,10 +51,12 @@ enum ProductStatus {
 }
 
 enum OrderStatus {
+  CREATED
   PENDING_MERCHANT_CONFIRMATION
   ACCEPTED
   READY_FOR_PICKUP
   OUT_FOR_DELIVERY
+  RECEIVED_BY_BUYER
   COMPLETED
   CANCELLED
   REJECTED
@@ -84,27 +86,79 @@ enum DiscountType {
 // =============================================================================
 
 model User {
-  id            String         @id @default(uuid()) @db.VarChar(36)
-  email         String         @unique @db.VarChar(255)
-  passwordHash  String         @map("password_hash") @db.VarChar(255)
-  isActive      Boolean        @default(true) @map("is_active")
-  createdAt     DateTime       @default(now()) @map("created_at") @db.DateTime(3)
-  updatedAt     DateTime       @updatedAt @map("updated_at") @db.DateTime(3)
+  id            String   @id @default(uuid()) @db.VarChar(36)
+  name          String   @db.VarChar(150)
+  email         String   @unique @db.VarChar(255)
+  emailVerified Boolean  @default(false) @map("email_verified")
+  image         String?  @db.VarChar(500)
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.DateTime(3)
 
-  profile       Profile?
-  roles         UserRole[]
-  store         Store?
-  refreshTokens RefreshToken[]
-  cartItems     CartItem[]
-  checkouts     Checkout[]
-  orders        Order[]
-  wishlists     WishlistItem[]
-  reviews       Review[]
-  buyerChats    Conversation[] @relation("BuyerConversations")
-  messages      Message[]
-  auditLogs     AdminAuditLog[]
+  profile      Profile?
+  roles        UserRole[]
+  store        Store?
+  sessions     Session[]
+  accounts     Account[]
+  cartItems    CartItem[]
+  checkouts    Checkout[]
+  orders       Order[]
+  wishlists    WishlistItem[]
+  reviews      Review[]
+  buyerChats   Conversation[]  @relation("BuyerConversations")
+  messages     Message[]
+  auditLogs    AdminAuditLog[]
 
   @@map("users")
+}
+
+model Session {
+  id        String   @id @default(uuid()) @db.VarChar(36)
+  expiresAt DateTime @map("expires_at") @db.DateTime(3)
+  token     String   @unique @db.VarChar(255)
+  ipAddress String?  @map("ip_address") @db.Text
+  userAgent String?  @map("user_agent") @db.Text
+  userId    String   @map("user_id") @db.VarChar(36)
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Account {
+  id                    String    @id @default(uuid()) @db.VarChar(36)
+  accountId             String    @map("account_id") @db.VarChar(255)
+  providerId            String    @map("provider_id") @db.VarChar(64)
+  userId                String    @map("user_id") @db.VarChar(36)
+  accessToken           String?   @map("access_token") @db.Text
+  refreshToken          String?   @map("refresh_token") @db.Text
+  idToken               String?   @map("id_token") @db.Text
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.DateTime(3)
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.DateTime(3)
+  scope                 String?   @db.Text
+  password              String?   @db.Text
+  createdAt             DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Verification {
+  id         String   @id @default(uuid()) @db.VarChar(36)
+  identifier String   @db.VarChar(255)
+  value      String   @db.Text
+  expiresAt  DateTime @map("expires_at") @db.DateTime(3)
+  createdAt  DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@index([identifier])
+  @@map("verifications")
 }
 
 model Profile {
@@ -132,20 +186,6 @@ model UserRole {
 
   @@unique([userId, role])
   @@map("user_roles")
-}
-
-model RefreshToken {
-  id         String    @id @default(uuid()) @db.VarChar(36)
-  userId     String    @map("user_id") @db.VarChar(36)
-  tokenHash  String    @unique @map("token_hash") @db.VarChar(255)
-  expiresAt  DateTime  @map("expires_at") @db.DateTime(3)
-  revokedAt  DateTime? @map("revoked_at") @db.DateTime(3)
-  createdAt  DateTime  @default(now()) @map("created_at") @db.DateTime(3)
-
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-  @@map("refresh_tokens")
 }
 
 // =============================================================================
@@ -195,7 +235,7 @@ model Product {
   name        String         @db.VarChar(200)
   slug        String         @unique @db.VarChar(250)
   description String         @db.Text
-  status      ProductStatus  @default(PUBLISHED)
+  status      ProductStatus  @default(DRAFT)
   createdAt   DateTime       @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt   DateTime       @updatedAt @map("updated_at") @db.DateTime(3)
 
@@ -259,7 +299,7 @@ model CartItem {
   updatedAt        DateTime       @updatedAt @map("updated_at") @db.DateTime(3)
 
   user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  variant          ProductVariant @relation(fields: [productVariantId], references: [id], onDelete: Cascade)
+  variant          ProductVariant @relation(fields: [productVariantId], references: [id], onDelete: Restrict)
 
   @@unique([userId, productVariantId])
   @@index([userId])
@@ -421,7 +461,7 @@ model WishlistItem {
 model Review {
   id                  String    @id @default(uuid()) @db.VarChar(36)
   orderItemId         String    @unique @map("order_item_id") @db.VarChar(36)
-  productId           String    @map("product_id") @db.VarChar(36)
+  productId           String?   @map("product_id") @db.VarChar(36)
   buyerId             String    @map("buyer_id") @db.VarChar(36)
   rating              Int       @db.TinyInt
   reviewText          String?   @map("review_text") @db.Text
@@ -430,7 +470,7 @@ model Review {
   updatedAt           DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
 
   orderItem           OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
-  product             Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  product             Product?  @relation(fields: [productId], references: [id], onDelete: SetNull)
   buyer               User      @relation(fields: [buyerId], references: [id], onDelete: Restrict)
 
   @@index([productId])
@@ -495,29 +535,18 @@ model AdminAuditLog {
 ## 3. Strategi Migrasi & Seeding Parity
 
 ### 3.1 Perintah Migrasi Prisma (Bun)
-- Menjalankan migrasi pengembangan:
-  ```bash
-  bunx prisma migrate dev --name init_souqna_schema
-  ```
-- Generate Prisma Client:
-  ```bash
-  bunx prisma generate
-  ```
-- Reset database & apply seed ulang:
-  ```bash
-  bunx prisma migrate reset
-  ```
+Selalu jalankan dari folder `backend/` menggunakan skrip `bun run prisma:*` (otomatis memuat `backend/.env` dan merakit `DATABASE_URL` dari `MYSQL_*`):
+- Sinkronisasi schema dev: `bun run prisma:push` (atau `bun run prisma:migrate` untuk migrasi SQL formal).
+- Generate Prisma Client: `bun run prisma:generate`.
+- Seed Admin saja: `bun run seed` (`seed:reset` untuk reset seluruh tabel lalu seed Admin).
+- Seed demo lengkap + upload aset ke S3: `bun run seed:demo`.
 
-### 3.2 Seeding Parity Data Mock
-Data awal di `backend/prisma/seed.ts` mengambil data yang 100% identik dengan seed frontend (`frontend/src/mocks/`):
-1. **6 Kategori Resmi**: Makanan, Minuman, Buku & Alat Tulis, Fashion & Atribut Kampus, Jasa Cetak & Desain, Kebutuhan Asrama.
-2. **4 Gerai Toko Merchant**: Warung Berkah UNIDA, Toko Buku Al-Azhar, Konveksi Kampus UNIDA, Souqna Mart.
-3. **20 Produk & Seluruh Varian**: Mempertahankan ID, slug, harga, dan stok awal.
-4. **Akun Pengguna Standar**:
-   - `admin@unida.gontor.ac.id` (Role: ADMIN)
-   - `merchant.warung@unida.gontor.ac.id` (Owner Store 1)
-   - `budi@unida.gontor.ac.id` (Pembeli reguler)
-   - Sandi awal seluruh akun demo di-hash menggunakan Argon2id (`Bun.password.hash("password123")`).
+### 3.2 Seeding Parity Data Mock (`backend/prisma/seed-demo.ts`)
+Data demo diambil langsung dari `frontend/src/mocks/*.json` (identik dengan `flutter/assets/mocks/*.json`):
+1. **5 Kategori Resmi** (`categories.json`).
+2. **4 Gerai Toko Merchant** (`stores.json`): `store-01` Kantin Sehat & Halal UNIDA Gontor (`active`), `store-02` UNIDA Minimarket (`active`), `store-03` UNIDA Gontor Press (`active`), dan `store-04` UEC Merchandise Corner (`inactive`).
+3. **24 Produk & 42 Varian** (`products.json`) beserta 24 gambar produk yang diunggah ke bucket S3 dengan key deterministik.
+4. **6 Akun Demo Seeder** (Admin dari `backend/.env` + 1 pembeli + 4 merchant). Daftar email, toko, dan catatan password lengkap ada di [demo-accounts.md](demo-accounts.md).
 
 ### 3.3 Catatan Kinerja & Indeks Sortir Harga (Rencana Skalabilitas Jangka Panjang)
 Pada skala katalog MVP civitas kampus (< 500 produk), pengurutan harga termurah/termahal dihitung secara in-memory global setelah penyaringan status toko/produk agar hasil paginasi akurat.

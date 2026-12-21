@@ -1,3 +1,5 @@
+> **[ARSIP HISTORIS — DIGANTIKAN BETTER AUTH M23]** Dokumen ini adalah rancangan awal pra-M19 (Native JWT). Implementasi aktif sudah memakai Better Auth + Google Sign-In hybrid (`google_sign_in` v7.2 Android & redirect OAuth Web). Lihat [../auth-security-spec.md](../auth-security-spec.md) dan [../../api-spec/standards/auth-jwt-lifecycle.md](../../api-spec/standards/auth-jwt-lifecycle.md).
+
 # Audit Auth & Rancangan Google Login / Recovery — SOUQNA
 
 > Hasil penelusuran 2026-11-14. Fokus: logika auth yang salah/ambigu + tombol Google yang ambigu. Backend/Auth real tetap deferred kecuali user minta eksplisit (lihat `AGENTS.md` §2). Dokumen ini rancangan saja, tanpa perubahan `backend/src`, `db/`, atau flow login real.

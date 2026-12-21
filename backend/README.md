@@ -1,148 +1,122 @@
 # backend/ — SOUQNA Backend Service
 
-Layanan backend REST API SOUQNA dibangun menggunakan **Bun + Elysia.js + TypeScript + Prisma ORM + MySQL 8.0**.
+Layanan REST API SOUQNA dibangun menggunakan **Bun 1.5 + Elysia.js + TypeScript + Prisma ORM + MySQL 8.0 + Better Auth + S3 WebP Storage**.
 
-## 1. Standar Arsitektur & Teknologi
+## 1. Teknologi & Arsitektur
 
-- **Runtime**: [Bun](https://bun.sh/) (gunakan `bun run`, `bun test`, `bunx`)
-- **Framework**: [Elysia.js](https://elysiajs.com/) dengan skema validasi TypeBox
-- **Database ORM**: [Prisma ORM](https://www.prisma.io/) dengan provider `mysql`
-- **Database Engine**: MySQL 8.0 (dijalankan via `docker-compose.mysql.yml` di root atau MySQL lokal/VPS)
-- **Autentikasi**: Native JWT (`@elysiajs/jwt`) + Argon2id password hashing via native `Bun.password`
-- **Storage Engine**: S3-compatible (`S3StorageDriver` via `@aws-sdk/client-s3` — mendukung self-hosted MinIO/S3, Cloudflare R2, AWS S3)
-- **API Documentation**: Otomatis via `@elysiajs/swagger` pada endpoint `/swagger`
+- **Runtime**: [Bun](https://bun.sh/) (`bun run`, `bun test`, `bunx`).
+- **Framework**: [Elysia.js](https://elysiajs.com/) dengan validasi skema TypeBox.
+- **Database ORM**: [Prisma ORM](https://www.prisma.io/) (`mysql`, MySQL 8.0).
+- **Autentikasi**: **Better Auth** (`src/lib/auth.ts`) + password hashing Argon2id via `Bun.password` (`memoryCost: 65536, timeCost: 3`), cookie sesi + Bearer (`set-auth-token`), Google OAuth Web & native `idToken` Android.
+- **Media & Storage**: **S3-only, WebP-only** (`S3StorageDriver` via `@aws-sdk/client-s3`), validasi magic bytes `RIFF....WEBP`, `Cache-Control: public, max-age=31536000, immutable`, struktur key terkelompok.
+- **API Docs**: `@elysiajs/swagger` di `/swagger` dan SSOT OpenAPI 3.1 + Bruno di [../api-spec/README.md](../api-spec/README.md).
 
-## 2. Struktur Modul Backend (`src/`)
+## 2. Struktur Modul (`backend/`)
 
 ```text
 backend/
 ├── prisma/
-│   ├── schema.prisma        # Definisi schema Prisma MySQL
-│   ├── migrations/          # Riwayat migrasi SQL
-│   └── seed.ts              # Script seeding data demo & civitas
+│   ├── schema.prisma          # Skema Prisma MySQL (Better Auth + domain SOUQNA)
+│   ├── migrations/            # Riwayat migrasi SQL
+│   ├── seed.ts                # Entrypoint seed Admin dari .env (--reset opsional)
+│   ├── seed-admin.ts          # Upsert admin + helper clearAllTables
+│   └── seed-demo.ts           # Seed data demo lengkap + upload aset ke S3
 ├── src/
-│   ├── index.ts             # Entrypoint server Elysia & registrasi plugin
-│   ├── config/              # Konfigurasi env, database, dan constants
-│   ├── common/              # Shared types, custom errors, response helper
-│   ├── middleware/          # Auth guard, error handler, rate limiter
-│   ├── services/            # Storage service (Local/S3), mailer stub, scheduler
-│   └── modules/             # Fitur bisnis modular
-│       ├── auth/            # Register, login, refresh token, logout
-│       ├── users/           # Profil pengguna, alamat kampus
-│       ├── stores/          # Gerai toko merchant, jam buka, lokasi COD
-│       ├── products/        # Katalog, varian, gambar, stok
-│       ├── cart/            # Keranjang belanja per-user
-│       ├── checkout/        # Kalkulasi diskon, split order multi-toko
-│       ├── orders/          # Transisi status COD 4 tahap, order items snapshot
-│       ├── vouchers/        # Kupon promo admin, validasi klaim
-│       ├── reviews/         # Ulasan bintang 1-5 produk selesai
-│       ├── chat/            # Thread percakapan & background auto-purge 7 hari
-│       └── admin/           # Dashboard analitik, moderasi toko/produk, audit log
-└── uploads/                 # Direktori penyimpanan file lokal (git-ignored)
+│   ├── app.ts                 # Instance Elysia, plugin, route mount, /health & /swagger
+│   ├── index.ts               # Start server HTTP + scheduler auto-purge chat 7 hari
+│   ├── config/                # env.ts (fail-fast + rakit DATABASE_URL), db.ts
+│   ├── lib/                   # auth.ts (Better Auth), errors.ts, logger.ts
+│   ├── middlewares/           # auth.middleware.ts, error.middleware.ts
+│   ├── services/storage/      # storage.interface.ts, s3.driver.ts, index.ts (S3-only)
+│   ├── utils/                 # response.ts (ok/okPage), slug.ts
+│   └── modules/
+│       ├── admin/             # Dashboard, moderasi user/toko/produk, voucher, audit log
+│       ├── cart/              # Keranjang per-user
+│       ├── catalog/           # Kategori, produk, pencarian, sortir, detail toko
+│       ├── chat/              # Percakapan, mark-read, auto-purge 7 hari
+│       ├── checkout/          # Preview, split order multi-toko, voucher atomik
+│       ├── merchant/          # Toko, produk (+ update gambar), varian, pesanan & mark-paid
+│       ├── mobile/            # Bridge deep-link Google OAuth mobile (/mobile/oauth-callback)
+│       ├── orders/            # Daftar/detail pesanan pembeli, cancel, confirm-received
+│       ├── reviews/           # Ulasan pesanan selesai (aman saat productId null)
+│       ├── upload/            # POST /uploads WebP-only + magic bytes + folder S3 terstruktur
+│       ├── users/             # GET/PATCH /me
+│       └── wishlist/          # Wishlist pengguna
+└── tests/
+    ├── helpers/auth.ts        # Helper sign-in untuk integration test
+    ├── unit/                  # auth, env, errors, storage, voucher
+    └── integration/           # admin, auth, cart, catalog, chat, checkout, mobile-oauth, order, swagger, upload
 ```
 
 ## 3. Dokumen Acuan
 
-- **Arsitektur Sistem**: [docs/architecture.md](file:///home/fazy/projek/SOUQNA/docs/architecture.md)
-- **Spesifikasi Skema Database**: [docs/database-mysql-prisma.md](file:///home/fazy/projek/SOUQNA/docs/database-mysql-prisma.md)
-- **Strategi Storage (Local ↔ S3)**: [docs/storage-strategy.md](file:///home/fazy/projek/SOUQNA/docs/storage-strategy.md)
-- **Panduan Docker MySQL**: [docs/docker-mysql-guide.md](file:///home/fazy/projek/SOUQNA/docs/docker-mysql-guide.md)
-- **Kontrak API & OpenAPI**: [docs/api-contract.md](file:///home/fazy/projek/SOUQNA/docs/api-contract.md)
-- **Strategi Pengujian & Quality Gate**: [docs/backend-testing-strategy.md](file:///home/fazy/projek/SOUQNA/docs/backend-testing-strategy.md)
+- **Arsitektur Sistem**: [../docs/architecture.md](../docs/architecture.md)
+- **Skema Database & Prisma**: [../docs/database-mysql-prisma.md](../docs/database-mysql-prisma.md)
+- **Strategi Storage S3 WebP**: [../docs/storage-strategy.md](../docs/storage-strategy.md)
+- **Panduan Docker MySQL**: [../docs/docker-mysql-guide.md](../docs/docker-mysql-guide.md)
+- **Kontrak API & SSOT**: [../docs/api-contract.md](../docs/api-contract.md) & [../api-spec/README.md](../api-spec/README.md)
+- **Strategi Pengujian Backend**: [../docs/backend-testing-strategy.md](../docs/backend-testing-strategy.md)
+- **Daftar Akun Demo Seeder**: [../docs/demo-accounts.md](../docs/demo-accounts.md)
 
-## 4. Setup Awal (Dari Nol)
+## 4. Setup Awal
 
-### 4.1 Install Dependencies & Siapkan `.env`
-
-```bash
+```sh
 cd backend
 bun install
 cp .env.example .env
 ```
 
-Sesuaikan nilai di `backend/.env` (file ini tidak di-commit ke Git):
-- Konfigurasi database cukup lewat variabel `MYSQL_*` (`MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`). `DATABASE_URL` untuk Prisma dirakit otomatis oleh `src/config/env.ts`.
-- `MYSQL_ROOT_PASSWORD` hanya dipakai container Docker MySQL (boleh kosong bila memakai MySQL langsung di host/VPS).
+Isi variabel penting di `backend/.env` (git-ignored):
+- **Database**: `MYSQL_HOST`, `MYSQL_PORT` (default `3307`), `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE` (`DATABASE_URL` dirakit otomatis oleh `src/config/env.ts` bila kosong).
+- **Auth**: `BETTER_AUTH_SECRET` (wajib min. 32 karakter acak), `BETTER_AUTH_URL`, `CORS_ORIGIN`.
+- **S3 Storage**: `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PUBLIC_URL_PREFIX`, `S3_FORCE_PATH_STYLE`.
+- **Google OAuth (opsional)**: `GOOGLE_CLIENT_ID` (Web Client ID) & `GOOGLE_CLIENT_SECRET`.
+- **Admin Seed**: `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_FULL_NAME`, `ADMIN_PHONE`, `ADMIN_LOCATION`.
 
-### 4.2 Jalankan Database MySQL (Docker)
+Nyalakan MySQL container dari root repo:
 
-Dari **root repositori**, nyalakan container MySQL 8.0 (port default `3307` agar tidak bentrok dengan MySQL lokal `3306`):
-
-```bash
+```sh
 docker compose --env-file backend/.env -f docker-compose.mysql.yml up -d
 ```
 
-> Bila memakai MySQL lokal laptop/VPS tanpa Docker, cukup ubah `MYSQL_HOST`, `MYSQL_PORT` (biasanya `3306`), `MYSQL_USER`, `MYSQL_PASSWORD`, dan `MYSQL_DATABASE` di `backend/.env`, lalu buat database kosong `souqna_db`.
+## 5. Prisma ORM & Seeding
 
-## 5. Panduan Prisma ORM & Seeding
+> Gunakan skrip `bun run prisma:*` agar `backend/.env` dan `DATABASE_URL` otomatis dimuat.
 
-> **Penting:** Selalu gunakan skrip `bun run prisma:*` (bukan `bunx prisma` langsung), karena skrip di `package.json` otomatis memuat `backend/.env` dan merakit `DATABASE_URL` dari `MYSQL_*`.
+```sh
+bun run prisma:generate    # Generate Prisma Client
+bun run prisma:push        # Sinkronisasi cepat schema ke MySQL dev
+# atau: bun run prisma:migrate
 
-Jalankan urutan berikut di dalam folder `backend/` saat setup pertama kali:
-
-```bash
-# 1. Generate Prisma Client berdasarkan prisma/schema.prisma
-bun run prisma:generate
-
-# 2. Sinkronkan schema ke database MySQL
-#    - Untuk setup cepat dev / sinkronisasi langsung tanpa membuat file migrasi:
-bun run prisma:push
-#    - ATAU bila ingin membuat & menerapkan riwayat migrasi SQL formal:
-bun run prisma:migrate
-
-# 3. Pilih salah satu mode seeding:
-#    a) Seed kosong (Admin-only dari backend/.env — aman dijalankan ulang saat ganti ADMIN_*):
-bun run seed
-
-#    b) Seed reset (kosongkan seluruh tabel DB, lalu isi hanya akun Admin dari backend/.env):
-bun run seed:reset
-
-#    c) Seed demo lengkap (kosongkan tabel, isi Admin dari .env + data demo + upload gambar ke Local/S3):
-bun run seed:demo
+bun run seed               # Hanya buat / perbarui akun Admin dari backend/.env
+bun run seed:reset         # Kosongkan seluruh tabel + isi ulang Admin saja
+bun run seed:demo          # Kosongkan tabel + Admin + data demo lengkap + upload aset ke S3
+bun run prisma:studio      # Buka GUI Prisma Studio
 ```
 
-> **Catatan Admin & Upload Gambar Demo:**
-> - Kredensial Admin awal diatur di `backend/.env` (`ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_FULL_NAME`, `ADMIN_PHONE`, `ADMIN_LOCATION`). Jika diubah di kemudian hari, jalankan ulang `bun run seed` (sesi refresh token admin lama otomatis dicabut).
-> - Pada `bun run seed:demo`, seluruh gambar produk & avatar demo otomatis diunggah ke bucket S3 sesuai konfigurasi `S3_*` di `backend/.env`.
+Daftar lengkap akun demo seeder tersedia di [../docs/demo-accounts.md](../docs/demo-accounts.md).
 
-### Perintah Prisma Tambahan
+## 6. Upload Media (WebP-Only & Struktur Bucket S3)
 
-```bash
-# Membuka Prisma Studio (GUI browser untuk melihat & mengedit data tabel)
-bun run prisma:studio
+Endpoint `POST /api/v1/uploads` menerima `multipart/form-data` (`folder`, `file`):
+- Format wajib `image/webp` dengan validasi magic bytes `RIFF....WEBP`.
+- Batas maksimum server: `avatars` `1 MB`, `stores` `1 MB`, `products` `2 MB`.
+- Pola key S3 terstruktur:
+  - `avatars/<userId>/<uuid>.webp`
+  - `stores/<storeId>/logo-<uuid>.webp` (atau `stores/pending-<userId>/logo-<uuid>.webp`)
+  - `products/<storeId>/<yyyy>/<mm>/<uuid>.webp`
+
+## 7. Server, Uji, & Quality Gate
+
+```sh
+bun run dev         # Development server http://localhost:3000
+bun run lint        # oxlint --deny-warnings src tests prisma
+bun run typecheck   # tsc --noEmit
+bun test            # Unit + integration tests (87 tests)
+bun run verify      # lint + typecheck + test
 ```
 
-### Akun Demo Hasil `bun run seed:demo`
-
-Seluruh akun demo memakai password `password123` (khusus Admin mengikuti `ADMIN_EMAIL` & `ADMIN_PASSWORD` di `backend/.env`):
-
-| Peran | Email |
-|---|---|
-| Admin | `admin@souqna.id` *(atau sesuai `ADMIN_EMAIL`)* |
-| Merchant (Kantin Berkah Jaya) | `siti@kantin.id` |
-| Buyer (Pembeli) | `budi@kampus.ac.id` |
-
-## 6. Menjalankan Server & Uji Endpoint
-
-```bash
-# Jalankan server development dengan hot-reload (port 3000)
-bun run dev
-```
-
-Setelah server berjalan:
-- Health check: `http://localhost:3000/health`
+Endpoint pendukung saat server aktif:
+- Health check: `http://localhost:3000/health` (dan `http://localhost:3000/api/v1/health`)
 - Swagger UI: `http://localhost:3000/swagger`
-- **Bruno Collection**: Buka aplikasi **Bruno** → **Open Collection** → pilih folder `backend/bruno-collection` (format OpenCollection YAML, pilih environment `Local`, jalankan `02 Authentication → Login` agar token otomatis tersimpan).
-
-## 7. Perintah Pengujian & Quality Gate
-
-```bash
-# Menjalankan seluruh test suite (unit + integration tests)
-bun test
-
-# Menjalankan typecheck TypeScript
-bun run typecheck
-
-# Menjalankan quality gate backend (typecheck + test suite)
-bun run verify
-```
+- Koleksi Bruno OpenCollection YAML: buka folder `../api-spec/bruno/` di Bruno, pilih environment **Local**.

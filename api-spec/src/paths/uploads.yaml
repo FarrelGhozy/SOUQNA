@@ -3,7 +3,15 @@
     tags: [Uploads & Media]
     operationId: uploadMedia
     summary: Mengunggah berkas gambar (avatars, stores, products)
-    description: Menerima multipart/form-data dengan format JPEG/PNG/WebP. Batas ukuran maks 2MB untuk avatars/stores dan 5MB untuk products.
+    description: >-
+      Menerima multipart/form-data khusus format WebP (`image/webp`) yang divalidasi lewat magic bytes
+      `RIFF` (byte 0-3) dan `WEBP` (byte 8-11). Batas ukuran maks 1 MB untuk `avatars`/`stores` dan
+      2 MB untuk `products` (target kompresi klien <= 150 KB / <= 300 KB). Struktur key S3:
+      `avatars/<userId>/<uuid>.webp`, `stores/<storeId>/logo-<uuid>.webp` (atau
+      `stores/pending-<userId>/logo-<uuid>.webp`), dan `products/<storeId>/<yyyy>/<mm>/<uuid>.webp`
+      (folder `products` wajib memiliki toko). Catatan audit G1: skema kontrak `UploadResult` memakai
+      `size`/`mime_type` (snake_case), sedangkan `s3.driver.ts` aktual masih mengembalikan
+      `sizeBytes`/`mimeType` (camelCase).
     security: [{ bearerAuth: [] }]
     requestBody:
       required: true
@@ -36,8 +44,8 @@
               success: true
               message: "Berkas berhasil diunggah."
               data:
-                url: "https://cdn.example.com/souqna/products/abc123.webp"
-                key: "products/abc123.webp"
+                url: "https://cdn.example.com/souqna/products/store-01/2026/12/abc123.webp"
+                key: "products/store-01/2026/12/abc123.webp"
                 size: 245120
                 mime_type: "image/webp"
       "400":
@@ -51,13 +59,19 @@
                 summary: "400 Unsupported File Type"
                 value:
                   success: false
-                  message: "Format berkas tidak didukung: image/gif. Format yang diperbolehkan: JPEG, PNG, WebP."
+                  message: "Format berkas tidak didukung: image/png. Seluruh gambar wajib berformat WebP (image/webp)."
+                  code: "VALIDATION_ERROR"
+              InvalidWebpBytes:
+                summary: "400 Invalid WebP Magic Bytes"
+                value:
+                  success: false
+                  message: "Berkas bukan gambar WebP yang valid. Pastikan konversi WebP di perangkat berhasil."
                   code: "VALIDATION_ERROR"
               FileTooLarge:
                 summary: "400 File Too Large"
                 value:
                   success: false
-                  message: "Ukuran berkas melebihi batas maksimum untuk folder products (5 MB)."
+                  message: "Ukuran berkas melebihi batas maksimum untuk folder products (2 MB)."
                   code: "VALIDATION_ERROR"
               InvalidFolder:
                 summary: "400 Invalid Folder"
@@ -67,5 +81,7 @@
                   code: "VALIDATION_ERROR"
       "401":
         $ref: "#/components/responses/UnauthorizedError"
+      "403":
+        $ref: "#/components/responses/ForbiddenError"
       "500":
         $ref: "#/components/responses/InternalServerError"

@@ -38,8 +38,8 @@ sembarangan, memproses pembayaran.
 ## 2.2 Guard aktual
 
 - Web: `RequireAuth`, `RequireMerchant`, `RequireAdmin` di
-  `frontend/src/routes/guards.tsx` membaca `currentSession()` dari
-  `mock-auth.ts` (sinkron). `/me` async adalah target backend.
+  `frontend/src/routes/guards.tsx` membaca `useAuthStore` (`RequireMerchant` memanggil
+  `hydrate()` async ke `GET /me` di mode real agar status toko selalu segar).
 - Flutter: `BottomNav` menampilkan login untuk tab personal bila sesi null;
   merchant lewat menu akun; admin tidak ditampilkan.
 - Role tidak pernah diambil dari input form. Switch peran demo hanya antar akun
@@ -53,8 +53,8 @@ sembarangan, memproses pembayaran.
   atau Panel Administrator melalui halaman Akun/Profil (`/me`). Bilah navigasi (navbar)
   utama pembeli tidak lagi menampung tautan "Toko Saya" atau "Admin", melainkan fokus
   penuh pada katalog pasar kampus.
-- Web: `isSellerMode()` / `setSellerMode()` di `frontend/src/lib/mock-auth.ts`,
-  simpan `souqna:seller-mode` per-user. Masuk `/merchant*` otomatis aktif;
+- Web: `isSellerMode()` / `setSellerMode()` di `frontend/src/mocks/adapter/mock-auth.ts`,
+  disinkronkan lewat `useAuthStore` (`souqna:seller-mode` per-user). Masuk `/merchant*` otomatis aktif;
   keluar via `Kembali ke Pasar` di header/bottom-nav (sidebar merchant dihilangkan
   agar top bar menjadi pengendali tunggal).
 - Mode penjual menyembunyikan navbar pembeli dan mengganti dengan navbar fokus
@@ -76,8 +76,7 @@ detail + pilih variasi → login jika mau wishlist/chat/checkout.
 
 ### Auth
 
-Native JWT (access 15 mnt + refresh 30 hari, rotation + reuse detection) → Bearer token ke API → API validasi. Role admin tidak
-dari registrasi publik. Reset password/Google login belum ada di mock.
+**Better Auth** (`backend/src/lib/auth.ts`) — cookie sesi `withCredentials: true` + Bearer `set-auth-token`. Role admin tidak dari registrasi publik. Google Sign-In hybrid (native `google_sign_in` v7.2 Android & redirect OAuth Web) dan reset password mandiri tersedia di mode real.
 
 ### Jadi merchant
 
@@ -122,8 +121,7 @@ Thread pembeli–toko (unik per pasangan). Teks ≤2000 char. Pesan auto-hapus
 ### Hapus user (admin)
 
 Cek order aktif → tolak hapus jika ada → nonaktifkan toko/produk → anonimisasi
-snapshot PII → hapus Auth via service-role (backend) → tolak token lama tanpa
-profil aktif. Email boleh daftar lagi sebagai identitas baru.
+snapshot PII → cabut sesi & hapus akun via Prisma (`admin-moderation.service.ts`). Email boleh daftar lagi sebagai identitas baru.
 
 ## 2.4 Pelanggaran yang harus ditolak
 

@@ -1,75 +1,42 @@
-# 9. Acceptance & Roadmap
+# Acceptance & Roadmap — SOUQNA
 
-> Disarikan dari §13, §14, §18, §19. `TODO.md` adalah status kerja aktif.
-> Dokumen ini membedakan **acceptance MVP**, **status demo mock**, dan
-> **target backend** agar tidak ada klaim berlebihan.
+> `TODO.md` adalah status kerja aktif; [implementation-audit.md](implementation-audit.md) mencatat gap kode/kontrak terbuka.
 
-## 9.1 Acceptance MVP (target)
+## 1. Status Kapabilitas Aktual (Pasca-M26)
 
-- Auth: register/login email+Google, katalog tanpa login, privat tolak token
-  invalid, edit profil, recovery tanpa lihat password, admin tidak dari register.
-- Merchant/katalog: 1 toko/akun, tolak toko kedua, CRUD produk+variasi milik
-  sendiri, produk hidden/nonaktif tidak bisa dibeli.
-- Cart/checkout: multi-merchant, validasi server, 1 checkout→N orders, total
-  server-side, gagal atomik, keranjang dibersihkan, tolak 1 order tidak
-  batalkan lain.
-- COD: pending→accept/reject, cancel hanya saat pending, pickup/delivery sesuai
-  toko, mark-paid tunai, confirm-received, completed = terima + lunas.
-- Pendukung: wishlist per user, review hanya completed, chat teks, purge 7 hari
-  tanpa hapus thread, voucher admin+validasi server, admin kelola
-  kategori/produk/users/voucher/orders, hapus akun aman + daftar ulang tanpa
-  pulihkan toko.
-
-## 9.2 Status saat ini
-
-| Kapabilitas | Web mock | Flutter mock | Backend target |
+| Kapabilitas | Web (`frontend/`) | Flutter (`flutter/`) | Backend (`backend/`) |
 |---|---|---|---|
-| Katalog/search/detail/toko | Ada | Ada | Perlu |
-| Auth email/password | Mock | Mock | Native JWT (aktif M16) |
-| Google login | Belum | Belum | Target |
-| Reset password | Belum | Belum | Target |
-| Profil | Mock | Mock | Perlu |
-| Cart multi-toko | Ada (global) | Ada (in-memory) | Perlu per user |
-| Checkout multi-merchant | Ada | Ada | Perlu atomik |
-| Voucher | Ada | Ada | Perlu validasi server |
-| COD/status order | Ada | Ada | Perlu transaksi DB |
-| Wishlist/review/chat | Ada | Ada | Perlu |
-| Merchant CRUD | Ada | Ada | Perlu ownership |
-| Admin web | Ada | Tidak ada | Perlu |
-| Delete account/anonimisasi | Belum | Belum | Target |
-| Mode penjual + tombol kembali | Ada | Ada | Mock UI state |
-| Nama toko di card produk | Ada | Ada | Mock via getStores |
-| Upsell/notif/payment digital | Tidak | Tidak | Out of scope |
+| Katalog / search / filter / sortir harga global | Dual-mode | Dual-mode | Live |
+| Auth email/password (Better Auth + Argon2id) | Dual-mode | Dual-mode | Live |
+| Google Sign-In | Better Auth OAuth redirect | Native `google_sign_in` v7.2 (Android) / OAuth (Web) | Live (kondisional env) |
+| Reset & ubah password mandiri | Dual-mode | Dual-mode | Live |
+| Profil & avatar kustom | WebP S3 / 6 SVG | WebP S3 / 6 PNG | Live (`POST /uploads`) |
+| Logo toko & foto produk | Upload WebP S3 (tanpa URL manual) | Upload WebP S3 (`image_picker` + compress) | Live (`POST /uploads`, `PATCH /merchant/products/:id`) |
+| Cart multi-toko (per user) | Dual-mode (per-user `localStorage`) | Dual-mode (`SharedPreferences`) | Live (`onDelete: Restrict`) |
+| Checkout split multi-toko & voucher `round100` | Dual-mode | Dual-mode | Live (atomik `$transaction`) |
+| COD 2-langkah (`confirm-received` → `mark-paid`) | Dual-mode | Dual-mode | Live (`RECEIVED_BY_BUYER`) |
+| Wishlist / review selesai / chat purge 7 hari | Dual-mode | Dual-mode | Live |
+| Merchant CRUD & KPI `completed+paid` | Dual-mode | Dual-mode | Live *(gap G4 guard `requireMerchant`)* |
+| Admin web (8 halaman) | Dual-mode | Tidak ada (by design) | Live *(gap G2 `admin/categories`, G3 `sendPasswordRecovery`)* |
+| Hapus akun (admin) + anonimisasi | Dual-mode | Tidak ada (by design) | Live (`DELETE /admin/users/:id`) |
+| Payment gateway digital / kurir / AI | Tidak | Tidak | Out of scope |
 
-Detail gap: `docs/implementation-audit.md`. Jangan menandai target backend
-sebagai selesai hanya karena mock sudah ada.
+## 2. Riwayat Tahap
 
-## 9.3 Definition of Done demo akhir (M12)
-
-- Web + Flutter memakai data/perilaku parity.
-- Semua alur inti bisa didemokan tanpa error.
-- Tema UNIDA konsisten; tidak ada hex liar di halaman.
-- Loading/empty/error/success state tersedia.
-- Build web, typecheck, test, dan Flutter check tercatat.
-- Tidak ada secret di klien/repo.
-- Dokumentasi tidak mengklaim backend/Auth/DB yang belum ada.
-
-## 9.4 Tahap implementasi
-
-| Fase | Fokus | Output |
+| Fase | Fokus | Status |
 |---|---|---|
-| M9 | Dokumentasi & design system | docs sinkron, token, audit, issue |
-| M10 | Correctness + web UI | scoping data, fondasi UI, halaman web |
-| M11 | Flutter parity & UX | tema, komponen, persistensi, state |
-| M12 | Quality & release | a11y, test, CI, performa, UAT |
-| M14–M18 | Backend Bun + Elysia + Prisma + MySQL (selesai) | Native JWT, dual-mode mock/real, Google = target M19 |
+| M0–M12 | Mock-first baseline, tema UNIDA, parity awal, quality gate | Selesai (arsip: `archive/release-notes-v1.0.0-demo.md`) |
+| M13–M18 | Modularisasi FE, Backend Elysia + Prisma + MySQL 8.0 + S3 + dual-mode | Selesai |
+| M19–M22 | `api-spec/` SSOT, fix audit P0–P2, reset password, hapus user | Selesai |
+| M23–M24 | Migrasi penuh **Better Auth**, Flutter dual-mode 9 services, Google Sign-In native v7.2 | Selesai |
+| M25 | UI polish (tanpa pill/kotak ikon/stripe, hapus `/categories`, hero slider, navbar underline emas, fix landscape Flutter) | Selesai (`5d330d8`, `5222fdf`, `2cd61a7`) |
+| M26 | Kompresi WebP client-side Web & Flutter, upload S3 WebP-only terstruktur, logo toko publik | Selesai (`952bf91`, `f734fc5`) |
 
-## 9.5 Prioritas
+## 3. Prioritas Berikutnya
 
-- **P0 (wajib):** scoping order/cart/ownership; auth/profil; katalog/search/
-  detail; 1 toko/akun; variasi; cart multi-merchant; COD; delivery fee; admin
-  dasar; keamanan/migrasi/logging.
-- **P1 (setelah P0 stabil):** wishlist, review completed, chat+purge, recovery,
-  hapus akun+anonim, audit log, aksesibilitas, testing.
-- **P2 (tunda):** push notif, realtime lanjut, analitik kompleks, kupon
-  lapis/loyalty/iklan, payment digital/kurir, AI.
+- Seragamkan kontrak `UploadResult` (`sizeBytes`/`mimeType` vs `size`/`mime_type` — G1).
+- Implementasikan endpoint `/admin/categories*` (G2) dan putuskan alur `sendPasswordRecovery` admin (G3).
+- Tinjau pemasangan `requireMerchant` di `merchant.routes.ts` (G4).
+- Isolasi test integrasi FE `m18_real_api_integration.test.ts` tanpa `seed:demo` (G5).
+- Tambahkan `usage_limit` pada voucher mock `HEMAT5K` (G6) dan agregat rating ulasan riil di `GET /products` (G7).
+- Aktifkan gate ketat CI Flutter setelah stabil (G9).

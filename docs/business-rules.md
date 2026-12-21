@@ -5,7 +5,7 @@
 
 ## 6.1 Harga & stok
 
-- Harga dari DB (nanti); mock: harga dari `mocks/products.ts`, bukan input user.
+- Harga dari DB (backend real); mock: harga dari `frontend/src/mocks/products.json` / `flutter/assets/mocks/products.json`, bukan input user.
 - Stok ≥0. Checkout validasi semua varian dulu, lalu buat order dalam 1 transaksi.
 - Strategi: kurangi saat checkout sukses; kembalikan saat reject/cancel
   (atomik, sekali saja).
@@ -23,8 +23,7 @@ order_total   = item_subtotal - allocated_discount + delivery_fee
   di-snapshot.
 - Voucher dialokasikan proporsional per order agar jumlah klop dengan total
   checkout; pembulatan di toko terakhir.
-- Pembulatan konsisten IDR, dihitung backend (mock: helper `lib/format.ts` /
-  `utils/money.dart`).
+- Pembulatan konsisten IDR, dihitung backend (`checkout.pricing.ts`) dan helper mock (`frontend/src/utils/format.ts`, `frontend/src/utils/pricing.ts`, `flutter/lib/core/utils/money.dart`).
 
 ## 6.3 Voucher
 
@@ -47,7 +46,7 @@ order_total   = item_subtotal - allocated_discount + delivery_fee
 | Wishlist | Per user, unik `(user_id, product_id)` |
 | Chat | Hanya peserta thread |
 
-Mock saat ini belum menerapkan sebagian aturan di atas; lihat issue #11.
+Aturan di atas sudah diterapkan di backend maupun di adapter mock web (`frontend/src/mocks/adapter/*`) dan Flutter (`flutter/lib/core/services/*`).
 
 ## 6.5 Status order & COD
 
@@ -68,14 +67,11 @@ Agar angka tidak menyesatkan:
 - **GMV** (opsional) = total order non-cancelled, diberi label jelas.
 - Jangan mencampur pending ke “pendapatan”.
 
-Mock merchant saat ini menghitung semua order non-cancelled sebagai pendapatan;
-perbaikan ada di issue #17.
+Dashboard merchant (`MerchantDashboardPage.tsx` & `merchant_dashboard_screen.dart`) sudah menghitung pendapatan hanya dari order `status === 'completed' && payment_status === 'paid'`.
 
 ## 6.7 Hapus akun & anonimisasi (backend)
 
 - Jangan cascade hapus order/order-item selesai.
-- Urutan: tangani order aktif → nonaktifkan toko/produk → lepas identitas →
-  anonimisasi snapshot PII → hapus Auth via service-role → tolak token lama
-  tanpa profil aktif.
+- Urutan: tangani order aktif → tolak hapus bila ada order berjalan → nonaktifkan toko/produk → anonimisasi snapshot PII → cabut `sessions` & hapus akun Better Auth via Prisma (`admin-moderation.service.ts`) → tolak sesi lama.
 - Tanpa blacklist email; daftar ulang = identitas baru.
-- UI mock reset/hapus akun belum ada; backlog issue #21.
+- `ResetPasswordPage.tsx` dan `DELETE /admin/users/:id` (plus `adminMock.deleteAdminUser`) sudah tersedia; alur `adminService.sendPasswordRecovery` masih mock-only (lihat `docs/implementation-audit.md`).

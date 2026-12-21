@@ -15,7 +15,8 @@ Backend SOUQNA menggunakan **Better Auth** dengan `prismaAdapter(prisma, { provi
   - `POST /api/v1/auth/sign-out`: menghapus record pada tabel `sessions` sehingga token Bearer maupun cookie langsung tidak berlaku.
   - `POST /api/v1/auth/request-password-reset` & `POST /api/v1/auth/reset-password`: alur reset kata sandi berbasis token verifikasi sekali pakai.
   - `POST /api/v1/auth/change-password`: mengganti kata sandi user yang sedang login (memvalidasi `currentPassword` dan mendukung `revokeOtherSessions`).
-  - `POST /api/v1/auth/sign-in/social`: Google OAuth (aktif secara kondisional bila `GOOGLE_CLIENT_ID` & `GOOGLE_CLIENT_SECRET` non-placeholder terisi di environment server).
+  - `POST /api/v1/auth/sign-in/social`: Google OAuth Web maupun verifikasi `idToken` native Android (`google_sign_in` v7.2 / Credential Manager, aktif secara kondisional bila `GOOGLE_CLIENT_ID` & `GOOGLE_CLIENT_SECRET` non-placeholder terisi di environment server).
+  - `GET /api/v1/mobile/oauth-callback`: jembatan fallback OAuth mobile yang hanya mengizinkan redirect ke `souqna://auth/callback` (anti open-redirect).
 
 ## 2. Normalisasi Input & Hashing Password
 

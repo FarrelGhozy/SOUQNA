@@ -55,11 +55,13 @@
 
 | Method | Endpoint | Akses | Deskripsi & Payload |
 |---|---|---|---|
+| `GET` | `/health` | Publik | Cek status layanan API & koneksi DB (juga tersedia di `/health` root server). |
 | `POST` | `/auth/sign-up/email` | Publik | Registrasi akun baru civitas (`name`, `email`, `password`). Auto-create `Profile`.<br>Return: `{ token, user }` (HTTP `422` bila email duplikat) |
 | `POST` | `/auth/sign-in/email` | Publik | Masuk email + password.<br>Return: `{ redirect, token, user }` + header `set-auth-token` |
 | `GET` | `/auth/get-session` | Cookie/Bearer | Mengambil `{ session, user }` aktif atau `null` |
 | `POST` | `/auth/sign-out` | Login | Mencabut sesi aktif di tabel `sessions`. Body `{}` -> `{ success: true }` |
-| `POST` | `/auth/sign-in/social` | Publik | Masuk via Google OAuth (`provider: "google"`, aktif kondisional bila kredensial Google dikonfigurasi) |
+| `POST` | `/auth/sign-in/social` | Publik | Masuk via Google OAuth Web atau `idToken` native Android (`google_sign_in` v7.2) |
+| `GET` | `/mobile/oauth-callback` | Publik (Cookie) | Bridge redirect `302` ke `souqna://auth/callback` khusus fallback OAuth mobile |
 | `POST` | `/auth/request-password-reset` | Publik | Meminta token reset password (`{ email, redirectTo }`) |
 | `POST` | `/auth/reset-password` | Publik | Mengatur ulang kata sandi dengan `{ token, newPassword }` |
 | `POST` | `/auth/change-password` | Login | Mengubah kata sandi akun aktif (`{ currentPassword, newPassword, revokeOtherSessions? }`) |
@@ -79,7 +81,7 @@
 
 | Method | Endpoint | Akses | Deskripsi |
 |---|---|---|---|
-| `POST` | `/uploads` | Login | Mengunggah gambar **WebP (`image/webp`)** terkompresi via Multipart Form-data (`folder`: `avatars` / `stores` / `products`, `file`: binary). Validasi magic bytes `RIFF....WEBP`, batas `1 MB` (`avatars`/`stores`) & `2 MB` (`products`), disimpan ke bucket S3 terstruktur (`avatars/<userId>/...`, `stores/<storeId>/logo-...`, `products/<storeId>/<yyyy>/<mm>/...`) dengan `Cache-Control: immutable`. |
+| `POST` | `/uploads` | Login | Mengunggah gambar **WebP (`image/webp`)** terkompresi via Multipart Form-data (`folder`: `avatars` / `stores` / `products`, `file`: binary). Validasi magic bytes `RIFF....WEBP`, batas `1 MB` (`avatars`/`stores`) & `2 MB` (`products`), disimpan ke bucket S3 terstruktur (`avatars/<userId>/...`, `stores/<storeId>/logo-...`, `products/<storeId>/<yyyy>/<mm>/...`) dengan `Cache-Control: public, max-age=31536000, immutable`. |
 
 ---
 
@@ -87,7 +89,7 @@
 
 | Method | Endpoint | Akses | Parameter / Deskripsi |
 |---|---|---|---|
-| `GET` | `/categories` | Publik | Daftar seluruh kategori aktif civitas. |
+| `GET` | `/categories` | Publik | Daftar seluruh kategori aktif civitas (di UI web, rute `/categories` dialihkan ke `/search`). |
 | `GET` | `/products` | Publik | Query: `q`, `category_id`, `store_id`, `min_price`, `max_price`, `sort` (latest, price_asc, price_desc, rating), `page`, `limit`. Hanya produk dengan status `PUBLISHED` dari toko `ACTIVE`. |
 | `GET` | `/products/:id` | Publik | Detail produk lengkap, daftar varian, gambar, dan reputasi toko. |
 | `GET` | `/products/:id/reviews`| Publik | Ulasan pembeli terverifikasi dari pesanan selesai. |
@@ -124,7 +126,7 @@
 
 ## 7.8 Modul Merchant (`/api/v1/merchant/*`)
 
-Semua endpoint merchant dilindungi guard kepemilikan toko aktif (`store.owner_id = req.user.id`).
+Endpoint selain `POST /merchant/store` memvalidasi kepemilikan toko (`requireAuth` + `requireOwnedStore` memastikan `store.ownerId = req.user.id`). Catatan audit: helper `requireMerchant` (`store.status === 'ACTIVE'`) belum dipasang di route ini — lihat `docs/implementation-audit.md`.
 
 | Method | Endpoint | Akses | Deskripsi |
 |---|---|---|---|
@@ -170,7 +172,8 @@ Semua endpoint admin dilindungi guard role `RoleType.ADMIN`.
 |---|---|---|---|
 | `GET` | `/admin/dashboard` | Admin | Statistik ringkas sistem: total omset COD, jumlah transaksi, pengguna aktif, dan toko terdaftar. |
 | `GET` | `/admin/users` | Admin | Daftar seluruh pengguna civitas beserta status aktif. |
-| `PATCH` | `/admin/users/:id/status` | Admin | Memblokir atau mengaktifkan kembali akun pengguna. |
+| `PATCH` | `/admin/users/:id/status` | Admin | Memblokir atau mengaktifkan kembali akun pengguna (mencabut seluruh sesi aktif bila dinonaktifkan). |
+| `DELETE` | `/admin/users/:id` | Admin | Menghapus/menganonimkan user tanpa pesanan COD aktif (admin tidak dapat menghapus diri sendiri). |
 | `GET` | `/admin/stores` | Admin | Daftar seluruh gerai toko civitas dengan filter status (`ACTIVE`, `INACTIVE`, `SUSPENDED`). |
 | `PATCH` | `/admin/stores/:id/status`| Admin | Memoderasi status gerai toko (misal: suspend toko bermasalah) disertai catatan audit. |
 | `GET` | `/admin/products` | Admin | Seluruh produk di pasar kampus dengan pencarian dan filter moderasi. |

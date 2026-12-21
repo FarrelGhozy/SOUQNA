@@ -1,12 +1,10 @@
 # TODO — SOUQNA
 
-> Status: baseline demo mock M0–M8 selesai.
-> Fokus berikutnya: M9 dokumentasi → M10 correctness + web UI → M11 Flutter/UX →
-> M12 quality & release.
+> Status: **M0–M26 selesai** (Web, Backend Better Auth + S3 WebP, Flutter dual-mode + Google Sign-In native v7.2, UI polish, & audit dokumentasi).
 >
-> Aturan: centang hanya setelah ada bukti (build/test/demo/screenshot) dan
-> tautkan issue/PR. Jangan menandai selesai hanya karena file sudah dibuat.
-> Backend/DB/Auth real tetap **deferred** sampai M9–M12 stabil.
+> Aturan: centang hanya setelah ada bukti nyata (build/test/demo/screenshot).
+> Jangan menghapus/mereset database yang berisi akun Google nyata.
+> Gap terbuka aktif dicatat di [docs/implementation-audit.md](docs/implementation-audit.md) dan bagian bawah file ini.
 
 ## Baseline M0–M8 — demo mock (arsip)
 
@@ -242,9 +240,9 @@ Bukti 2026-11-14 (M20):
 
 - [x] W1 roles fallback basi: diselesaikan di M23 — `backend/src/middlewares/auth.middleware.ts` selalu membaca sesi via `auth.api.getSession` dan me-load `isActive`, `roles`, dan `store` langsung dari database tanpa fallback klaim token.
 - [x] W2 audit pelunasan hilang: diselesaikan di M23 — `backend/src/modules/merchant/merchant-order.service.ts` (`markPaid`) selalu mencatat entri `OrderStatusHistory` saat pelunasan tunai COD dikonfirmasi.
-- [ ] W3 isolasi test: M18 `beforeAll` reseed DB (`m18_real_api_integration.test.ts:16-22`) + jalan paralel dengan backend test = flaky (backend 62+7 fail, frontend 59+2 fail dalam satu window; sekuensial hijau). Fix: dokumentasikan gate sekuensial di `docs/backend-testing-strategy.md` / `docs/testing-deploy.md`, atau M18 tanpa reseed destruktif.
-- [ ] W4 Flutter real roadmap: cart/checkout/orders/wishlist/review/chat masih mock-only (real baru katalog+auth+produk/toko detail). Sudah jujur di `flutter/AGENTS.md` + `docs/flutter-mock.md`. Lanjut: branch real bertahap per modul + test Dio.
-- [ ] W5 voucher limit seed: `HEMAT5K` seed tanpa `usage_limit`, jadi uji persist hanya uji increment, bukan penolakan limit. Fix: seed/test voucher berlimit + uji tolak saat habis (web mock, Flutter, backend).
+- [ ] W3 isolasi test: M18 `beforeAll` reseed DB (`m18_real_api_integration.test.ts`) + jalan paralel dengan backend test = flaky. Fix: gunakan DB test terpisah atau akun fixture tanpa `clearAllTables` (gap G5).
+- [x] W4 Flutter real roadmap: selesai di M24 — seluruh 9 service (`auth`, `catalog`, `cart`, `checkout`, `orders`, `merchant`, `social`, `admin`, `upload`) sudah dual-mode dengan `Dio` + Better Auth + `flutter test` 30/30.
+- [ ] W5 voucher limit seed: `HEMAT5K` seed tanpa `usage_limit`, jadi uji persist hanya uji increment, bukan penolakan limit. Fix: seed/test voucher berlimit + uji tolak saat habis (gap G6).
 
 ## M22 — Refactor `api-spec/` + Web Frontend (Zustand, Axios, Oxlint)
 
@@ -281,6 +279,32 @@ Bukti 2026-12-20 (M24):
 - Flutter APK Debug: `cd flutter && flutter build apk --debug --dart-define-from-file=.env` — sukses (`build/app/outputs/flutter-apk/app-debug.apk`, 155M, 67.6s).
 - Frontend Web: `cd frontend && bun run verify` — oxlint 0 warnings/0 errors, tsc 0 error, 62 pass / 0 fail (163 expect), `vite build` 331ms.
 - E2E Parity: `./scripts/demo-e2e.sh` — **LOLOS** (67 endpoint OpenAPI, 69 Bruno requests, 328 contoh response, parity ID/status/harga).
+
+## M25 — UI Polish, Penghapusan `/categories`, & Fix Landscape Flutter (Selesai)
+
+- [x] Perbaikan ikon Lucide `fill='none'`, foto profil Google (`referrerPolicy="no-referrer"` + fallback), dan hapus seluruh pill status/tag hero/subtext logo, kotak pembungkus ikon, serta garis aksen warna samping/atas kartu (`7c4f663`, `1eb2ec7`, `8157141`, `c44c48b`, `a222ffa`).
+- [x] Penghapusan halaman `/categories` web (redirect ke `/search`) dan penggantian tab Kategori Flutter dengan `SearchScreen` (`25e37d6`, `76e16bb`).
+- [x] Animasi sliding `HeroBannerCarousel`, navbar underline emas `2px` tanpa pill (web & Flutter), perbaikan overflow HP landscape Flutter (`800×360`, `844×390`, `915×412`), hapus label `"Pencarian Cepat:"`, perbaikan token `--space-9` hero mobile, dan sembunyikan `BenefitHighlights` di `<= 640px` (`5d330d8`, `5222fdf`, `2cd61a7`).
+
+## M26 — Kompresi WebP Client-Side, Upload S3 Terstruktur, & Logo Toko Publik (Selesai)
+
+- [x] Backend `POST /api/v1/uploads` WebP-only + validasi magic bytes `RIFF....WEBP`, batas `1 MB`/`2 MB`, struktur folder S3 (`avatars/<userId>/`, `stores/<storeId>/logo-`, `products/<storeId>/<yyyy>/<mm>/`), `Cache-Control: immutable`, dan dukungan update gambar pada `PATCH /merchant/products/:id` (`952bf91`).
+- [x] Engine kompresi WebP client-side di Web (`createImageBitmap` + Canvas, zero extra npm dependency) & Flutter (`image_picker` + `flutter_image_compress`), hapus input URL teks manual di seluruh form (toko, produk, avatar kustom), tampilkan logo toko di halaman publik & kartu detail produk (`952bf91`, `f734fc5`).
+- [x] Perjelas tombol upload/hapus dan bersihkan teks bantu logo toko (`f734fc5`).
+- [x] Daftar akun demo seeder terpisah di `docs/demo-accounts.md` (`0728851`).
+
+## Backlog Aktif / Gap Terbuka (`docs/implementation-audit.md`)
+
+- [ ] **G1** Seragamkan kontrak `POST /api/v1/uploads`: `sizeBytes`/`mimeType` di backend vs `size`/`mime_type` di `api-spec/` & web.
+- [ ] **G2** Tambah endpoint CRUD `/admin/categories*` di backend (saat ini mock-only).
+- [ ] **G3** Putuskan & selesaikan `adminService.sendPasswordRecovery` (saat ini mock-only).
+- [ ] **G4** Pasang/tinjau guard `requireMerchant` (`store.status === 'ACTIVE'`) di `merchant.routes.ts`.
+- [ ] **G5 (W3)** Isolasi test `m18_real_api_integration.test.ts` tanpa `seed:demo` destruktif.
+- [ ] **G6 (W5)** Tambah `usage_limit` pada voucher mock `HEMAT5K` (web & Flutter parity).
+- [ ] **G7** Tambah agregat `avg_rating` / `review_count` riil di `GET /products` untuk mengganti rating deterministik `ProductCard`.
+- [ ] **G8** Pantau deprecation KGP `flutter_image_compress_common` untuk kompatibilitas Flutter mendatang.
+- [ ] **G9** Hapus `continue-on-error: true` job `flutter-quality` di `.github/workflows/ci.yml`.
+- [ ] **G10** Perbaiki label statis `27 varian sama` di `scripts/demo-e2e.sh:33` menjadi hitungan dinamis (42 varian).
 
 ## Definition of Done demo akhir
 

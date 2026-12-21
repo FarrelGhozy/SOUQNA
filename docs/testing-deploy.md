@@ -1,156 +1,71 @@
-# 10. Testing, Quality Gate, Env, Deploy & Risiko
+# Testing, Quality Gate, Env, Deploy & Risiko — SOUQNA
 
-> Disarikan dari §15–§17, §20. Fokus saat ini: demo mock web + Flutter.
-
-## 10.1 Status verifikasi
+## 1. Status Verifikasi Terakhir (2026-12-21)
 
 | Pemeriksaan | Status | Catatan |
 |---|---|---|
-| `cd frontend && bun run build` | Lolos | Vite build sukses (~250ms) |
-| `cd frontend && bun run typecheck` | Lolos | `tsc --noEmit` 0 errors |
-| `cd frontend && bun run test` | Lolos | 18 unit tests (5 test suites) lolos |
-| `cd frontend && bun run verify` | Lolos | Gabungan typecheck + test + build |
-| `./scripts/demo-e2e.sh` | Lolos | Parity ID, status, harga, dan build |
-| `flutter analyze` | Siap di CI | `flutter/analysis_options.yaml` aktif |
-| GitHub Actions CI | Aktif | `.github/workflows/ci.yml` pada push/PR |
+| `cd backend && bun run verify` | Lolos | `oxlint` 0 warning/error, `tsc --noEmit`, **87/87 tests** |
+| `cd frontend && bun run verify` | Lolos | `oxlint` 0 warning/error, `tsc --noEmit`, **66/66 tests**, `vite build` |
+| `cd flutter && flutter analyze` | Lolos | **0 issues** (`Flutter 3.47.9 / Dart 3.13.7`) |
+| `cd flutter && flutter test` | Lolos | **30/30 tests** (termasuk matriks portrait/landscape & `image_compressor_test.dart`) |
+| `cd flutter && flutter build web --dart-define-from-file=.env` | Lolos | Output `flutter/build/web` |
+| `cd flutter && flutter build apk --debug --dart-define-from-file=.env` | Lolos | Output `app-debug.apk`, zero NDK *(warning non-blocking KGP)* |
+| `./scripts/demo-e2e.sh` | Lolos | Parity mock, zero secrets, `api-spec validate` (67 endpoint) |
+| GitHub Actions CI | Aktif | `.github/workflows/ci.yml` *(catatan: job `flutter-quality` masih `continue-on-error: true` — gap G9)* |
 
-Jangan menulis “semua test lolos” selama tabel ini masih ada yang belum.
+## 2. Variabel Environment
 
-## 10.2 Test minimum
+Jangan pernah commit file `.env` atau menaruh secret server di variabel klien.
 
-### Unit
-
-- Subtotal/diskon/fee/total.
-- Voucher: valid, expired, min subtotal, max discount, alokasi proporsional.
-- Transisi status legal/ilegal.
-- Syarat `completed` = terima + lunas.
-- Stok kembali tepat sekali saat cancel/reject.
-- Review hanya order-item completed milik sendiri, 1 per item.
-- Wishlist unik per user.
-
-### Integrasi (setelah backend)
-
-- Multi-order per toko.
-- Gagal stok tanpa parsial.
-- Reject/cancel mengembalikan stok sekali.
-- Anti lintas-toko/lintas-user (IDOR).
-- Purge chat 7 hari tanpa hapus thread.
-- Hapus akun aman + anonimisasi.
-
-### E2E demo
-
-Search → login → toko → produk → cart 2 toko → checkout → proses 2 merchant →
-COD selesai → review/wishlist/chat → voucher → admin.
-
-## 10.3 Quality gate yang harus dibuat (issue #19)
-
-```bash
-# frontend/package.json target
-bun run lint
-bun run typecheck
-bun run test
-bun run build
-bun run verify        # gabungan semua
-```
-
-Aturan:
-
-- PR wajib lolos lint + typecheck + test + build.
-- Perubahan UI wajib menyertakan screenshot 390/768/1280 px.
-- Perubahan perilaku wajib memperbarui dokumen + test.
-- Tidak boleh ada `console.log`/`alert()` untuk feedback utama.
-- Tidak boleh ada hex liar di page/component (gunakan token).
-- Tidak boleh import mock langsung dari UI.
-- Script parity diperkuat untuk memeriksa nilai, bukan hanya ID.
-
-## 10.4 Env backend (nanti)
-
+### Backend (`backend/.env` — template `backend/.env.example`)
 ```text
-NODE_ENV, PORT=3000, DATABASE_URL, JWT_SECRET,
-JWT_ACCESS_EXPIRES_IN=15m, JWT_REFRESH_EXPIRES_IN=30d,
-STORAGE_DRIVER=local|s3 (+ S3_* bila s3), CORS_ORIGIN,
-MOBILE_DEEP_LINK_SCHEME=souqna
+MYSQL_HOST, MYSQL_PORT=3307, MYSQL_DATABASE, MYSQL_USER, MYSQL_PASSWORD, MYSQL_ROOT_PASSWORD
+S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_PUBLIC_URL_PREFIX, S3_FORCE_PATH_STYLE
+PORT=3000, NODE_ENV=development, BETTER_AUTH_SECRET (>=32 chars), BETTER_AUTH_URL, CORS_ORIGIN
+GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET (opsional)
+ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_FULL_NAME, ADMIN_PHONE, ADMIN_LOCATION
 ```
+*(Bila `DATABASE_URL` kosong, `backend/src/config/env.ts` merakitnya otomatis dari `MYSQL_*`.)*
 
-Jangan commit `.env`.
-
-## 10.5 Env web
-
+### Frontend Web (`frontend/.env` — template `frontend/.env.example`)
 ```text
 VITE_API_BASE_URL=http://localhost:3000/api/v1
 VITE_USE_MOCK=true
+VITE_GOOGLE_CLIENT_ID=<web-client-id-publik>
 ```
 
-Dilarang `VITE_*` secret server. `VITE_USE_MOCK=false` mengarahkan web ke API real.
+### Flutter (`flutter/.env` — template `flutter/.env.example`)
+```text
+API_BASE_URL=http://localhost:3000/api/v1
+USE_MOCK=false
+OAUTH_SCHEME=souqna
+GOOGLE_WEB_CLIENT_ID=<web-client-id-publik>
+```
+Dijalankan dengan `--dart-define-from-file=.env` (bukan hardcode di source).
 
-## 10.6 Flutter
+## 3. Panduan Build & Deploy
 
-API URL via `--dart-define` / flavor (`useMock=false` untuk API real). Deep-link OAuth/recovery terdaftar.
-Tanpa secret server di klien. Flutter SDK belum ada di mesin dev; jalankan
-`flutter analyze`/`flutter test` di mesin/CI yang memilikinya.
+- **Web (`frontend/`)**: Root Directory `frontend`, Install `bun install`, Build `bun run build`, Output `dist`, SPA rewrite `/* → /index.html` (`frontend/vercel.json`).
+- **Backend (`backend/`)**: MySQL 8.0 (`docker-compose.mysql.yml` port `3307` atau VPS), `bun run prisma:generate`, `bun run prisma:migrate` (atau `prisma:push` di dev), `bun run seed`, `bun run src/index.ts`.
+- **Android (`flutter/`)**:
+  - Dev USB: `adb reverse tcp:3000 tcp:3000 && flutter run --dart-define-from-file=.env`
+  - Build debug APK: `flutter build apk --debug --dart-define-from-file=.env` *(HTTP cleartext hanya aktif di `src/debug` & `src/profile`; release tetap HTTPS-only)*.
+  - Pasang APK USB: `adb reverse tcp:3000 tcp:3000 && adb install -r flutter/build/app/outputs/flutter-apk/app-debug.apk`.
 
-## 10.7 Migrasi & seed (nanti)
-
-Prisma sumber perubahan; jangan edit prod manual tanpa migration. Seed
-kategori+demo idempotent. Admin awal via prosedur terkontrol, tanpa hardcode.
-Perintah via Bun: `bun install`, `bun run dev`,
-`bunx prisma migrate`, `bun run seed`.
-
-## 10.8 Deployment Web Statis & Panduan Rilis
-
-### 10.8.1 Deployment Web Statis (Vercel / Netlify / Cloudflare Pages)
-
-Aplikasi web SOUQNA adalah SPA murni berbasis Vite + React tanpa dependensi server runtime saat mode demo mock.
-
-Langkah deployment ke provider hosting statis:
-1. Hubungkan repository GitHub `FarrelGhozy/SOUQNA` ke Vercel / Netlify / Cloudflare Pages.
-2. Atur konfigurasi build:
-   - **Root Directory:** `frontend`
-   - **Build Command:** `bun run build` (atau `vite build`)
-   - **Output Directory:** `dist`
-   - **Install Command:** `bun install`
-3. SPA Rewrites / Routing:
-   - Karena router menggunakan client-side routing (`createBrowserRouter`), pastikan rewrite rule mengarahkan seluruh path `/*` ke `/index.html`.
-   - File konfigurasi `frontend/vercel.json` atau `frontend/public/_redirects` dapat dipakai untuk rewrite otomatis.
-4. **Keamanan:** Tidak diperlukan env secret di klien. Seluruh data berjalan mock-first di memori browser dan localStorage.
-
-### 10.8.2 Panduan Build Android (Flutter)
-
-Setelah Flutter SDK terpasang di workstation:
-1. Masuk ke direktori `flutter/`:
-   ```bash
-   cd flutter && flutter pub get
-   ```
-2. Jalankan pemeriksaan linter:
-   ```bash
-   flutter analyze
-   ```
-3. Build APK rilis demo:
-   ```bash
-   flutter build apk --release
-   ```
-   Output APK rilis berada di `build/app/outputs/flutter-apk/app-release.apk`.
-
-
-## 10.9 Risiko → mitigasi
+## 4. Mitigasi Risiko Utama
 
 | Risiko | Mitigasi |
 |---|---|
-| Stok minus | Transaksi atomik + constraint |
-| Harga palsu | Hitung server, snapshot |
-| Ubah order orang | Ownership check tiap endpoint |
-| Admin diambil alih | Role dari seed/DB, bukan profil klien |
-| Multi-order inkonsisten | 1 transaksi |
-| Stok tidak kembali | Idempotent cancel/reject |
-| Chat membesar | Purge 7 hari |
-| Hapus akun hilangkan riwayat | Anonimisasi + SET NULL |
-| Token lama | Cek profil aktif |
-| Gambar liar | Validasi MIME/size + storage |
-| Scope creep | Selesaikan M9–M12 dulu |
-| UI tidak konsisten | Token + komponen + review screenshot |
+| Stok minus / race voucher | Transaksi Prisma atomik + conditional decrement |
+| IDOR / akses lintas akun | `authContext` live DB + ownership check di service |
+| MIME spoofing & beban S3 | Kompresi WebP client-side + validasi magic bytes `RIFF....WEBP` + batas `1 MB`/`2 MB` |
+| DB dev tertimpa test integrasi | Jangan jalankan `m18_real_api_integration.test.ts` pada DB berisi akun nyata (gap G5) |
+| Secret bocor di klien/git | `.env` git-ignored, validasi fail-fast `env.ts`, cek grep di `demo-e2e.sh` |
+| Chat membengkak | Auto-purge pesan > 7 hari |
 
-## 10.10 Referensi
+## 5. Referensi
 
-Native JWT + recovery: `docs/auth-security-spec.md`; skema MySQL/Prisma:
-`docs/database-mysql-prisma.md`; Google OAuth (target M19):
-`docs/auth-issues-and-google-login-design.md`.
+- Auth & keamanan: [auth-security-spec.md](auth-security-spec.md)
+- Media WebP & S3: [storage-strategy.md](storage-strategy.md)
+- Skema Prisma & Docker MySQL: [database-mysql-prisma.md](database-mysql-prisma.md), [docker-mysql-guide.md](docker-mysql-guide.md)
+- Akun demo seeder: [demo-accounts.md](demo-accounts.md)

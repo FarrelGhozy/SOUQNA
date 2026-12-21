@@ -1,6 +1,6 @@
-# UAT Checklist Final — SOUQNA v1.0.0-demo
+# UAT Checklist — SOUQNA (Mock & Live)
 
-Panduan pengujian penerimaan pengguna (User Acceptance Testing) menyeluruh untuk memastikan seluruh fitur mock-first SOUQNA kampus UNIDA Gontor berjalan mulus sebelum presentasi/rilis portofolio.
+Panduan pengujian penerimaan pengguna (User Acceptance Testing) untuk mode mock offline maupun mode live (`backend/` Better Auth + MySQL 8.0 + S3 WebP). Akun demo seeder tersedia di [demo-accounts.md](demo-accounts.md).
 
 ---
 
@@ -29,7 +29,7 @@ Panduan pengujian penerimaan pengguna (User Acceptance Testing) menyeluruh untuk
 | 2.2 | **Dashboard & Metrik Penjualan** | Buka `/merchant`. | Kartu ringkasan menampilkan pendapatan COD selesai, total pesanan masuk, dan produk aktif. | ✅ Lolos |
 | 2.3 | **Manajemen Produk & Varian** | Buka `/merchant/products`, tambah produk baru atau edit produk yang ada. | Varian harga, deskripsi, gambar preview, dan jumlah stok tersimpan dan tercermin di katalog publik. | ✅ Lolos |
 | 2.4 | **Pemrosesan Pesanan Masuk (COD)** | Buka `/merchant/orders`, pilih pesanan baru. | Merchant dapat menerima pesanan (`accepted`), menandai siap diambil / jalan kurir (`out_for_delivery`), dan mengonfirmasi pelunasan uang tunai COD (`paid`). | ✅ Lolos |
-| 2.5 | **Pengaturan Profil Toko** | Buka `/merchant/store`, ubah deskripsi toko, jam operasional, dan lokasi titik ambil kampus. | Informasi toko terupdate pada halaman profil toko publik. | ✅ Lolos |
+| 2.5 | **Pengaturan Profil & Logo Toko** | Buka `/merchant/store`, ubah deskripsi, upload logo toko (WebP S3), dan lokasi titik ambil kampus. | Logo terkompres WebP & tampil di `/stores/:id` serta kartu toko `/products/:id`. | ✅ Lolos |
 
 ---
 
@@ -37,9 +37,9 @@ Panduan pengujian penerimaan pengguna (User Acceptance Testing) menyeluruh untuk
 
 | No | Skenario Uji | Langkah Pengujian | Hasil yang Diharapkan | Status |
 |:--:|---|---|---|:---:|
-| 3.1 | **Masuk sebagai Admin** | Login menggunakan akun Admin Souqna (`admin@souqna.id`). | Sidebar admin panel aktif dengan akses moderasi penuh. | ✅ Lolos |
+| 3.1 | **Masuk sebagai Admin** | Login menggunakan akun Admin (`admin@souqna.id`, password sesuai `backend/.env` / mock `password123`). | Akses Panel Admin lewat `/me` → top bar admin aktif dengan 8 halaman. | ✅ Lolos |
 | 3.2 | **Dashboard Statistik Kampus** | Buka `/admin`. | Statistik ringkas seluruh civitas: jumlah user, toko aktif, total transaksi COD, dan voucher aktif. | ✅ Lolos |
-| 3.3 | **Moderasi Produk & Kategori** | Buka `/admin/products` dan `/admin/categories`. | Admin dapat menangguhkan (`suspend`) produk bermasalah, menyembunyikan toko, atau menambah kategori baru. | ✅ Lolos |
+| 3.3 | **Moderasi Produk & Kategori** | Buka `/admin/products` (live + mock) dan `/admin/categories` (mock-only). | Suspend/aktifkan produk tersimpan ke DB; CRUD kategori admin di mode real tercatat sebagai gap G2 di `implementation-audit.md`. | ⚠️ Sebagian (G2) |
 | 3.4 | **Manajemen Voucher Promo** | Buka `/admin/vouchers`, buat kode promo baru dengan tipe fixed / persentase. | Voucher langsung dapat divalidasi oleh pembeli saat checkout belanja. | ✅ Lolos |
 | 3.5 | **Log Audit Aktivitas** | Buka `/admin/audit-logs`. | Semua aksi moderasi, perubahan status order, dan aktivitas penting tercatat rapi secara kronologis. | ✅ Lolos |
 

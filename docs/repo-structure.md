@@ -1,128 +1,99 @@
-# 4. Struktur Repo
+# Struktur Repositori — SOUQNA
 
-> Disarikan dari §7. `frontend/` dan `flutter/` dual-mode mock/real (mock
-> default); `backend/` Bun + Elysia + Prisma + MySQL aktif M16–M18; `db/`
-> hanya pointer ke `backend/prisma`. Struktur di bawah dibagi menjadi
-> **aktual** dan **target refactor** agar dokumen tidak mengklaim file yang
-> belum ada.
-
-## 4.1 Struktur root aktual
+Struktur direktori aktual repositori (jangan membuat folder `apps/` atau `infra/` baru).
 
 ```text
 SOUQNA/
-├── api-spec/        # Single Source of Truth kontrak API (OpenAPI 3.1 + Bruno + validator)
-├── frontend/        # React + Vite + Router + Zustand + Axios (Bun) — dual mock/real
-├── flutter/         # Flutter Android — dual mock/real (belum direfactor ke modular)
-├── backend/         # Bun + Elysia + Prisma + MySQL (aktif M16–M18)
-├── db/              # pointer MySQL/Prisma (lihat backend/prisma)
+├── AGENTS.md                        # Aturan agen global repo
+├── README.md                        # Ringkasan proyek, stack, dan jalan cepat
+├── SOUQNA_MVP.md                    # Baseline terkunci (jangan diubah/dihapus)
+├── TODO.md                          # Status milestone & gap terbuka aktif
+├── docker-compose.mysql.yml         # MySQL 8.0 container (default port 3307)
+├── docker/mysql/init/01-init.sql    # Inisialisasi charset utf8mb4 & grant DB
+├── scripts/demo-e2e.sh              # Script cek parity mock, guard import, spec, & build web
+├── .github/workflows/ci.yml         # CI GitHub Actions (web, backend, flutter)
+├── db/
+│   └── README.md                    # Pointer & dokumentasi DB MySQL/Prisma
+├── api-spec/
+│   ├── README.md                    # Panduan OpenAPI & Bruno OpenCollection YAML
+│   ├── openapi.yaml                 # Bundled OpenAPI 3.1.0 (67 endpoint)
+│   ├── src/                         # Sumber modular OpenAPI (base, schemas, paths)
+│   ├── bruno/                       # Koleksi Bruno OpenCollection (69 request .yml)
+│   ├── standards/                   # response-envelope, auth-jwt-lifecycle, business-rules-cod
+│   ├── audit/contract-sync-audit.md # Catatan sinkronisasi kontrak vs backend
+│   └── scripts/                     # bundle-openapi.ts, generate-bruno.ts, validate.ts
 ├── docs/
-│   ├── proposal/    # dokumen proposal lama
-│   ├── *.md         # modularisasi MVP + design system + audit
-│   ├── ERD.md       # ERD final
-│   └── openapi.yaml # mirror openapi dari api-spec/openapi.yaml
-├── scripts/
-│   └── demo-e2e.sh  # cek parity/build
-├── SOUQNA_MVP.md    # baseline terkunci (jangan hapus)
-├── TODO.md          # checklist aktif
-├── AGENTS.md        # aturan agen global
-├── README.md
-└── .gitignore
+│   ├── README.md                    # Index dokumen aktif & arsip
+│   ├── archive/                     # Dokumen historis (pra-M20 / snapshot M12)
+│   └── *.md, openapi.yaml           # Spesifikasi teknis aktif & mirror OpenAPI
+├── frontend/
+│   ├── README.md
+│   ├── AGENTS.md
+│   ├── .env.example
+│   ├── public/images/               # 24 foto produk (.jpg) + 6 avatar civitas (.svg) + logo
+│   └── src/
+│       ├── components/
+│       │   ├── common/              # ErrorBoundary, ImageUploadField, SafeImage, StatusBadges
+│       │   └── ui/                  # Avatar, Button, HeroBannerCarousel, Input, Modal, DataTable, dll.
+│       ├── features/                # auth, cart, catalog, chat, checkout, merchant, orders, profile
+│       ├── layouts/                 # AppShell, Header, Footer, MobileBottomNav, role layouts
+│       ├── mocks/                   # categories, stores, products, users, vouchers, extras (.json) + adapter/
+│       ├── pages/                   # public, auth, buyer, merchant, admin (8 halaman)
+│       ├── routes/                  # router.tsx (/categories -> /search), guards.tsx
+│       ├── services/                # http/, mappers/, *.service.ts (10 service domain)
+│       ├── stores/                  # Zustand stores (auth, cart, checkout, chat, wishlist, ui)
+│       ├── styles/                  # tokens.css, base.css, components.css, layouts.css, index.css
+│       ├── tests/                   # 13 file unit test (66 test) + integration/
+│       ├── types/                   # Tipe domain snake_case
+│       └── utils/                   # format.ts, image-compressor.ts, pricing.ts, storage.ts
+├── backend/
+│   ├── README.md
+│   ├── .env.example
+│   ├── prisma/
+│   │   ├── schema.prisma            # Model Better Auth + domain marketplace MySQL 8.0
+│   │   ├── migrations/              # Migrasi SQL formal
+│   │   ├── seed.ts                  # Seed admin dari .env (--reset opsional)
+│   │   ├── seed-admin.ts            # Upsert admin + clearAllTables
+│   │   └── seed-demo.ts             # Seed demo lengkap + upload aset ke S3
+│   ├── src/
+│   │   ├── app.ts                   # Instance Elysia, plugin, mount routes, /health, /swagger
+│   │   ├── index.ts                 # HTTP listener + auto-purge chat 7 hari
+│   │   ├── config/                  # env.ts, db.ts
+│   │   ├── lib/                     # auth.ts (Better Auth), errors.ts, logger.ts
+│   │   ├── middlewares/             # auth.middleware.ts, error.middleware.ts
+│   │   ├── services/storage/        # storage.interface.ts, s3.driver.ts, index.ts (S3-only)
+│   │   ├── utils/                   # response.ts, slug.ts
+│   │   └── modules/                 # admin, cart, catalog, chat, checkout, merchant,
+│   │                                # mobile, orders, reviews, upload, users, wishlist
+│   └── tests/                       # helpers/auth.ts, unit/ (5 file), integration/ (10 file)
+└── flutter/
+    ├── README.md
+    ├── AGENTS.md
+    ├── .env.example
+    ├── android/                     # Konfigurasi Android + cleartext khusus debug/profile (tanpa NDK)
+    ├── web/                         # Entrypoint Flutter Web
+    ├── assets/
+    │   ├── fonts/                   # Plus Jakarta Sans (OFL)
+    │   ├── images/avatars/          # 6 avatar civitas (.png)
+    │   ├── images/products/         # 24 foto produk (.jpg, mirror frontend/public/images/products)
+    │   └── mocks/                   # Mirror JSON dari frontend/src/mocks/*.json
+    ├── lib/
+    │   ├── main.dart
+    │   ├── app/                     # app.dart, bottom_nav.dart
+    │   ├── core/
+    │   │   ├── api/api_client.dart  # Facade tipis ke 9 service
+    │   │   ├── auth/mock_auth.dart  # Sesi + TokenStorage + persistensi override profil
+    │   │   ├── config/app_config.dart
+    │   │   ├── mappers/             # auth_mapper.dart, order_mapper.dart
+    │   │   ├── mocks/mock_store.dart
+    │   │   ├── models/app_models.dart
+    │   │   ├── network/             # api_exception, dio_client, token_storage, dio_adapter_*
+    │   │   ├── services/            # admin, auth, cart, catalog, checkout, merchant, orders, social, upload
+    │   │   ├── state/app_state.dart # CartState, WishlistState, ChatState
+    │   │   └── utils/               # chat_helpers, date_id, image_compressor, money, rating
+    │   ├── features/                # auth, cart, catalog, chat, merchant, orders, splash, wishlist
+    │   └── shared/
+    │       ├── theme/app_theme.dart
+    │       └── widgets/             # 14 widget reusable (termasuk image_upload_field.dart)
+    └── test/                        # 6 file test (30 test)
 ```
-
-Jangan buat `apps/` atau `infra/` baru. Pengganti lama: `apps/web→frontend/`,
-`apps/api→backend/+db/`, `apps/mobile→flutter/`,
-`infra/scripts→backend/src/scripts/ atau db/seed/`.
-
-## 4.2 `frontend/src/` aktual
-
-> Sudah dimodularisasi pada fase refactor web (design tokens, UI primitives,
-> service layer Axios + adapter mock, Zustand stores, serta `pages/` terkelompok per peran).
-
-```text
-App.tsx
-main.tsx
-components/
-├── common/                  # ErrorBoundary, SafeImage, StatusBadges
-└── ui/                      # Button, Input, Select, Card, Modal, DataTable, ToastViewport, dll.
-features/                    # komponen domain & helpers per fitur
-├── auth/, cart/, catalog/, chat/, checkout/, merchant/, orders/, profile/
-layouts/                     # AppShell, Header, Footer, MobileBottomNav + Public/Auth/Account/Merchant/Admin
-mocks/
-├── *.json                   # categories, stores, products, users, vouchers, extras
-└── adapter/                 # mock-auth, mock-db, *.adapter.ts (terisolasi dari UI)
-pages/
-├── public/, auth/, buyer/, merchant/, admin/
-routes/
-├── router.tsx               # semua route (termasuk lazy chunks merchant/admin)
-└── guards.tsx               # RequireAuth/RequireMerchant/RequireAdmin
-services/
-├── http/                    # axios-instance, api-error, env, token-storage
-├── mappers/                 # mapper snake_case <-> API responses
-└── *.service.ts             # auth, catalog, cart, checkout, orders, merchant, admin, reviews, chat, upload, wishlist
-stores/                      # Zustand (useAuthStore, useCartStore, useWishlistStore, useCheckoutStore, useChatStore, useUIStore)
-styles/                      # tokens.css, base.css, components.css, layouts.css, index.css
-tests/                       # unit tests (*.test.ts) + integration/
-types/                       # auth, catalog, order, social, admin, api, index (snake_case)
-utils/                       # format, pricing, storage
-```
-
-Jangan memindahkan semua file sekaligus. Refactor hanya jika memberi manfaat
-nyata; struktur flat saat ini masih sah.
-
-## 4.4 `flutter/lib/` aktual
-
-```text
-main.dart
-app/
-├── app.dart                  # MaterialApp + theme
-└── bottom_nav.dart           # navigasi 5 tab
-core/
-├── api/api_client.dart
-├── auth/mock_auth.dart
-├── models/app_models.dart    # model + fromJson()
-└── utils/money.dart, date_id.dart
-features/
-├── auth/screens/
-├── catalog/screens/
-├── cart/screens/
-├── orders/screens/
-├── merchant/screens/
-├── wishlist/screens/
-├── splash/screens/
-└── chat/screens/
-shared/widgets/product_card.dart
-```
-
-Seed data dummy Flutter berada di `flutter/assets/mocks/*.json` (dimuat via `rootBundle` di `api_client.dart`).
-
-## 4.5 `flutter/lib/` target M11
-
-```text
-shared/
-├── theme/app_theme.dart      # ColorScheme + ThemeData UNIDA
-└── widgets/                  # AppButton, AppCard, StatusBadge, EmptyState, dll.
-```
-
-## 4.6 `backend/` dan `db/` (aktif M16–M23)
-
-```text
-backend/                     # Bun + Elysia.js + Prisma + Better Auth, /api/v1
-├── prisma/
-│   ├── schema.prisma        # users/sessions/accounts/verifications + model bisnis SOUQNA
-│   ├── migrations/
-│   ├── seed.ts
-│   ├── seed-admin.ts
-│   └── seed-demo.ts
-├── src/
-│   ├── config/              # db.ts, env.ts (fail-fast config)
-│   ├── lib/                 # auth.ts (Better Auth), errors.ts, logger.ts
-│   ├── middlewares/         # auth.middleware.ts, error.middleware.ts
-│   ├── modules/             # users, upload, catalog, cart, checkout, orders, merchant, wishlist, reviews, chat, admin
-│   ├── services/storage/    # Dual-driver LocalDisk & S3
-│   └── utils/               # response.ts, slug.ts
-└── tests/                   # unit/ & integration/ + helpers/
-db/                          # README pointer MySQL/Prisma (lihat backend/prisma)
-```
-
-Backend/DB/Auth real aktif (Better Auth + MySQL 8.0) dengan pola modular
-`routes -> schema -> service -> repository` dan kontrak terpusat di `api-spec/`.

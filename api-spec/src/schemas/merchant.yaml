@@ -93,6 +93,17 @@ UpdateMerchantProductRequest:
     status:
       type: string
       enum: [DRAFT, PUBLISHED, HIDDEN]
+    image_url:
+      type: string
+      example: "https://cdn.example.com/souqna/products/store-01/2026/12/abc123.webp"
+    images:
+      type: array
+      items:
+        type: object
+        required: [image_url]
+        properties:
+          image_url: { type: string, example: "https://cdn.example.com/souqna/products/store-01/2026/12/abc123.webp" }
+          sort_order: { type: integer, example: 0 }
 
 CreateVariantRequest:
   type: object

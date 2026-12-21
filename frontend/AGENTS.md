@@ -24,8 +24,8 @@ src/
 ├── App.tsx
 ├── main.tsx
 ├── components/
-│   ├── common/          # ErrorBoundary, SafeImage, StatusBadges
-│   └── ui/              # Primitives reusable (Button, Input, Card, Modal, DataTable, dll.)
+│   ├── common/          # ErrorBoundary, ImageUploadField, SafeImage, StatusBadges
+│   └── ui/              # Primitives reusable (Avatar, Button, HeroBannerCarousel, Input, Modal, DataTable, dll.)
 ├── features/            # Komponen & helper per domain (auth, cart, catalog, chat, checkout, merchant, orders, profile)
 ├── layouts/             # AppShell, Header, Footer, MobileBottomNav + Public/Auth/Account/Merchant/Admin
 ├── mocks/
@@ -38,7 +38,7 @@ src/
 │   ├── merchant/        # Dashboard, toko, produk, pesanan gerai
 │   └── admin/           # Dashboard, users, stores, categories, products, orders, vouchers, audit logs
 ├── routes/
-│   ├── router.tsx       # Semua route (merchant/admin lazy-loaded) + RootApp sync
+│   ├── router.tsx       # Semua route (/categories -> redirect /search; merchant/admin lazy-loaded)
 │   └── guards.tsx       # RequireAuth / RequireMerchant / RequireAdmin via useAuthStore
 ├── services/
 │   ├── http/            # axios-instance, api-error, env, token-storage
@@ -48,7 +48,7 @@ src/
 ├── styles/              # tokens.css, base.css, components.css, layouts.css, index.css
 ├── tests/               # Unit tests + integration/
 ├── types/               # Tipe domain & API modular (snake_case)
-└── utils/               # format.ts, pricing.ts, storage.ts
+└── utils/               # format.ts, image-compressor.ts, pricing.ts, storage.ts
 ```
 
 ## Aturan
@@ -57,8 +57,11 @@ src/
 - Layout: `PublicLayout`, `AuthLayout`, `AccountLayout`, `MerchantLayout`, `AdminLayout` + `<Outlet/>`.
 - Data: `src/mocks/` hanya boleh diakses dari `src/services/` dan `src/mocks/adapter/`.
   Dilarang import `mocks/` langsung dari `pages/`, `components/`, `features/`, `layouts/`, `routes/`, atau `stores/`.
-- Auth & state global: dikelola lewat Zustand (`useAuthStore` + stores domain di `src/stores/`),
-  dengan sesi mock di `localStorage souqna:session` dan token real di `souqna:access_token` / `souqna:refresh_token`.
+- Auth & state global: dikelola lewat Zustand (`useAuthStore` + stores domain di `src/stores/`).
+  Mode real memakai **Better Auth** (cookie `withCredentials: true` + Bearer `set-auth-token` di `souqna:access_token`), mode mock memakai `localStorage souqna:session`.
+- Media & kompresi: seluruh unggahan logo toko, foto produk, dan foto profil kustom memakai
+  `src/utils/image-compressor.ts` + `src/components/common/ImageUploadField.tsx` (konversi `image/webp`
+  client-side lalu `uploadService.uploadMedia` ke S3 WebP-only). Tidak ada input URL teks manual.
 - Format: `src/utils/format.ts` — `formatIDR`, `formatDateWIB`, `delay`. Semua harga IDR numerik.
 - Gambar: `<SafeImage>` / `<Avatar>` (`picsum/seed`) dengan `onError` fallback ke `/placeholder.svg`.
 - Env: `VITE_API_BASE_URL`, `VITE_USE_MOCK` (`true` default). Tanpa secret server di `VITE_*`.
@@ -72,6 +75,8 @@ src/
   bg `#F1F5F9`, text `#0F172A`.
 - Jangan memakai gold untuk teks di atas putih atau teks putih di atas gold.
 - Jangan taruh hex langsung di page/component; gunakan token/class CSS.
+- Navbar aktif memakai teks emas + garis bawah `2px` tanpa pill; status berupa teks berwarna tanpa pill;
+  ikon tanpa kotak pembungkus; kartu polos tanpa garis aksen warna samping/atas; `BenefitHighlights` disembunyikan di `<= 640px`.
 - Feedback utama memakai toast/modal komponen (`useUIStore` / `ConfirmModal`), bukan `alert()`, `confirm()`, atau `prompt()`.
 - Setiap halaman data wajib punya loading/empty/error/success state.
 - Jangan ubah kontrak service (`src/services/*.service.ts`) atau field `snake_case` hanya demi tampilan.

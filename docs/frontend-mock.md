@@ -7,10 +7,10 @@ Web mendukung **dual-mode mock/real** lewat `VITE_USE_MOCK` (`true` sebagai defa
 ```text
 frontend/src/
 ├── mocks/
-│   ├── categories.json      # 6 kategori
-│   ├── stores.json          # 4 toko (delivery, pickup-only, inactive)
-│   ├── products.json        # 20 produk + varian + gambar
-│   ├── users.json           # akun demo (buyer, merchant, admin)
+│   ├── categories.json      # 5 kategori
+│   ├── stores.json          # 4 toko (3 active, 1 inactive)
+│   ├── products.json        # 24 produk + 42 varian + 24 gambar produk (.jpg)
+│   ├── users.json           # 3 akun demo preset (buyer, merchant, admin)
 │   ├── vouchers.json        # voucher seed
 │   ├── extras.json          # cart seed, checkout, order, order item, wishlist, chat, review, audit
 │   └── adapter/             # adapter simulasi terisolasi dari kode UI/Axios
@@ -22,11 +22,12 @@ frontend/src/
 │   ├── mappers/             # mapper payload snake_case API <-> domain
 │   └── *.service.ts         # auth, catalog, cart, checkout, orders, merchant, admin, reviews, chat, upload, wishlist
 ├── stores/                  # Zustand stores (useAuthStore, useCartStore, useWishlistStore, useCheckoutStore, useChatStore, useUIStore)
-├── utils/                   # format.ts, pricing.ts, storage.ts
+├── components/common/       # ErrorBoundary, ImageUploadField, SafeImage, StatusBadges
+├── utils/                   # format.ts, image-compressor.ts, pricing.ts, storage.ts
 └── types/                   # tipe modular snake_case (auth, catalog, order, social, admin, api, index)
 ```
 
-Saat `VITE_USE_MOCK !== 'false'`, modul di `services/*.service.ts` mendelegasikan operasi ke `mocks/adapter/*.adapter.ts`. Saat `VITE_USE_MOCK=false`, service memanggil `axiosInstance` (`/api/v1`) dengan injeksi JWT + refresh token otomatis.
+Saat `VITE_USE_MOCK !== 'false'`, modul di `services/*.service.ts` mendelegasikan operasi ke `mocks/adapter/*.adapter.ts`. Saat `VITE_USE_MOCK=false`, service memanggil `axiosInstance` (`/api/v1`) dengan **Better Auth** cookie (`withCredentials: true`) dan rotasi Bearer header `set-auth-token`.
 
 ## 2. Aturan
 
@@ -48,7 +49,7 @@ Key berprefix `souqna:`. Dibaca/ditulis aman via `src/utils/storage.ts` (try-cat
 | Key | Isi |
 |---|---|
 | `souqna:session`, `souqna:auth-ui` | Snapshot sesi mock & persistensi state UI auth (`sellerMode`) |
-| `souqna:access_token`, `souqna:refresh_token` | Token JWT saat mode backend real (`VITE_USE_MOCK=false`) |
+| `souqna:access_token` | Token Bearer Better Auth (`set-auth-token`) saat mode backend real (`VITE_USE_MOCK=false`) |
 | `souqna:extra-users`, `souqna:profile-overrides`, `souqna:mock-passwords`, `souqna:mock-reset-tokens` | Akun tambahan, override profil, kata sandi mock, token reset |
 | `souqna:seller-mode` | Record `userId -> mode penjual aktif` |
 | `souqna:cart:<userId>`, `souqna:cart:guest` | Cart aktif **terisolasi per user** (serta migrasi legacy `souqna:cart`) |
@@ -77,7 +78,8 @@ location.reload();
 ## 5. Status scoping & batasan mock
 
 - **Issue #11 scoping per-user selesai**: cart (`souqna:cart:<userId>`), order pembeli (`buyer_id`), wishlist, dan validasi kepemilikan `getOrder`/`getCheckout` sudah dipisah per akun di adapter mock dan disegarkan otomatis oleh `useAuthStore` + `RootApp` saat berganti akun.
-- **Batasan mode mock**: login demo preset (`/login` Dev Role Switcher / demo email) dan token reset mock hanya mensimulasikan sesi lokal; integrasi DB/Argon2id/JWT penuh aktif saat `VITE_USE_MOCK=false` bersama `backend/`.
+- **Batasan mode mock**: login demo preset (`/login`) dan token reset mock hanya mensimulasikan sesi lokal; integrasi DB/Argon2id/**Better Auth**/S3 WebP penuh aktif saat `VITE_USE_MOCK=false` bersama `backend/`.
+- **Kompresi WebP**: `uploadService.uploadMedia()` menerima `File` hasil `compressImageToWebp()` (`avatar`/`storeLogo` `512px <= 150 KB`, `product` `1200px <= 300 KB`); di mode mock mengembalikan `data:image/webp;base64,...`.
 
 ## 6. Verifikasi
 

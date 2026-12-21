@@ -1,27 +1,35 @@
-# db/ — Database SOUQNA (MySQL & Prisma)
+# db/ — Database SOUQNA (MySQL 8.0 & Prisma)
 
-Direktori ini menjadi acuan konfigurasi database MySQL, migrasi, dan skrip inisialisasi kontainer.
+Direktori ini menyimpan panduan dan acuan konfigurasi database MySQL SOUQNA. Definisi schema, migrasi SQL, dan script seeding aktual berada di `../backend/prisma/`, sedangkan inisialisasi container Docker berada di `../docker-compose.mysql.yml` dan `../docker/mysql/init/`.
 
-## 1. Konsep Utama
+## 1. Ringkasan Teknis
 
-- **Engine**: MySQL 8.0 Community Server.
-- **ORM**: Prisma ORM (`backend/prisma/schema.prisma`).
-- **Portabilitas**: Database dapat dijalankan dengan mudah via Docker container khusus (`docker-compose.mysql.yml` di root proyek), MySQL lokal di laptop developer, maupun VPS remote hanya dengan mengganti variabel `DATABASE_URL` di file `.env`.
-- **Integritas Historis**: Seluruh pesanan, rincian item, dan status memiliki snapshot mandiri tanpa cascade delete untuk menjaga keutuhan riwayat pembukuan saat akun atau produk dihapus.
+- **Engine**: MySQL 8.0 Community Server (`utf8mb4` / `utf8mb4_unicode_ci`, zona waktu `+07:00`).
+- **ORM**: Prisma ORM (`../backend/prisma/schema.prisma`).
+- **Portabilitas**: mendukung Docker container (default port `3307` agar tidak bentrok dengan MySQL lokal `3306`), MySQL native di laptop, maupun VPS remote via variabel `MYSQL_*` atau `DATABASE_URL` di `backend/.env`.
+- **Integritas Historis**: pesanan (`orders`), item (`order_items`), dan riwayat status menyimpan snapshot mandiri; `cart_items.variant` memakai `onDelete: Restrict`; `reviews.product` memakai `onDelete: SetNull` agar riwayat ulasan & pembukuan tetap utuh.
 
-## 2. Struktur Direktori Database
+## 2. Lokasi Berkas Terkait Database
 
 ```text
-db/
-├── init/                    # Skrip SQL inisialisasi awal container MySQL
-│   └── 01-init-charset.sql  # Set utf8mb4_unicode_ci & timezone Asia/Jakarta
-├── docker-compose.mysql.yml # Konfigurasi Docker Compose khusus MySQL (di-symlink/ditaruh di root)
-└── README.md                # Dokumen ini
+SOUQNA/
+├── docker-compose.mysql.yml      # Konfigurasi Docker MySQL 8.0 (default port 3307)
+├── docker/mysql/init/
+│   └── 01-init.sql               # Inisialisasi charset utf8mb4 & grant hak akses user
+├── backend/prisma/
+│   ├── schema.prisma             # Sumber kebenaran schema & relasi Prisma
+│   ├── migrations/               # Riwayat migrasi SQL formal
+│   ├── seed.ts                   # Seed Admin dari backend/.env
+│   ├── seed-admin.ts             # Helper upsert Admin + clearAllTables
+│   └── seed-demo.ts              # Seed data demo lengkap + upload aset S3
+└── db/
+    └── README.md                 # Dokumen ini
 ```
 
 ## 3. Dokumen Acuan
 
-- **Spesifikasi Skema & Relasi Prisma**: [docs/database-mysql-prisma.md](file:///home/fazy/projek/SOUQNA/docs/database-mysql-prisma.md)
-- **Diagram Relasi Entitas**: [docs/ERD.md](file:///home/fazy/projek/SOUQNA/docs/ERD.md)
-- **Model Data & Aturan Validasi**: [docs/data-model.md](file:///home/fazy/projek/SOUQNA/docs/data-model.md)
-- **Panduan Menjalankan Docker MySQL**: [docs/docker-mysql-guide.md](file:///home/fazy/projek/SOUQNA/docs/docker-mysql-guide.md)
+- **Spesifikasi Skema & Relasi Prisma**: [../docs/database-mysql-prisma.md](../docs/database-mysql-prisma.md)
+- **Diagram Relasi Entitas**: [../docs/ERD.md](../docs/ERD.md)
+- **Model Data & Aturan Akses**: [../docs/data-model.md](../docs/data-model.md)
+- **Panduan Menjalankan Docker MySQL**: [../docs/docker-mysql-guide.md](../docs/docker-mysql-guide.md)
+- **Akun Demo Seeder**: [../docs/demo-accounts.md](../docs/demo-accounts.md)

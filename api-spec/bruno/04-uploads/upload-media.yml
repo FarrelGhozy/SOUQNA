@@ -54,8 +54,8 @@ examples:
             "success": true,
             "message": "Berkas berhasil diunggah.",
             "data": {
-              "url": "https://cdn.example.com/souqna/products/abc123.webp",
-              "key": "products/abc123.webp",
+              "url": "https://cdn.example.com/souqna/products/store-01/2026/12/abc123.webp",
+              "key": "products/store-01/2026/12/abc123.webp",
               "size": 245120,
               "mime_type": "image/webp"
             }
@@ -85,7 +85,35 @@ examples:
         data: |-
           {
             "success": false,
-            "message": "Format berkas tidak didukung: image/gif. Format yang diperbolehkan: JPEG, PNG, WebP.",
+            "message": "Format berkas tidak didukung: image/png. Seluruh gambar wajib berformat WebP (image/webp).",
+            "code": "VALIDATION_ERROR"
+          }
+  - name: 400 Response (Invalid WebP Magic Bytes)
+    description: 400 Invalid WebP Magic Bytes
+    request:
+      url: "{{apiBaseUrl}}/uploads"
+      method: POST
+      body:
+        type: multipart-form
+        data:
+          - name: folder
+            type: text
+            value: products
+          - name: file
+            type: file
+            value: ""
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Berkas bukan gambar WebP yang valid. Pastikan konversi WebP di perangkat berhasil.",
             "code": "VALIDATION_ERROR"
           }
   - name: 400 Response (File Too Large)
@@ -113,7 +141,7 @@ examples:
         data: |-
           {
             "success": false,
-            "message": "Ukuran berkas melebihi batas maksimum untuk folder products (5 MB).",
+            "message": "Ukuran berkas melebihi batas maksimum untuk folder products (2 MB).",
             "code": "VALIDATION_ERROR"
           }
   - name: 400 Response (Invalid Folder)
@@ -172,6 +200,34 @@ examples:
             "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
             "code": "UNAUTHORIZED"
           }
+  - name: 403 Response
+    description: Hak akses tidak mencukupi atau melanggar kepemilikan data (anti-IDOR)
+    request:
+      url: "{{apiBaseUrl}}/uploads"
+      method: POST
+      body:
+        type: multipart-form
+        data:
+          - name: folder
+            type: text
+            value: products
+          - name: file
+            type: file
+            value: ""
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Akses ditolak: Anda tidak memiliki izin untuk operasi ini.",
+            "code": "FORBIDDEN"
+          }
   - name: 500 Response
     description: Kesalahan internal tak terduga pada server
     request:
@@ -214,16 +270,18 @@ docs: |-
   - **Endpoint:** `POST /api/v1/uploads`
   - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
 
-  Menerima multipart/form-data dengan format JPEG/PNG/WebP. Batas ukuran maks 2MB untuk avatars/stores dan 5MB untuk products.
+  Menerima multipart/form-data khusus format WebP (`image/webp`) yang divalidasi lewat magic bytes `RIFF` (byte 0-3) dan `WEBP` (byte 8-11). Batas ukuran maks 1 MB untuk `avatars`/`stores` dan 2 MB untuk `products` (target kompresi klien <= 150 KB / <= 300 KB). Struktur key S3: `avatars/<userId>/<uuid>.webp`, `stores/<storeId>/logo-<uuid>.webp` (atau `stores/pending-<userId>/logo-<uuid>.webp`), dan `products/<storeId>/<yyyy>/<mm>/<uuid>.webp` (folder `products` wajib memiliki toko). Catatan audit G1: skema kontrak `UploadResult` memakai `size`/`mime_type` (snake_case), sedangkan `s3.driver.ts` aktual masih mengembalikan `sizeBytes`/`mimeType` (camelCase).
 
   ### Daftar Kode Response
   | HTTP | Kode (`code`) | Keterangan |
   |---|---|---|
   | `200` | — (`success`) | Berkas berhasil diunggah ke storage aktif |
   | `400` | `VALIDATION_ERROR` | 400 Unsupported File Type |
+  | `400` | `VALIDATION_ERROR` | 400 Invalid WebP Magic Bytes |
   | `400` | `VALIDATION_ERROR` | 400 File Too Large |
   | `400` | `VALIDATION_ERROR` | 400 Invalid Folder |
   | `401` | `UNAUTHORIZED` | Token tidak ada, tidak valid, atau sesi kedaluwarsa |
+  | `403` | `FORBIDDEN` | Hak akses tidak mencukupi atau melanggar kepemilikan data (anti-IDOR) |
   | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
 
   ### Contoh Response Sukses (`200 Response`)
@@ -232,8 +290,8 @@ docs: |-
     "success": true,
     "message": "Berkas berhasil diunggah.",
     "data": {
-      "url": "https://cdn.example.com/souqna/products/abc123.webp",
-      "key": "products/abc123.webp",
+      "url": "https://cdn.example.com/souqna/products/store-01/2026/12/abc123.webp",
+      "key": "products/store-01/2026/12/abc123.webp",
       "size": 245120,
       "mime_type": "image/webp"
     }
@@ -244,7 +302,16 @@ docs: |-
   ```json
   {
     "success": false,
-    "message": "Format berkas tidak didukung: image/gif. Format yang diperbolehkan: JPEG, PNG, WebP.",
+    "message": "Format berkas tidak didukung: image/png. Seluruh gambar wajib berformat WebP (image/webp).",
+    "code": "VALIDATION_ERROR"
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Invalid WebP Magic Bytes)`)
+  ```json
+  {
+    "success": false,
+    "message": "Berkas bukan gambar WebP yang valid. Pastikan konversi WebP di perangkat berhasil.",
     "code": "VALIDATION_ERROR"
   }
   ```
@@ -253,7 +320,7 @@ docs: |-
   ```json
   {
     "success": false,
-    "message": "Ukuran berkas melebihi batas maksimum untuk folder products (5 MB).",
+    "message": "Ukuran berkas melebihi batas maksimum untuk folder products (2 MB).",
     "code": "VALIDATION_ERROR"
   }
   ```
@@ -273,6 +340,15 @@ docs: |-
     "success": false,
     "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
     "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`403 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Akses ditolak: Anda tidak memiliki izin untuk operasi ini.",
+    "code": "FORBIDDEN"
   }
   ```
 

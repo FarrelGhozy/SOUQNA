@@ -328,6 +328,10 @@
                     id: { type: string }
                     name: { type: string }
                     status: { $ref: "#/components/schemas/ProductStatus" }
+                    images:
+                      type: array
+                      items:
+                        $ref: "#/components/schemas/ProductImage"
             example:
               success: true
               message: "Produk berhasil diperbarui."
@@ -335,6 +339,10 @@
                 id: "prod-01"
                 name: "Nasi Ayam Geprek Sambal Matah Spesial"
                 status: "PUBLISHED"
+                images:
+                  - id: "img-01"
+                    image_url: "https://cdn.example.com/souqna/products/store-01/2026/12/abc123.webp"
+                    sort_order: 0
       "400":
         $ref: "#/components/responses/BadRequestError"
       "401":

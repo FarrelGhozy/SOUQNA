@@ -58,9 +58,9 @@ HTTP `200 OK` (mis. `GET /products`, `GET /stores/{id}/products`):
 | `400` | `INSUFFICIENT_STOCK` | Stok varian tidak mencukupi saat preview/checkout |
 | `400` | `INVALID_VOUCHER` | Voucher tidak aktif, kedaluwarsa, atau belum memenuhi minimum subtotal |
 | `400` | `VOUCHER_LIMIT_EXCEEDED` | Kuota pemakaian voucher sudah habis saat transaksi atomik |
-| `401` | `UNAUTHORIZED` | Token hilang, invalid, kedaluwarsa, atau reuse refresh token terdeteksi |
+| `401` | `UNAUTHORIZED` | Token hilang, invalid, atau sesi telah kedaluwarsa/dicabut |
 | `403` | `FORBIDDEN` | Akun dinonaktifkan, role tidak sesuai, atau melanggar kepemilikan data (anti-IDOR) |
 | `404` | `NOT_FOUND` | Entitas atau rute tidak ditemukan |
 | `409` | `CONFLICT` | Konflik keunikan data (mis. email registrasi sudah terdaftar) |
-| `429` | `TOO_MANY_REQUESTS` | Rate limit terlampaui (mis. `POST /auth/forgot-password` max 5/jam per IP+email) |
+| `429` | `TOO_MANY_REQUESTS` | Rate limit terlampaui (mis. `POST /auth/request-password-reset`) |
 | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |

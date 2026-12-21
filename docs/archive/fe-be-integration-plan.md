@@ -1,3 +1,5 @@
+> **[ARSIP HISTORIS — PRA-M18]** Rencana migrasi awal ini telah selesai dan digantikan oleh arsitektur dual-mode modular (`frontend/src/services/*`, `flutter/lib/core/services/*`, Better Auth). Lihat [../architecture.md](../architecture.md), [../frontend-mock.md](../frontend-mock.md), dan [../flutter-mock.md](../flutter-mock.md).
+
 # Rencana Integrasi Frontend & Backend (Migration Plan) — SOUQNA
 
 > Dokumen strategi transisi dan migrasi bertahap antarmuka Web React (`frontend/src/lib/api-client.ts`) dan Mobile Flutter (`flutter/lib/core/api/api_client.dart`) dari mock simulasi lokal ke backend REST API Elysia.js.
