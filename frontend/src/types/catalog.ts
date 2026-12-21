@@ -43,6 +43,8 @@ export interface Product {
   description: string;
   status: ProductStatus;
   image_url: string;
+  rating?: number;
+  review_count?: number;
   variants: ProductVariant[];
   created_at: string;
 }

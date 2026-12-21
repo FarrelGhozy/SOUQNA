@@ -212,26 +212,32 @@ class _ProductCardState extends State<ProductCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Rating (parity FE melalui helper tunggal)
-                    Row(
-                      children: [
-                        const Icon(Icons.star_rounded, size: 12, color: AppTheme.unidaGold),
-                        const SizedBox(width: 2),
-                        Text(
-                          ratingInfo.rating,
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.unidaNavy,
+                    // Rating riil dari ulasan backend/mock
+                    if (ratingInfo.reviewCount > 0 && ratingInfo.rating != null)
+                      Row(
+                        children: [
+                          const Icon(Icons.star_rounded, size: 12, color: AppTheme.unidaGold),
+                          const SizedBox(width: 2),
+                          Text(
+                            ratingInfo.rating!,
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.unidaNavy,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 3),
-                        Text(
-                          '(${ratingInfo.reviewCount})',
-                          style: const TextStyle(fontSize: 10, color: AppTheme.muted),
-                        ),
-                      ],
-                    ),
+                          const SizedBox(width: 3),
+                          Text(
+                            '(${ratingInfo.reviewCount})',
+                            style: const TextStyle(fontSize: 10, color: AppTheme.muted),
+                          ),
+                        ],
+                      )
+                    else
+                      const Text(
+                        'Belum ada ulasan',
+                        style: TextStyle(fontSize: 10, color: AppTheme.muted),
+                      ),
                     const SizedBox(height: 2),
                     Text(
                       p.name,

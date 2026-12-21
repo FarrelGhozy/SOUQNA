@@ -133,6 +133,8 @@ class ProductMock {
   final String status;
   final String imageUrl;
   final String createdAt;
+  final double rating;
+  final int reviewCount;
   final List<VariantMock> variants;
 
   const ProductMock({
@@ -144,6 +146,8 @@ class ProductMock {
     required this.status,
     required this.imageUrl,
     required this.createdAt,
+    this.rating = 0,
+    this.reviewCount = 0,
     required this.variants,
   });
 
@@ -177,6 +181,8 @@ class ProductMock {
         (storeObj is Map ? storeObj['id'] : null) ?? json['store_id'] ?? json['storeId'] ?? '';
     final catIdRaw =
         (catObj is Map ? catObj['id'] : null) ?? json['category_id'] ?? json['categoryId'] ?? '';
+    final rawRating = json['rating'] ?? json['avg_rating'] ?? 0;
+    final rawReviewCount = json['review_count'] ?? json['reviewCount'] ?? 0;
     return ProductMock(
       id: (json['id'] ?? '').toString(),
       storeId: storeIdRaw.toString(),
@@ -187,6 +193,10 @@ class ProductMock {
       imageUrl: imgUrl,
       createdAt:
           (json['created_at'] ?? json['createdAt'] ?? DateTime.now().toIso8601String()).toString(),
+      rating: rawRating is num ? rawRating.toDouble() : double.tryParse(rawRating.toString()) ?? 0,
+      reviewCount: rawReviewCount is num
+          ? rawReviewCount.toInt()
+          : int.tryParse(rawReviewCount.toString()) ?? 0,
       variants: vars,
     );
   }
@@ -199,6 +209,8 @@ class ProductMock {
     String? status,
     String? imageUrl,
     String? createdAt,
+    double? rating,
+    int? reviewCount,
     List<VariantMock>? variants,
   }) =>
       ProductMock(
@@ -210,6 +222,8 @@ class ProductMock {
         status: status ?? this.status,
         imageUrl: imageUrl ?? this.imageUrl,
         createdAt: createdAt ?? this.createdAt,
+        rating: rating ?? this.rating,
+        reviewCount: reviewCount ?? this.reviewCount,
         variants: variants ?? this.variants,
       );
 

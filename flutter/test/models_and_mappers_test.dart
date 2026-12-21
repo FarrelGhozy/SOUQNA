@@ -86,23 +86,26 @@ void main() {
       expect(normalizeOrderStatus('REJECTED'), 'rejected');
     });
 
-    test('productDisplayRating deterministik dan selalu valid 4.7–5.0', () {
-      const p = ProductMock(
+    test('productDisplayRating mengembalikan rating riil atau null bila belum ada ulasan', () {
+      const noReview = ProductMock(
         id: 'prod-01',
         storeId: 'store-01',
         categoryId: 'cat-01',
-        name: 'Tes',
+        name: 'Tes Kosong',
         description: '',
         status: 'published',
         imageUrl: '',
         createdAt: '',
         variants: [],
       );
-      final r1 = productDisplayRating(p);
-      final r2 = productDisplayRating(p);
-      expect(r1.rating, r2.rating);
-      expect(double.parse(r1.rating), inInclusiveRange(4.7, 5.0));
-      expect(r1.reviewCount, greaterThan(0));
+      final empty = productDisplayRating(noReview);
+      expect(empty.rating, isNull);
+      expect(empty.reviewCount, 0);
+
+      final withReview = noReview.copyWith(rating: 4.84, reviewCount: 5);
+      final r = productDisplayRating(withReview);
+      expect(r.rating, '4.8');
+      expect(r.reviewCount, 5);
     });
   });
 }

@@ -95,8 +95,8 @@ export function ProductCard({ p, storeName, onWishlistChange }: ProductCardProps
     }
   };
 
-  const mockRating = (4.7 + (p.id.charCodeAt(p.id.length - 1) % 4) / 10).toFixed(1);
-  const mockReviewCount = 8 + (p.id.charCodeAt(0) % 25);
+  const reviewCount = p.review_count ?? 0;
+  const ratingValue = p.rating ?? 0;
 
   return (
     <article className={`card card-hover product-card${habis ? ' is-out-of-stock' : ''}`}>
@@ -133,14 +133,20 @@ export function ProductCard({ p, storeName, onWishlistChange }: ProductCardProps
       </Link>
 
       <div className="product-card-body">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 4 }}>
-          <StarIcon size={13} fill="var(--unida-gold)" color="var(--unida-gold)" />
-          <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--unida-navy)' }}>
-            {mockRating}
-          </span>
-          <span style={{ fontSize: '11px', color: 'var(--muted)' }}>
-            ({mockReviewCount})
-          </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 4, minHeight: 16 }}>
+          {reviewCount > 0 ? (
+            <>
+              <StarIcon size={13} fill="var(--unida-gold)" color="var(--unida-gold)" />
+              <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--unida-navy)' }}>
+                {ratingValue.toFixed(1)}
+              </span>
+              <span style={{ fontSize: '11px', color: 'var(--muted)' }}>
+                ({reviewCount})
+              </span>
+            </>
+          ) : (
+            <span style={{ fontSize: '11px', color: 'var(--muted)' }}>Belum ada ulasan</span>
+          )}
         </div>
 
         <Link to={`/products/${p.id}`} className="product-card-title">

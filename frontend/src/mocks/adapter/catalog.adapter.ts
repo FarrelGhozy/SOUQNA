@@ -2,7 +2,20 @@ import type { Category, Paged, Product, ProductQuery, Store } from '../../types/
 import { delay } from '../../utils/format.js';
 import { productMinPrice } from '../../utils/pricing.js';
 import { currentSession } from './mock-auth.js';
-import { activeStoreIds, allCategories, allProducts, allStores } from './mock-db.js';
+import { activeStoreIds, allCategories, allProducts, allReviews, allStores } from './mock-db.js';
+
+function attachMockRating(product: Product): Product {
+  const matching = allReviews().filter((r) => r.product_id === product.id);
+  if (matching.length === 0) {
+    return { ...product, rating: 0, review_count: 0 };
+  }
+  const avg = matching.reduce((sum, r) => sum + r.rating, 0) / matching.length;
+  return {
+    ...product,
+    rating: Math.round(avg * 10) / 10,
+    review_count: matching.length,
+  };
+}
 
 export const catalogMock = {
   async getCategories(): Promise<Category[]> {
@@ -53,7 +66,7 @@ export const catalogMock = {
     const limit = Math.min(Math.max(params.limit ?? 12, 1), 50);
     const page = Math.max(params.page ?? 1, 1);
     const total = sorted.length;
-    const data = sorted.slice((page - 1) * limit, page * limit);
+    const data = sorted.slice((page - 1) * limit, page * limit).map(attachMockRating);
     return { data, total, page, limit };
   },
 
@@ -67,7 +80,7 @@ export const catalogMock = {
     if (!isOwnerOrAdmin && (p.status !== 'published' || !store || store.status !== 'active')) {
       return null;
     }
-    return p;
+    return attachMockRating(p);
   },
 
   async getStore(id: string): Promise<Store | null> {
@@ -90,8 +103,8 @@ export const catalogMock = {
     if (!isOwnerOrAdmin && (!store || store.status !== 'active')) {
       return [];
     }
-    return allProducts().filter(
-      (p) => p.store_id === storeId && (isOwnerOrAdmin || p.status === 'published')
-    );
+    return allProducts()
+      .filter((p) => p.store_id === storeId && (isOwnerOrAdmin || p.status === 'published'))
+      .map(attachMockRating);
   },
 };

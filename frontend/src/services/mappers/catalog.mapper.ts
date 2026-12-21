@@ -88,6 +88,8 @@ export function mapProductFromBackend(raw: unknown): Product {
     description: String(p.description ?? ''),
     status,
     image_url: imgUrl || '/placeholder.svg',
+    rating: Number(p.rating ?? p.avg_rating ?? 0),
+    review_count: Number(p.review_count ?? p.reviewCount ?? 0),
     created_at: String(p.created_at ?? p.createdAt ?? new Date().toISOString()),
     variants: variantsRaw.map((v) => mapVariantFromBackend(v, prodId)),
   };

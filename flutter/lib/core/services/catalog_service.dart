@@ -14,6 +14,18 @@ class CatalogService {
   final DioClient _client;
   final MockStore _mock;
 
+  ProductMock _attachMockRating(ProductMock product) {
+    final matching = _mock.reviews.where((r) => r.productId == product.id).toList();
+    if (matching.isEmpty) {
+      return product.copyWith(rating: 0, reviewCount: 0);
+    }
+    final avg = matching.fold<int>(0, (sum, r) => sum + r.rating) / matching.length;
+    return product.copyWith(
+      rating: (avg * 10).round() / 10.0,
+      reviewCount: matching.length,
+    );
+  }
+
   Future<List<Category>> getCategories() async {
     if (!AppConfig.useMock) {
       try {
@@ -127,7 +139,12 @@ class CatalogService {
     final total = list.length;
     final start = ((page - 1) * limit).clamp(0, total);
     final end = (start + limit).clamp(0, total);
-    return Paged<ProductMock>(list.sublist(start, end), total, page, limit);
+    return Paged<ProductMock>(
+      list.sublist(start, end).map(_attachMockRating).toList(),
+      total,
+      page,
+      limit,
+    );
   }
 
   Future<ProductMock?> getProduct(String id) async {
@@ -161,7 +178,7 @@ class CatalogService {
       final store = _mock.allStores().where((s) => s.id == found!.storeId).firstOrNull;
       if (store == null || store.status != 'active') return null;
     }
-    return found;
+    return _attachMockRating(found);
   }
 
   Future<StoreMock?> getStore(String id) async {
@@ -214,6 +231,7 @@ class CatalogService {
     return _mock
         .allProducts()
         .where((p) => p.storeId == storeId && p.status == 'published')
+        .map(_attachMockRating)
         .toList();
   }
 }

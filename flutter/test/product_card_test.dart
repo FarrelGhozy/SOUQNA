@@ -71,13 +71,16 @@ void main() {
       tester.view.physicalSize = const Size(390 * 2, 844 * 2);
       tester.view.devicePixelRatio = 2.0;
 
+      final sampleProducts = productsMock.take(4).toList();
+      sampleProducts[0] = sampleProducts[0].copyWith(rating: 4.9, reviewCount: 3);
+
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
               child: ResponsiveContent(
                 child: AdaptiveProductGrid(
-                  products: productsMock.take(4).toList(),
+                  products: sampleProducts,
                   storeMap: const {'store-01': 'UNIDA Gontor Press'},
                   onTapProduct: (_) {},
                 ),
@@ -88,7 +91,10 @@ void main() {
       );
 
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.star_rounded), findsNWidgets(4));
+      expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+      expect(find.text('4.9'), findsOneWidget);
+      expect(find.text('(3)'), findsOneWidget);
+      expect(find.text('Belum ada ulasan'), findsNWidgets(3));
       expect(find.byIcon(Icons.favorite_border), findsNWidgets(4));
 
       final storeRect = tester.getRect(find.text('UNIDA Gontor Press').first);
