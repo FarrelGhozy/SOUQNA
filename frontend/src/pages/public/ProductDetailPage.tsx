@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { SafeImage } from '../../components/common/SafeImage.js';
 import { Alert } from '../../components/ui/Alert.js';
+import { Avatar } from '../../components/ui/Avatar.js';
 import { Badge } from '../../components/ui/Badge.js';
 import { Breadcrumb } from '../../components/ui/Breadcrumb.js';
 import { Button } from '../../components/ui/Button.js';
@@ -201,9 +202,13 @@ export function ProductDetailPage() {
             <div className="card" style={{ padding: 'var(--space-4)' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <div className="store-avatar-circle" style={{ width: 44, height: 44, fontSize: '18px' }}>
-                    {store.name.charAt(0).toUpperCase()}
-                  </div>
+                  <Avatar
+                    key={store.logo_url || store.id}
+                    src={store.logo_url}
+                    name={store.name}
+                    size={44}
+                    className="store-avatar-circle"
+                  />
                   <div>
                     <Link
                       to={`/stores/${store.id}`}

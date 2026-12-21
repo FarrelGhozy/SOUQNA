@@ -72,6 +72,7 @@ class StoreMock {
     String? status,
     String? ownerId,
     String? logoUrl,
+    bool clearLogo = false,
   }) =>
       StoreMock(
         id: id ?? this.id,
@@ -82,7 +83,7 @@ class StoreMock {
         deliveryFee: deliveryFee ?? this.deliveryFee,
         status: status ?? this.status,
         ownerId: ownerId ?? this.ownerId,
-        logoUrl: logoUrl ?? this.logoUrl,
+        logoUrl: clearLogo ? null : (logoUrl ?? this.logoUrl),
       );
 }
 

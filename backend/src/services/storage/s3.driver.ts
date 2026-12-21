@@ -82,6 +82,7 @@ export class S3StorageDriver implements IStorageService {
         Key: key,
         Body: buffer,
         ContentType: options.mimeType,
+        CacheControl: 'public, max-age=31536000, immutable',
       })
     );
 

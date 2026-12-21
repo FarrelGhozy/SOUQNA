@@ -2,10 +2,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/mock_auth.dart';
+import '../../../core/services/upload_service.dart';
+import '../../../core/utils/image_compressor.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/widgets/app_alert.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/image_upload_field.dart';
 import '../../../shared/widgets/responsive_layout.dart';
 
 /// Form Jadi Merchant (1 akun 1 toko, validasi biaya antar mentah, & layout responsif).
@@ -21,10 +24,11 @@ class _BecomeMerchantScreenState extends State<BecomeMerchantScreen> {
   final _auth = MockAuth.instance;
   final _name = TextEditingController();
   final _desc = TextEditingController();
-  final _logo = TextEditingController();
   final _pickup = TextEditingController();
   final _fee = TextEditingController(text: '5000');
 
+  String _logoUrl = '';
+  bool _uploadingLogo = false;
   bool _loading = true;
   bool _busy = false;
   bool _deliv = true;
@@ -41,7 +45,6 @@ class _BecomeMerchantScreenState extends State<BecomeMerchantScreen> {
   void dispose() {
     _name.dispose();
     _desc.dispose();
-    _logo.dispose();
     _pickup.dispose();
     _fee.dispose();
     super.dispose();
@@ -85,7 +88,7 @@ class _BecomeMerchantScreenState extends State<BecomeMerchantScreen> {
         ownerId: s.id,
         name: _name.text,
         description: _desc.text,
-        logoUrl: _logo.text,
+        logoUrl: _logoUrl,
         pickupLocation: _pickup.text,
         deliveryAvailable: _deliv,
         deliveryFee: parsedFee,
@@ -161,11 +164,18 @@ class _BecomeMerchantScreenState extends State<BecomeMerchantScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 12),
-                                TextField(
-                                  controller: _logo,
-                                  decoration: const InputDecoration(
-                                    labelText: 'URL Logo Toko (opsional)',
-                                  ),
+                                ImageUploadField(
+                                  label: 'Logo Toko (Opsional)',
+                                  value: _logoUrl,
+                                  preset: ImagePreset.storeLogo,
+                                  folder: UploadFolder.stores,
+                                  previewShape: ImagePreviewShape.circle,
+                                  previewSize: 64,
+                                  disabled: _busy,
+                                  onChanged: (v) => setState(() => _logoUrl = v),
+                                  onBusyChanged: (b) => setState(() => _uploadingLogo = b),
+                                  helperText:
+                                      'Ditampilkan di halaman toko, kartu penjual di detail produk, dan panel admin.',
                                 ),
                                 const SizedBox(height: 12),
                                 TextField(
@@ -197,7 +207,7 @@ class _BecomeMerchantScreenState extends State<BecomeMerchantScreen> {
                                 ],
                                 const SizedBox(height: 18),
                                 ElevatedButton(
-                                  onPressed: _busy ? null : _submit,
+                                  onPressed: (_busy || _uploadingLogo) ? null : _submit,
                                   child: Text(_busy ? 'Membuat Toko...' : 'Buat Toko Sekarang'),
                                 ),
                               ],

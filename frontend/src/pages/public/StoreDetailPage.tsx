@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Alert } from '../../components/ui/Alert.js';
+import { Avatar } from '../../components/ui/Avatar.js';
 import { Badge } from '../../components/ui/Badge.js';
 import { Breadcrumb } from '../../components/ui/Breadcrumb.js';
 import { Button } from '../../components/ui/Button.js';
@@ -105,9 +106,13 @@ export function StoreDetailPage() {
       <div className="card" style={{ padding: 'var(--space-6)', display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-4)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
-            <div className="store-avatar-circle" style={{ width: 64, height: 64, fontSize: '28px' }}>
-              {store.name.charAt(0).toUpperCase()}
-            </div>
+            <Avatar
+              key={store.logo_url || store.id}
+              src={store.logo_url}
+              name={store.name}
+              size={64}
+              className="store-avatar-circle"
+            />
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <h1 style={{ fontSize: '24px', margin: 0 }}>{store.name}</h1>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { SafeImage } from '../../components/common/SafeImage.js';
+import { ImageUploadField } from '../../components/common/ImageUploadField.js';
 import { Alert } from '../../components/ui/Alert.js';
 import { Breadcrumb } from '../../components/ui/Breadcrumb.js';
 import { Button } from '../../components/ui/Button.js';
@@ -35,6 +35,7 @@ export function MerchantProductFormPage() {
   const [loading, setLoading] = useState(!isNew);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -131,7 +132,7 @@ export function MerchantProductFormPage() {
           category_id: cat,
           description: desc.trim(),
           status,
-          image_url: img.trim() || '/placeholder.svg',
+          image_url: img.trim() || undefined,
           variants: variantPayload,
         });
         toast.success(`Produk "${name}" berhasil ditambahkan!`);
@@ -141,7 +142,7 @@ export function MerchantProductFormPage() {
           category_id: cat,
           description: desc.trim(),
           status,
-          image_url: img.trim() || '/placeholder.svg',
+          image_url: img.trim(),
         });
         for (const row of vars) {
           if (row.id) {
@@ -259,38 +260,17 @@ export function MerchantProductFormPage() {
             <h2 style={{ fontSize: '16px', margin: 0 }}>2. Foto Produk</h2>
           </div>
           <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-            <Input
-              label="Tautan Gambar (URL Foto Produk)"
-              placeholder="https://images.unsplash.com/..."
+            <ImageUploadField
+              label="Foto Utama Produk"
               value={img}
-              onChange={(e) => setImg(e.target.value)}
-              helperText="Gunakan URL gambar online; gambar akan otomatis dioptimalkan rasio 1:1"
+              preset="product"
+              folder="products"
+              previewShape="square"
+              previewSize={96}
+              disabled={busy}
+              onChange={setImg}
+              onBusyChange={setUploading}
             />
-
-            {img.trim() && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 4 }}>
-                <div
-                  style={{
-                    width: 80,
-                    height: 80,
-                    borderRadius: 'var(--radius-md)',
-                    overflow: 'hidden',
-                    background: 'var(--surface-muted)',
-                    border: '1px solid var(--border)',
-                  }}
-                >
-                  <SafeImage
-                    key={img}
-                    src={img}
-                    alt="Pratinjau produk"
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                  />
-                </div>
-                <span style={{ fontSize: '13px', color: 'var(--muted)' }}>
-                  Pratinjau tampilan foto produk
-                </span>
-              </div>
-            )}
           </div>
         </div>
 
@@ -307,7 +287,7 @@ export function MerchantProductFormPage() {
               Batal
             </Button>
           </Link>
-          <Button type="submit" variant="primary" size="lg" loading={busy}>
+          <Button type="submit" variant="primary" size="lg" loading={busy} disabled={uploading}>
             {isNew ? 'Terbitkan Produk Baru' : 'Simpan Perubahan'}
           </Button>
         </div>

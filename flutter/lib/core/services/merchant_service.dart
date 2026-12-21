@@ -94,6 +94,7 @@ class MerchantService {
     required String ownerId,
     String? name,
     String? description,
+    String? logoUrl,
     String? pickupLocation,
     bool? deliveryAvailable,
     int? deliveryFee,
@@ -116,6 +117,7 @@ class MerchantService {
           data: <String, dynamic>{
             if (name != null) 'name': name.trim(),
             if (description != null) 'description': description.trim(),
+            if (logoUrl != null) 'logo_url': logoUrl.trim(),
             if (pickupLocation != null) 'pickup_location': pickupLocation.trim(),
             'delivery_available': ?deliveryAvailable,
             'delivery_fee': ?effectiveFee,
@@ -136,6 +138,8 @@ class MerchantService {
     final upd = cur.copyWith(
       name: (name ?? cur.name).trim(),
       description: (description ?? cur.description).trim(),
+      logoUrl: logoUrl != null && logoUrl.trim().isNotEmpty ? logoUrl.trim() : null,
+      clearLogo: logoUrl != null && logoUrl.trim().isEmpty,
       pickupLocation: (pickupLocation ?? cur.pickupLocation).trim(),
       deliveryAvailable: nextDeliv,
       deliveryFee: nextDeliv ? (effectiveFee ?? cur.deliveryFee) : 0,
@@ -278,7 +282,7 @@ class MerchantService {
             'category_id': ?categoryId,
             if (description != null) 'description': description.trim(),
             if (status != null) 'status': status.toUpperCase(),
-            if (imageUrl != null && imageUrl.trim().isNotEmpty) 'image_url': imageUrl.trim(),
+            if (imageUrl != null) 'image_url': imageUrl.trim(),
           },
         );
         final data = res.data?['data'] as Map<String, dynamic>? ?? const <String, dynamic>{};
@@ -301,7 +305,7 @@ class MerchantService {
     if (categoryId != null) ov['categoryId'] = categoryId;
     if (description != null) ov['description'] = description.trim();
     if (status != null) ov['status'] = status;
-    if (imageUrl != null && imageUrl.trim().isNotEmpty) ov['imageUrl'] = imageUrl.trim();
+    if (imageUrl != null) ov['imageUrl'] = imageUrl.trim();
     _mock.prodOv[productId] = ov;
     return _mock.effectiveProduct(live);
   }

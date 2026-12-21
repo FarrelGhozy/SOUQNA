@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/api/api_client.dart';
+import '../../../core/services/upload_service.dart';
+import '../../../core/utils/image_compressor.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/widgets/app_alert.dart';
 import '../../../shared/widgets/app_toast.dart';
-import '../../../shared/widgets/product_image.dart';
+import '../../../shared/widgets/image_upload_field.dart';
 import '../../../shared/widgets/responsive_layout.dart';
 
 class _VarRow {
@@ -42,8 +44,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   final _api = ApiClient.instance;
   final _name = TextEditingController();
   final _desc = TextEditingController();
-  final _img = TextEditingController();
 
+  String _imageUrl = '';
+  bool _uploadingImage = false;
   bool _loading = true;
   bool _busy = false;
   String? _err;
@@ -64,7 +67,6 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   void dispose() {
     _name.dispose();
     _desc.dispose();
-    _img.dispose();
     for (final v in _vars) {
       v.dispose();
     }
@@ -84,7 +86,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         if (prod == null) throw Exception('Produk tidak ditemukan atau bukan milik tokomu.');
         _name.text = prod.name;
         _desc.text = prod.description;
-        _img.text = prod.imageUrl;
+        _imageUrl = prod.imageUrl;
         _cat = prod.categoryId;
         _status = prod.status == 'suspended' ? 'hidden' : prod.status;
         for (final v in _vars) {
@@ -143,7 +145,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           categoryId: _cat,
           description: _desc.text,
           status: _status,
-          imageUrl: _img.text,
+          imageUrl: _imageUrl,
           variants: parsedVars
               .map((v) => VariantMock('', v.label, v.price, v.stock, v.isActive))
               .toList(),
@@ -156,7 +158,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           categoryId: _cat,
           description: _desc.text,
           status: _status,
-          imageUrl: _img.text,
+          imageUrl: _imageUrl,
         );
         final mine = await _api.getMyProducts(widget.storeId);
         final cur = mine.firstWhere((e) => e.id == widget.productId);
@@ -271,25 +273,17 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                               decoration: const InputDecoration(labelText: 'Status Tayang'),
                             ),
                             const SizedBox(height: 12),
-                            TextField(
-                              controller: _img,
-                              onChanged: (_) => setState(() {}),
-                              decoration: const InputDecoration(
-                                labelText: 'URL Gambar Produk (opsional)',
-                                hintText: 'https://... atau /images/products/...',
-                                helperText: 'Kosongkan jika belum ada foto (tampil placeholder aman).',
-                              ),
+                            ImageUploadField(
+                              label: 'Foto Utama Produk',
+                              value: _imageUrl,
+                              preset: ImagePreset.product,
+                              folder: UploadFolder.products,
+                              previewShape: ImagePreviewShape.square,
+                              previewSize: 88,
+                              disabled: _busy,
+                              onChanged: (v) => setState(() => _imageUrl = v),
+                              onBusyChanged: (b) => setState(() => _uploadingImage = b),
                             ),
-                            if (_img.text.trim().isNotEmpty) ...[
-                              const SizedBox(height: 10),
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-                                child: SizedBox(
-                                  height: 140,
-                                  child: ProductImage(_img.text.trim(), fit: BoxFit.cover),
-                                ),
-                              ),
-                            ],
                           ],
                         ),
                       ),
@@ -409,7 +403,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton(
-                      onPressed: _busy ? null : _save,
+                      onPressed: (_busy || _uploadingImage) ? null : _save,
                       child: Text(_busy ? 'Menyimpan...' : 'Simpan Produk'),
                     ),
                     const SizedBox(height: 20),

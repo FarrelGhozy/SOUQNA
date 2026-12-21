@@ -79,7 +79,7 @@
 
 | Method | Endpoint | Akses | Deskripsi |
 |---|---|---|---|
-| `POST` | `/uploads` | Login | Mengunggah berkas gambar via Multipart Form-data (`folder`: avatars / stores / products, `file`: binary).<br>Otomatis diteruskan ke Local Disk atau S3 sesuai `STORAGE_DRIVER`. |
+| `POST` | `/uploads` | Login | Mengunggah gambar **WebP (`image/webp`)** terkompresi via Multipart Form-data (`folder`: `avatars` / `stores` / `products`, `file`: binary). Validasi magic bytes `RIFF....WEBP`, batas `1 MB` (`avatars`/`stores`) & `2 MB` (`products`), disimpan ke bucket S3 terstruktur (`avatars/<userId>/...`, `stores/<storeId>/logo-...`, `products/<storeId>/<yyyy>/<mm>/...`) dengan `Cache-Control: immutable`. |
 
 ---
 
@@ -133,7 +133,7 @@ Semua endpoint merchant dilindungi guard kepemilikan toko aktif (`store.owner_id
 | `PATCH` | `/merchant/store` | Merchant | Memperbarui nama toko, deskripsi, lokasi penyerahan gerai, dan ongkir pengantaran. |
 | `GET` | `/merchant/products` | Merchant | Mengambil seluruh katalog produk milik toko sendiri (termasuk status draft/hidden). |
 | `POST` | `/merchant/products` | Merchant | Membuat produk baru beserta varian awal dan gambar. |
-| `PATCH` | `/merchant/products/:id` | Merchant | Mengubah informasi dasar produk atau status tayang. |
+| `PATCH` | `/merchant/products/:id` | Merchant | Mengubah informasi dasar produk, status tayang, serta gambar (`image_url` / `images`). |
 | `DELETE`| `/merchant/products/:id` | Merchant | Menghapus produk jika belum ada transaksi, atau soft-delete/hide jika sudah ada order. |
 | `POST` | `/merchant/products/:id/variants` | Merchant | Menambah variasi baru pada produk. |
 | `PATCH` | `/merchant/variants/:id` | Merchant | Mengubah harga satuan, label variasi, atau stok fisik varian. |

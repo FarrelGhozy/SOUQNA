@@ -130,6 +130,11 @@ export const merchantRoutes = new Elysia({ prefix: '/merchant' })
         name: body.name,
         description: body.description,
         status: body.status,
+        imageUrl: body.image_url,
+        images: body.images?.map((img) => ({
+          imageUrl: img.image_url,
+          sortOrder: img.sort_order,
+        })),
       });
       return ok(data, 'Produk berhasil diperbarui.');
     },

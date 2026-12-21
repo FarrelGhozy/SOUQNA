@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../../core/config/app_config.dart';
 import '../theme/app_theme.dart';
@@ -103,13 +105,33 @@ class AppAvatar extends StatelessWidget {
     );
   }
 
+  static Uint8List? decodeDataImage(String? raw) {
+    if (raw == null || !raw.startsWith('data:image/')) return null;
+    final idx = raw.indexOf(',');
+    if (idx < 0 || idx >= raw.length - 1) return null;
+    try {
+      return base64Decode(raw.substring(idx + 1));
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final memoryBytes = decodeDataImage(avatarUrl);
     final asset = resolveLocalAsset(avatarUrl);
     final net = resolveNetworkUrl(avatarUrl);
 
     Widget content;
-    if (asset != null) {
+    if (memoryBytes != null) {
+      content = Image.memory(
+        memoryBytes,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => _initial(),
+      );
+    } else if (asset != null) {
       content = Image.asset(
         asset,
         width: size,

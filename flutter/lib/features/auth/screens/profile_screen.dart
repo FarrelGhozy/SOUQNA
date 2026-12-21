@@ -2,11 +2,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/mock_auth.dart';
+import '../../../core/services/upload_service.dart';
+import '../../../core/utils/image_compressor.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/widgets/app_alert.dart';
 import '../../../shared/widgets/app_avatar.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
+import '../../../shared/widgets/image_upload_field.dart';
 import '../../../shared/widgets/responsive_layout.dart';
 import '../../chat/screens/chat_list_screen.dart';
 import '../../merchant/screens/become_merchant_screen.dart';
@@ -53,6 +56,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _openAvatarPicker(UserMock user) async {
     var selected = user.avatarUrl ?? civitasAvatars.first.url;
+    var uploadingCustom = false;
     final screenWidth = MediaQuery.sizeOf(context).width;
 
     Widget picker(StateSetter setModalState) => Padding(
@@ -119,19 +123,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   );
                 },
               ),
+              const SizedBox(height: 14),
+              const Divider(height: 1),
+              const SizedBox(height: 14),
+              ImageUploadField(
+                label: 'Atau Unggah Foto Profil Sendiri',
+                value: civitasAvatars.any((a) => a.url == selected) ? '' : selected,
+                preset: ImagePreset.avatar,
+                folder: UploadFolder.avatars,
+                previewShape: ImagePreviewShape.circle,
+                previewSize: 56,
+                onChanged: (nextUrl) => setModalState(() {
+                  selected = nextUrl.trim().isNotEmpty ? nextUrl : civitasAvatars.first.url;
+                }),
+                onBusyChanged: (busy) => setModalState(() => uploadingCustom = busy),
+              ),
               const SizedBox(height: 16),
               Row(
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: () => Navigator.of(context).pop(),
+                      onPressed: uploadingCustom ? null : () => Navigator.of(context).pop(),
                       child: const Text('Batal'),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: ElevatedButton(
-                      onPressed: () => Navigator.of(context).pop(selected),
+                      onPressed: uploadingCustom ? null : () => Navigator.of(context).pop(selected),
                       child: const Text('Terapkan'),
                     ),
                   ),

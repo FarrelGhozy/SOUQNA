@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { SafeImage } from '../../components/common/SafeImage.js';
+import { ImageUploadField } from '../../components/common/ImageUploadField.js';
 import { Alert } from '../../components/ui/Alert.js';
 import { Breadcrumb } from '../../components/ui/Breadcrumb.js';
 import { Button } from '../../components/ui/Button.js';
@@ -23,6 +23,7 @@ export function StoreProfilePage() {
   const [fee, setFee] = useState('0');
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -69,7 +70,7 @@ export function StoreProfilePage() {
       const next = await merchantService.updateMyStore({
         name: name.trim(),
         description: desc.trim(),
-        logo_url: logo.trim() || undefined,
+        logo_url: logo.trim(),
         pickup_location: pickup.trim(),
         delivery_available: deliv,
         delivery_fee: Math.max(0, Number(fee) || 0),
@@ -149,35 +150,18 @@ export function StoreProfilePage() {
             onChange={(e) => setDesc(e.target.value)}
           />
 
-          <Input
-            label="URL Logo Toko (Opsional)"
-            placeholder="https://images.unsplash.com/..."
+          <ImageUploadField
+            label="Logo Toko (Opsional)"
             value={logo}
-            onChange={(e) => setLogo(e.target.value)}
+            preset="storeLogo"
+            folder="stores"
+            previewShape="circle"
+            previewSize={72}
+            disabled={busy}
+            onChange={setLogo}
+            onBusyChange={setUploading}
+            helperText="Ditampilkan pada halaman toko, kartu penjual di detail produk, dan panel admin."
           />
-
-          {logo.trim() && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <div
-                style={{
-                  width: 64,
-                  height: 64,
-                  borderRadius: 'var(--radius-md)',
-                  overflow: 'hidden',
-                  background: 'var(--surface-muted)',
-                  border: '1px solid var(--border)',
-                }}
-              >
-                <SafeImage
-                  key={logo}
-                  src={logo}
-                  alt="Logo toko"
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                />
-              </div>
-              <span style={{ fontSize: '13px', color: 'var(--muted)' }}>Pratinjau logo toko</span>
-            </div>
-          )}
 
           <Input
             label="Lokasi Pengambilan Fisik (Pickup) *"
@@ -214,7 +198,7 @@ export function StoreProfilePage() {
           </div>
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--space-2)' }}>
-            <Button type="submit" variant="primary" size="lg" loading={busy}>
+            <Button type="submit" variant="primary" size="lg" loading={busy} disabled={uploading}>
               Simpan Pengaturan Toko
             </Button>
           </div>

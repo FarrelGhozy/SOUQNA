@@ -120,6 +120,11 @@ export const merchantService = {
     if (patch.name !== undefined) body.name = patch.name;
     if (patch.description !== undefined) body.description = patch.description;
     if (patch.status !== undefined) body.status = statusMap[patch.status] ?? 'DRAFT';
+    if (patch.image_url !== undefined) {
+      body.images = patch.image_url.trim()
+        ? [{ image_url: patch.image_url.trim(), sort_order: 0 }]
+        : [];
+    }
 
     const { data } = await http.patch(`/merchant/products/${id}`, body);
     return mapProductFromBackend(data.data);

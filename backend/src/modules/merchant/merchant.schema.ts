@@ -62,6 +62,15 @@ export const updateMerchantProductSchema = {
     name: t.Optional(t.String()),
     description: t.Optional(t.String()),
     status: t.Optional(productStatusSchema),
+    image_url: t.Optional(t.String()),
+    images: t.Optional(
+      t.Array(
+        t.Object({
+          image_url: t.String(),
+          sort_order: t.Optional(t.Number()),
+        })
+      )
+    ),
   }),
 };
 

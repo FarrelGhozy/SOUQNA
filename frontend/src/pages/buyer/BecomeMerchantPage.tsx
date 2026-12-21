@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { ImageUploadField } from '../../components/common/ImageUploadField.js';
 import { Alert } from '../../components/ui/Alert.js';
 import { Breadcrumb } from '../../components/ui/Breadcrumb.js';
 import { Button } from '../../components/ui/Button.js';
@@ -27,6 +28,7 @@ export function BecomeMerchantPage() {
   const [fee, setFee] = useState('5000');
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -153,12 +155,17 @@ export function BecomeMerchantPage() {
             onChange={(e) => setDesc(e.target.value)}
           />
 
-          <Input
-            label="URL Logo Toko (Opsional)"
-            placeholder="https://images.unsplash.com/..."
+          <ImageUploadField
+            label="Logo Toko (Opsional)"
             value={logo}
-            onChange={(e) => setLogo(e.target.value)}
-            helperText="Masukkan tautan gambar langsung untuk logo toko Anda"
+            preset="storeLogo"
+            folder="stores"
+            previewShape="circle"
+            previewSize={72}
+            disabled={busy}
+            onChange={setLogo}
+            onBusyChange={setUploading}
+            helperText="Ditampilkan pada halaman toko, kartu penjual di detail produk, dan panel admin."
           />
 
           <Input
@@ -197,7 +204,7 @@ export function BecomeMerchantPage() {
           </div>
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--space-2)' }}>
-            <Button type="submit" variant="primary" size="lg" loading={busy}>
+            <Button type="submit" variant="primary" size="lg" loading={busy} disabled={uploading}>
               Daftarkan Toko Sekarang
             </Button>
           </div>

@@ -9,8 +9,8 @@ export const uploadRoutes = new Elysia({ prefix: '/uploads' })
   .post(
     '/',
     async ({ user, body }) => {
-      requireAuth(user);
-      const result = await uploadService.uploadImage(body.folder, body.file);
+      const authed = requireAuth(user);
+      const result = await uploadService.uploadImage(body.folder, body.file, authed.id);
       return ok(result, 'Berkas berhasil diunggah.');
     },
     {

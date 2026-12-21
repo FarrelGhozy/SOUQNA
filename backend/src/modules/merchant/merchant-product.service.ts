@@ -28,6 +28,11 @@ export interface UpdateProductInput {
   name?: string;
   description?: string;
   status?: EditableProductStatus;
+  imageUrl?: string;
+  images?: Array<{
+    imageUrl: string;
+    sortOrder?: number;
+  }>;
 }
 
 export interface AddVariantInput {
@@ -155,12 +160,52 @@ export class MerchantProductService {
     if (input.description !== undefined) updateData.description = input.description.trim();
     if (input.status !== undefined) updateData.status = input.status;
 
-    const updated = await merchantRepository.updateProductById(productId, updateData);
+    const hasImageUpdate = input.images !== undefined || input.imageUrl !== undefined;
+    const nextImages =
+      input.images !== undefined
+        ? input.images
+            .map((img, idx) => ({ imageUrl: img.imageUrl.trim(), sortOrder: img.sortOrder ?? idx }))
+            .filter((img) => img.imageUrl.length > 0)
+        : input.imageUrl !== undefined && input.imageUrl.trim().length > 0
+          ? [{ imageUrl: input.imageUrl.trim(), sortOrder: 0 }]
+          : [];
+
+    const updated = await merchantRepository.runTransaction(async (tx) => {
+      const prod = await tx.product.update({
+        where: { id: productId },
+        data: updateData,
+      });
+
+      if (hasImageUpdate) {
+        await tx.productImage.deleteMany({ where: { productId } });
+        if (nextImages.length > 0) {
+          await tx.productImage.createMany({
+            data: nextImages.map((img, idx) => ({
+              productId,
+              imageUrl: img.imageUrl,
+              sortOrder: img.sortOrder ?? idx,
+            })),
+          });
+        }
+      }
+
+      const savedImages = await tx.productImage.findMany({
+        where: { productId },
+        orderBy: { sortOrder: 'asc' },
+      });
+
+      return { prod, savedImages };
+    });
 
     return {
-      id: updated.id,
-      name: updated.name,
-      status: updated.status,
+      id: updated.prod.id,
+      name: updated.prod.name,
+      status: updated.prod.status,
+      images: updated.savedImages.map((img) => ({
+        id: img.id,
+        image_url: img.imageUrl,
+        sort_order: img.sortOrder,
+      })),
     };
   }
 

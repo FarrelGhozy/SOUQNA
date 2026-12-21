@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/api/api_client.dart';
+import '../../../core/services/upload_service.dart';
+import '../../../core/utils/image_compressor.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/widgets/app_alert.dart';
 import '../../../shared/widgets/app_toast.dart';
+import '../../../shared/widgets/image_upload_field.dart';
 import '../../../shared/widgets/responsive_layout.dart';
 import '../../../shared/widgets/status_badge.dart';
 
@@ -29,6 +32,8 @@ class _StoreProfileScreenState extends State<StoreProfileScreen> {
   final _pickup = TextEditingController();
   final _fee = TextEditingController();
 
+  String _logoUrl = '';
+  bool _uploadingLogo = false;
   bool _loading = true;
   bool _busy = false;
   bool _deliv = false;
@@ -60,6 +65,7 @@ class _StoreProfileScreenState extends State<StoreProfileScreen> {
         _fee.text = s.deliveryFee.toString();
         _deliv = s.deliveryAvailable;
         _storeStatus = s.status;
+        _logoUrl = s.logoUrl ?? '';
       }
     } catch (e) {
       _err = e.toString().replaceFirst('Exception: ', '');
@@ -88,6 +94,7 @@ class _StoreProfileScreenState extends State<StoreProfileScreen> {
         ownerId: widget.ownerId,
         name: _name.text,
         description: _desc.text,
+        logoUrl: _logoUrl,
         pickupLocation: _pickup.text,
         deliveryAvailable: _deliv,
         deliveryFee: parsedFee,
@@ -151,6 +158,20 @@ class _StoreProfileScreenState extends State<StoreProfileScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
+                    ImageUploadField(
+                      label: 'Logo Toko (Opsional)',
+                      value: _logoUrl,
+                      preset: ImagePreset.storeLogo,
+                      folder: UploadFolder.stores,
+                      previewShape: ImagePreviewShape.circle,
+                      previewSize: 64,
+                      disabled: _busy,
+                      onChanged: (v) => setState(() => _logoUrl = v),
+                      onBusyChanged: (b) => setState(() => _uploadingLogo = b),
+                      helperText:
+                          'Ditampilkan di halaman toko, kartu penjual di detail produk, dan panel admin.',
+                    ),
+                    const SizedBox(height: 12),
                     TextField(
                       controller: _pickup,
                       decoration: const InputDecoration(
@@ -212,7 +233,7 @@ class _StoreProfileScreenState extends State<StoreProfileScreen> {
             ),
             const SizedBox(height: 18),
             ElevatedButton(
-              onPressed: _busy ? null : _save,
+              onPressed: (_busy || _uploadingLogo) ? null : _save,
               child: Text(_busy ? 'Menyimpan...' : 'Simpan Perubahan Toko'),
             ),
             const SizedBox(height: 16),

@@ -5,6 +5,7 @@ import '../../../core/auth/mock_auth.dart';
 import '../../../core/utils/money.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/widgets/app_alert.dart';
+import '../../../shared/widgets/app_avatar.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/responsive_layout.dart';
 import '../../../shared/widgets/skeleton_box.dart';
@@ -120,15 +121,11 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
                   children: [
                     Row(
                       children: [
-                        Container(
-                          width: 52,
-                          height: 52,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-                            border: Border.all(color: AppTheme.unidaGold.withValues(alpha: 0.6)),
-                          ),
-                          child: const Icon(Icons.storefront, color: AppTheme.unidaGold, size: 28),
+                        AppAvatar(
+                          avatarUrl: s.logoUrl,
+                          name: s.name,
+                          size: 52,
+                          showGoldRing: true,
                         ),
                         const SizedBox(width: 14),
                         Expanded(

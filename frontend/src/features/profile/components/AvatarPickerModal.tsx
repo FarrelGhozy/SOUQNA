@@ -3,7 +3,13 @@ import { Avatar } from '../../../components/ui/Avatar.js';
 import { Button } from '../../../components/ui/Button.js';
 import { CheckIcon } from '../../../components/ui/Icons.js';
 import { Modal } from '../../../components/ui/Modal.js';
+import { uploadService } from '../../../services/upload.service.js';
 import { useToast } from '../../../stores/useUIStore.js';
+import {
+  ALLOWED_INPUT_IMAGE_TYPES,
+  compressImageToWebp,
+  formatFileSize,
+} from '../../../utils/image-compressor.js';
 
 export const CIVITAS_AVATARS = [
   { id: 'student-m1', label: 'Mahasiswa Jas Navy & Peci', url: '/images/avatars/avatar-student-m1.svg' },
@@ -34,33 +40,35 @@ export function AvatarPickerModal({
   const [selectedAvatar, setSelectedAvatar] = useState(
     initialUrl || CIVITAS_AVATARS[0].url
   );
+  const [uploading, setUploading] = useState(false);
+  const [uploadInfo, setUploadInfo] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const toast = useToast();
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      toast.error('File harus berupa format gambar (JPEG, PNG, WebP, SVG).');
+    if (!ALLOWED_INPUT_IMAGE_TYPES.has(file.type)) {
+      toast.error('Format gambar harus JPEG, PNG, atau WebP.');
       return;
     }
 
-    if (file.size > 2 * 1024 * 1024) {
-      toast.error('Ukuran gambar maksimal 2 MB.');
-      return;
+    setUploading(true);
+    setUploadInfo(null);
+    try {
+      const compressed = await compressImageToWebp(file, 'avatar');
+      const uploaded = await uploadService.uploadMedia(compressed.file, 'avatars');
+      setSelectedAvatar(uploaded.url);
+      setUploadInfo(
+        `${formatFileSize(compressed.originalSize)} -> ${formatFileSize(compressed.compressedSize)} · WebP`
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Gagal mengompres atau mengunggah foto.');
+    } finally {
+      setUploading(false);
     }
-
-    const reader = new FileReader();
-    reader.addEventListener('load', () => {
-      if (typeof reader.result === 'string') {
-        setSelectedAvatar(reader.result);
-      }
-    });
-    reader.addEventListener('error', () => {
-      toast.error('Gagal membaca file gambar.');
-    });
-    reader.readAsDataURL(file);
   };
 
   return (
@@ -78,6 +86,7 @@ export function AvatarPickerModal({
             variant="primary"
             size="sm"
             loading={saving}
+            disabled={uploading}
             onClick={() => void onApply(selectedAvatar)}
           >
             Terapkan Foto
@@ -174,23 +183,31 @@ export function AvatarPickerModal({
           <input
             type="file"
             ref={fileInputRef}
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp"
             style={{ display: 'none' }}
-            onChange={handleFileUpload}
+            onChange={(e) => void handleFileUpload(e)}
+            disabled={uploading}
           />
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
             <Button
               type="button"
               variant="secondary"
               size="sm"
+              loading={uploading}
+              disabled={uploading}
               onClick={() => fileInputRef.current?.click()}
             >
-              Pilih File Gambar...
+              {uploading ? 'Mengompres & Mengunggah...' : 'Pilih File Gambar...'}
             </Button>
             <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
-              Maksimal 2 MB (PNG, JPG, SVG)
+              Otomatis dikompres ke WebP (512x512, target &lt;= 150 KB)
             </span>
           </div>
+          {uploadInfo && (
+            <div style={{ fontSize: '12px', color: 'var(--success)', fontWeight: 600, marginTop: 6 }}>
+              Berhasil diunggah: {uploadInfo}
+            </div>
+          )}
         </div>
       </div>
     </Modal>

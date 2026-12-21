@@ -7,6 +7,7 @@ import '../../../core/utils/date_id.dart';
 import '../../../core/utils/money.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/widgets/app_alert.dart';
+import '../../../shared/widgets/app_avatar.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/product_image.dart';
@@ -227,16 +228,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               padding: const EdgeInsets.all(14),
               child: Row(
                 children: [
-                  CircleAvatar(
-                    radius: 22,
-                    backgroundColor: AppTheme.unidaNavy,
-                    child: Text(
-                      _store!.name.isNotEmpty ? _store!.name.substring(0, 1).toUpperCase() : 'T',
-                      style: const TextStyle(
-                        color: AppTheme.unidaGold,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
+                  AppAvatar(
+                    avatarUrl: _store!.logoUrl,
+                    name: _store!.name,
+                    size: 44,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
