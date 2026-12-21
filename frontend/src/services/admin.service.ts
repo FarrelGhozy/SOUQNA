@@ -96,7 +96,7 @@ export const adminService = {
   async sendPasswordRecovery(userId: string): Promise<{ ok: true; message: string }> {
     if (isMockActive()) return adminMock.sendPasswordRecovery(userId);
     throw new Error(
-      'Pengiriman email reset kata sandi oleh admin belum tersedia karena mailer SMTP belum aktif. Arahkan pengguna ke halaman Lupa Kata Sandi (/forgot-password).'
+      'Pengiriman email reset kata sandi oleh admin belum tersedia karena mailer SMTP belum aktif. Arahkan pengguna ke halaman Lupa Kata Sandi (/reset-password).'
     );
   },
 

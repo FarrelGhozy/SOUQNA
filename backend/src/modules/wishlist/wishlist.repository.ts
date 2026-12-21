@@ -8,7 +8,10 @@ export const wishlistRepository = {
         product: {
           include: {
             store: {
-              select: { id: true, name: true, slug: true, pickupLocation: true },
+              select: { id: true, name: true, slug: true, logoUrl: true, pickupLocation: true },
+            },
+            category: {
+              select: { id: true, name: true, slug: true },
             },
             images: {
               orderBy: { sortOrder: 'asc' },
@@ -17,6 +20,9 @@ export const wishlistRepository = {
             variants: {
               where: { isActive: true },
               orderBy: { price: 'asc' },
+            },
+            reviews: {
+              select: { rating: true },
             },
           },
         },

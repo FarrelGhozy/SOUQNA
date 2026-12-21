@@ -230,4 +230,45 @@ describe('Integration Test: Catalog, Categories & Stores API', () => {
       expect(res.status).toBe(404);
     }
   });
+
+  it('GET /api/v1/products/:id dan GET /api/v1/wishlist mengembalikan created_at, variants, rating, dan store snake_case (BUG-1 & BUG-3)', async () => {
+    const prodRes = await app.handle(new Request('http://localhost/api/v1/products/prod-08'));
+    expect(prodRes.status).toBe(200);
+    const prodJson = await readJson<ApiEnvelope<Record<string, unknown>>>(prodRes);
+    expect(typeof prodJson.data.created_at).toBe('string');
+    expect(Number.isNaN(Date.parse(String(prodJson.data.created_at)))).toBe(false);
+
+    const { token } = await signInTestUser(app, 'budi@kampus.ac.id', 'password123');
+    const wlRes = await app.handle(
+      new Request('http://localhost/api/v1/wishlist', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+    );
+    expect(wlRes.status).toBe(200);
+    const wlJson = await readJson<
+      ApiEnvelope<
+        Array<{
+          product: {
+            id: string;
+            created_at: string;
+            total_stock: number;
+            rating: number;
+            review_count: number;
+            variants: Array<{ price: number; stock_quantity: number; is_active: boolean }>;
+            store: Record<string, unknown>;
+          };
+        }>
+      >
+    >(wlRes);
+    expect(wlJson.data.length).toBeGreaterThanOrEqual(1);
+    const p = wlJson.data[0]!.product;
+    expect(Array.isArray(p.variants)).toBe(true);
+    expect(p.variants.length).toBeGreaterThanOrEqual(1);
+    expect(typeof p.total_stock).toBe('number');
+    expect(typeof p.rating).toBe('number');
+    expect(typeof p.review_count).toBe('number');
+    expect(typeof p.created_at).toBe('string');
+    expect(typeof p.store.pickup_location).toBe('string');
+    expect('pickupLocation' in p.store).toBe(false);
+  });
 });

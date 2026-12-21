@@ -93,6 +93,7 @@ function mapCatalogProductSummary(p: CatalogProductListRecord) {
     description: p.description,
     status: p.status,
     ...aggregates,
+    created_at: p.createdAt.toISOString(),
     image_url: p.images[0]?.imageUrl || '',
     store: {
       id: p.store.id,
@@ -122,6 +123,7 @@ function mapCatalogProductDetail(product: CatalogProductDetailRecord) {
     description: product.description,
     status: product.status,
     ...aggregates,
+    created_at: product.createdAt.toISOString(),
     image_url: product.images[0]?.imageUrl || '',
     store: {
       id: product.store.id,
