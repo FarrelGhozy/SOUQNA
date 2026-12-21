@@ -24,15 +24,25 @@ describe('M18 Real API End-to-End Integration Tests (Web to Elysia.js + MySQL)',
       );
     }
 
-    try {
-      const seedProc = Bun.spawn(['bun', 'run', 'seed:demo'], { cwd: '../backend' });
-      const exitCode = await seedProc.exited;
-      expect(exitCode).toBe(0);
-    } catch (error) {
-      throw new Error(
-        `Gagal menjalankan seed:demo sebelum integration test: ${String(error)}`,
-        { cause: error }
-      );
+    if (process.env.ALLOW_DESTRUCTIVE_TEST_SEED === 'true') {
+      try {
+        const seedProc = Bun.spawn(['bun', 'run', 'seed:demo'], { cwd: '../backend' });
+        const exitCode = await seedProc.exited;
+        expect(exitCode).toBe(0);
+      } catch (error) {
+        throw new Error(
+          `Gagal menjalankan seed:demo sebelum integration test: ${String(error)}`,
+          { cause: error }
+        );
+      }
+    } else {
+      // Aman terhadap DB dev lokal yang menyimpan akun Google nyata: hanya cek prasyarat data demo
+      const catsRes = await fetch('http://localhost:3000/api/v1/categories');
+      if (!catsRes.ok) {
+        throw new Error(
+          'Data demo belum siap di backend. Jalankan test terhadap DB terisolasi atau set ALLOW_DESTRUCTIVE_TEST_SEED=true secara sadar.'
+        );
+      }
     }
 
     setUseMock(false);

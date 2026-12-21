@@ -30,7 +30,7 @@ fi
 web_prices=$(grep -oE '"price": [0-9]+' frontend/src/mocks/products.json | sort)
 flt_prices=$(grep -oE '"price": [0-9]+' flutter/assets/mocks/products.json | sort)
 if [ "$web_prices" = "$flt_prices" ]; then
-  ok "Harga varian produk parity (27 varian sama)"
+  ok "Harga varian produk parity ($(echo "$web_prices" | wc -l) varian sama)"
 else
   bad "Harga varian web vs flutter tidak sama"
 fi

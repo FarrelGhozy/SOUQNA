@@ -333,6 +333,7 @@ async function main() {
     starts_at: string;
     ends_at: string;
     is_active: boolean;
+    usage_limit?: number | null;
   }>>('vouchers.json');
 
   await prisma.voucher.createMany({
@@ -346,6 +347,7 @@ async function main() {
       startsAt: new Date(v.starts_at),
       endsAt: new Date(v.ends_at),
       isActive: v.is_active,
+      usageLimit: v.usage_limit ?? null,
     })),
   });
 
