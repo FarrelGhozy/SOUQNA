@@ -52,7 +52,7 @@ lib/
 │   └── utils/                    # chat_helpers, date_id, money, rating
 ├── features/
 │   ├── auth/screens/             # login, register, reset_password, profile
-│   ├── catalog/screens/          # home, search, category_list, product_detail, store_detail
+│   ├── catalog/screens/          # home, search, product_detail, store_detail
 │   ├── cart/screens/             # cart, checkout, checkout_success
 │   ├── orders/screens/           # orders, order_detail, merchant_orders
 │   ├── merchant/screens/         # become_merchant, dashboard, product_list, product_form, store_profile
@@ -73,7 +73,7 @@ di `assets/fonts/`.
 ## Aturan
 
 - Parity dengan `frontend/src/mocks/`: id/slug/nama/harga/stok/status sama persis.
-- Navigasi 5 tab pembeli: Beranda, Kategori, Keranjang, Pesanan, Akun (adaptif
+- Navigasi 5 tab pembeli: Beranda, Cari, Keranjang, Pesanan, Akun (adaptif
   `BottomNavigationBar` di `<768px` dan `NavigationRail` di `>=768px`).
   Merchant via menu akun. Admin disembunyikan (prioritas web).
 - Widget hanya mengakses data lewat `core/api/api_client.dart` / services / state

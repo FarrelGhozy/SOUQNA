@@ -8,8 +8,8 @@ import '../core/state/app_state.dart';
 import '../features/auth/screens/login_screen.dart';
 import '../features/auth/screens/profile_screen.dart';
 import '../features/cart/screens/cart_screen.dart';
-import '../features/catalog/screens/category_list_screen.dart';
 import '../features/catalog/screens/home_screen.dart';
+import '../features/catalog/screens/search_screen.dart';
 import '../features/chat/widgets/floating_chat_button.dart';
 import '../features/chat/widgets/floating_chat_sheet.dart';
 import '../features/merchant/screens/merchant_dashboard_screen.dart';
@@ -42,7 +42,7 @@ class _BottomNavState extends State<BottomNav> {
 
   static const _buyerTitles = [
     'SOUQNA — Pasar Kampus',
-    'Kategori Produk',
+    'Cari Produk',
     'Keranjang Belanja',
     'Pesanan Saya',
     'Profil & Pengaturan',
@@ -164,7 +164,7 @@ class _BottomNavState extends State<BottomNav> {
 
     return switch (index) {
       0 => HomeScreen(onOpenTab: (t) => _selectTab(t, false)),
-      1 => const CategoryListScreen(),
+      1 => const SearchScreen(),
       2 => const CartScreen(),
       3 => const OrdersScreen(),
       4 => const ProfileScreen(),
@@ -278,9 +278,9 @@ class _BottomNavState extends State<BottomNav> {
                                 label: Text('Beranda'),
                               ),
                               const NavigationRailDestination(
-                                icon: Icon(Icons.category_outlined),
-                                selectedIcon: Icon(Icons.category),
-                                label: Text('Kategori'),
+                                icon: Icon(Icons.search_outlined),
+                                selectedIcon: Icon(Icons.search),
+                                label: Text('Cari'),
                               ),
                               NavigationRailDestination(
                                 icon: Badge.count(
@@ -369,9 +369,9 @@ class _BottomNavState extends State<BottomNav> {
                             label: 'Beranda',
                           ),
                           const BottomNavigationBarItem(
-                            icon: Icon(Icons.category_outlined),
-                            activeIcon: Icon(Icons.category),
-                            label: 'Kategori',
+                            icon: Icon(Icons.search_outlined),
+                            activeIcon: Icon(Icons.search),
+                            label: 'Cari',
                           ),
                           BottomNavigationBarItem(
                             icon: Badge.count(

@@ -26,7 +26,7 @@ flutter/lib/
 │   └── utils/                   # chat_helpers, date_id, money, rating
 ├── features/
 │   ├── auth/screens/            # login, register, reset_password, profile
-│   ├── catalog/screens/         # home, search, category_list, product_detail, store_detail
+│   ├── catalog/screens/         # home, search, product_detail, store_detail
 │   ├── cart/screens/            # cart, checkout, checkout_success
 │   ├── orders/screens/          # orders, order_detail, merchant_orders
 │   ├── merchant/screens/        # become_merchant, dashboard, product_list, product_form, store_profile
@@ -47,7 +47,7 @@ Asset lokal berada di `flutter/assets/mocks/*.json` (mirror `frontend/src/mocks/
 ## 2. Aturan parity & responsif
 
 - ID/slug/nama/harga/stok/status sama persis dengan `frontend/src/mocks/`.
-- Navigasi 5 tab pembeli: Beranda, Kategori, Keranjang, Pesanan, Akun. Mode penjual
+- Navigasi 5 tab pembeli: Beranda, Cari, Keranjang, Pesanan, Akun. Mode penjual
   (`sellerMode` + `hasStore`) beralih ke Ringkasan, Produk, Pesanan, Toko, Pasar.
 - Breakpoint adaptif (`responsive_layout.dart`):
   - `< 768px`: `BottomNavigationBar`, grid produk 2 kolom, filter & chat sebagai bottom sheet.
