@@ -191,7 +191,7 @@ export function AvatarPickerModal({
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
             <Button
               type="button"
-              variant="secondary"
+              variant="primary"
               size="sm"
               loading={uploading}
               disabled={uploading}

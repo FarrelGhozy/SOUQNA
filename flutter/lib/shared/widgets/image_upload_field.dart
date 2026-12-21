@@ -195,7 +195,12 @@ class _ImageUploadFieldState extends State<ImageUploadField> {
                     runSpacing: 6,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      OutlinedButton.icon(
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          minimumSize: const Size(0, 38),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        ),
                         onPressed: (widget.disabled || _busy)
                             ? null
                             : () => unawaited(_handlePickAndUpload()),
@@ -203,14 +208,23 @@ class _ImageUploadFieldState extends State<ImageUploadField> {
                             ? const SizedBox(
                                 width: 14,
                                 height: 14,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
                               )
                             : const Icon(Icons.upload_outlined, size: 16),
                         label: Text(buttonText, style: const TextStyle(fontSize: 12.5)),
                       ),
                       if (widget.value.trim().isNotEmpty && !_busy)
-                        TextButton(
-                          style: TextButton.styleFrom(foregroundColor: AppTheme.danger),
+                        OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppTheme.danger,
+                            side: const BorderSide(color: AppTheme.danger),
+                            minimumSize: const Size(0, 38),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          ),
                           onPressed: widget.disabled
                               ? null
                               : () {

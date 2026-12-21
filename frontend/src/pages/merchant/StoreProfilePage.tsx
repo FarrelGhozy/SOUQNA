@@ -160,7 +160,6 @@ export function StoreProfilePage() {
             disabled={busy}
             onChange={setLogo}
             onBusyChange={setUploading}
-            helperText="Ditampilkan pada halaman toko, kartu penjual di detail produk, dan panel admin."
           />
 
           <Input

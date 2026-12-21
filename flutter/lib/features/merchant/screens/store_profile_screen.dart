@@ -168,8 +168,6 @@ class _StoreProfileScreenState extends State<StoreProfileScreen> {
                       disabled: _busy,
                       onChanged: (v) => setState(() => _logoUrl = v),
                       onBusyChanged: (b) => setState(() => _uploadingLogo = b),
-                      helperText:
-                          'Ditampilkan di halaman toko, kartu penjual di detail produk, dan panel admin.',
                     ),
                     const SizedBox(height: 12),
                     TextField(

@@ -132,7 +132,7 @@ export function ImageUploadField({
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <Button
               type="button"
-              variant="secondary"
+              variant="primary"
               size="sm"
               loading={busy}
               disabled={disabled || busy}
@@ -150,11 +150,10 @@ export function ImageUploadField({
             {value.trim() && !busy && (
               <Button
                 type="button"
-                variant="ghost"
+                variant="danger"
                 size="sm"
                 disabled={disabled}
                 onClick={handleRemove}
-                style={{ color: 'var(--danger)' }}
               >
                 Hapus
               </Button>
