@@ -108,10 +108,16 @@ describe('Unit & Integration Test: Media Upload API (WebP Only)', () => {
       })
     );
     expect(res.status).toBe(200);
-    const json = await readJson<ApiEnvelope<{ url: string; key: string }>>(res);
+    const json = await readJson<
+      ApiEnvelope<{ url: string; key: string; size: number; mime_type: string }>
+    >(res);
     expect(json.success).toBe(true);
     expect(json.data.key.startsWith(`avatars/${userId}/`)).toBe(true);
     expect(json.data.key.endsWith('.webp')).toBe(true);
     expect(json.data.url).toContain(json.data.key);
+    expect(json.data.size).toBe(MINIMAL_WEBP_BYTES.byteLength);
+    expect(json.data.mime_type).toBe('image/webp');
+    expect('sizeBytes' in json.data).toBe(false);
+    expect('mimeType' in json.data).toBe(false);
   });
 });

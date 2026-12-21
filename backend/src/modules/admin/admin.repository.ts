@@ -119,6 +119,30 @@ export const adminRepository = {
     });
   },
 
+  findCategories() {
+    return prisma.category.findMany({
+      include: {
+        _count: { select: { products: true } },
+      },
+      orderBy: { name: 'asc' },
+    });
+  },
+
+  findCategoryById(id: string) {
+    return prisma.category.findUnique({
+      where: { id },
+      include: {
+        _count: { select: { products: true } },
+      },
+    });
+  },
+
+  findCategoryBySlug(slug: string) {
+    return prisma.category.findUnique({
+      where: { slug },
+    });
+  },
+
   findVouchers() {
     return prisma.voucher.findMany({
       orderBy: { createdAt: 'desc' },

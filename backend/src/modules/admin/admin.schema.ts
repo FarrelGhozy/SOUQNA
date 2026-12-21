@@ -77,3 +77,27 @@ export const adminUpdateVoucherSchema = {
     description: t.Optional(t.String()),
   }),
 };
+
+export const adminCategoryIdParamSchema = {
+  params: t.Object({
+    id: t.String(),
+  }),
+};
+
+export const adminCreateCategorySchema = {
+  body: t.Object({
+    name: t.String({ minLength: 2, maxLength: 100 }),
+    description: t.Optional(t.String({ maxLength: 500 })),
+  }),
+};
+
+export const adminUpdateCategorySchema = {
+  params: t.Object({
+    id: t.String(),
+  }),
+  body: t.Object({
+    name: t.Optional(t.String({ minLength: 2, maxLength: 100 })),
+    description: t.Optional(t.String({ maxLength: 500 })),
+    is_active: t.Optional(t.Boolean()),
+  }),
+};

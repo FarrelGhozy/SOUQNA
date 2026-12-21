@@ -1,6 +1,7 @@
 import { Elysia } from 'elysia';
 import { authContext, requireAdmin } from '../../middlewares/auth.middleware.js';
 import { ok } from '../../utils/response.js';
+import { adminCategoryService } from './admin-category.service.js';
 import { adminDashboardService } from './admin-dashboard.service.js';
 import {
   adminModerationService,
@@ -10,6 +11,8 @@ import {
 } from './admin-moderation.service.js';
 import { adminVoucherService } from './admin-voucher.service.js';
 import {
+  adminCategoryIdParamSchema,
+  adminCreateCategorySchema,
   adminCreateVoucherSchema,
   adminOrderListSchema,
   adminProductListSchema,
@@ -17,6 +20,7 @@ import {
   adminSetStoreStatusSchema,
   adminSetUserStatusSchema,
   adminStoreListSchema,
+  adminUpdateCategorySchema,
   adminUpdateVoucherSchema,
   adminUserIdParamSchema,
 } from './admin.schema.js';
@@ -227,6 +231,72 @@ export const adminRoutes = new Elysia({ prefix: '/admin' })
       detail: {
         tags: ['Admin Panel'],
         summary: 'Mengubah status atau kuota pemakaian voucher',
+      },
+    }
+  )
+  .get(
+    '/categories',
+    async ({ user }) => {
+      requireAdmin(user);
+      const data = await adminCategoryService.getCategories();
+      return ok(data, 'Daftar kategori berhasil dimuat.');
+    },
+    {
+      detail: {
+        tags: ['Admin Panel'],
+        summary: 'Daftar seluruh kategori produk (termasuk nonaktif)',
+      },
+    }
+  )
+  .post(
+    '/categories',
+    async ({ user, body }) => {
+      const authed = requireAdmin(user);
+      const result = await adminCategoryService.createCategory(authed.id, {
+        name: body.name,
+        description: body.description,
+      });
+      return ok(result, 'Kategori baru berhasil ditambahkan.');
+    },
+    {
+      ...adminCreateCategorySchema,
+      detail: {
+        tags: ['Admin Panel'],
+        summary: 'Menambah kategori produk baru',
+      },
+    }
+  )
+  .patch(
+    '/categories/:id',
+    async ({ user, params, body }) => {
+      const authed = requireAdmin(user);
+      const result = await adminCategoryService.updateCategory(authed.id, params.id, {
+        name: body.name,
+        description: body.description,
+        isActive: body.is_active,
+      });
+      return ok(result, 'Kategori berhasil diperbarui.');
+    },
+    {
+      ...adminUpdateCategorySchema,
+      detail: {
+        tags: ['Admin Panel'],
+        summary: 'Memperbarui nama, deskripsi, atau status aktif kategori',
+      },
+    }
+  )
+  .delete(
+    '/categories/:id',
+    async ({ user, params }) => {
+      const authed = requireAdmin(user);
+      const result = await adminCategoryService.deleteCategory(authed.id, params.id);
+      return ok(result, 'Kategori berhasil dinonaktifkan.');
+    },
+    {
+      ...adminCategoryIdParamSchema,
+      detail: {
+        tags: ['Admin Panel'],
+        summary: 'Menonaktifkan kategori produk (soft delete)',
       },
     }
   )

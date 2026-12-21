@@ -1,0 +1,171 @@
+info:
+  name: List Admin Categories
+  type: http
+  seq: 13
+  tags:
+    - 10-admin
+http:
+  method: GET
+  url: "{{apiBaseUrl}}/admin/categories"
+  auth:
+    type: bearer
+    bearer:
+      token: "{{accessToken}}"
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 200 Response
+    description: Daftar kategori berhasil dimuat
+    request:
+      url: "{{apiBaseUrl}}/admin/categories"
+      method: GET
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "message": "Daftar kategori berhasil dimuat.",
+            "data": [
+              {
+                "id": "cat-01",
+                "name": "Makanan & Minuman",
+                "slug": "makanan-minuman",
+                "description": "Hidangan kantin dan minuman segar kampus.",
+                "is_active": true,
+                "product_count": 8
+              }
+            ]
+          }
+  - name: 401 Response
+    description: "Token tidak ada, tidak valid, atau sesi kedaluwarsa"
+    request:
+      url: "{{apiBaseUrl}}/admin/categories"
+      method: GET
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+            "code": "UNAUTHORIZED"
+          }
+  - name: 403 Response
+    description: Hak akses tidak mencukupi atau melanggar kepemilikan data (anti-IDOR)
+    request:
+      url: "{{apiBaseUrl}}/admin/categories"
+      method: GET
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Akses ditolak: Anda tidak memiliki izin untuk operasi ini.",
+            "code": "FORBIDDEN"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/admin/categories"
+      method: GET
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: 200
+    - expression: res.body.success
+      operator: eq
+      value: true
+docs: |-
+  ## Daftar seluruh kategori produk (termasuk nonaktif)
+
+  - **Endpoint:** `GET /api/v1/admin/categories`
+  - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `200` | — (`success`) | Daftar kategori berhasil dimuat |
+  | `401` | `UNAUTHORIZED` | Token tidak ada, tidak valid, atau sesi kedaluwarsa |
+  | `403` | `FORBIDDEN` | Hak akses tidak mencukupi atau melanggar kepemilikan data (anti-IDOR) |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Sukses (`200 Response`)
+  ```json
+  {
+    "success": true,
+    "message": "Daftar kategori berhasil dimuat.",
+    "data": [
+      {
+        "id": "cat-01",
+        "name": "Makanan & Minuman",
+        "slug": "makanan-minuman",
+        "description": "Hidangan kantin dan minuman segar kampus.",
+        "is_active": true,
+        "product_count": 8
+      }
+    ]
+  }
+  ```
+
+  ### Contoh Response Error (`401 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali.",
+    "code": "UNAUTHORIZED"
+  }
+  ```
+
+  ### Contoh Response Error (`403 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Akses ditolak: Anda tidak memiliki izin untuk operasi ini.",
+    "code": "FORBIDDEN"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeAll } from 'bun:test';
 import { app } from '../../src/app.js';
 import { prisma } from '../../src/config/db.js';
-import { readJson, signInTestUser, type ApiEnvelope } from '../helpers/auth.js';
+import { readJson, signInTestUser, signUpTestUser, type ApiEnvelope } from '../helpers/auth.js';
 
 describe('Integration Test: Admin RBAC, Moderation & Audit Logs API', () => {
   let adminToken = '';
@@ -226,5 +226,150 @@ describe('Integration Test: Admin RBAC, Moderation & Audit Logs API', () => {
 
     const remainingSession = await prisma.session.findUnique({ where: { id: sessionRecord.id } });
     expect(remainingSession).toBeNull();
+  });
+
+  it('CRUD /api/v1/admin/categories bekerja dan menolak user non-admin (G2)', async () => {
+    const forbiddenRes = await app.handle(
+      new Request('http://localhost/api/v1/admin/categories', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${normalUserToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ name: 'Kategori Ditolak' }),
+      })
+    );
+    expect(forbiddenRes.status).toBe(403);
+
+    const uniqueName = `Kategori Uji ${Date.now()}`;
+    let createdId = '';
+    try {
+      const createRes = await app.handle(
+        new Request('http://localhost/api/v1/admin/categories', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${adminToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ name: uniqueName, description: 'Deskripsi uji' }),
+        })
+      );
+      expect(createRes.status).toBe(200);
+      const createJson = await readJson<
+        ApiEnvelope<{ id: string; name: string; is_active: boolean; slug: string }>
+      >(createRes);
+      createdId = createJson.data.id;
+      expect(createJson.data.is_active).toBe(true);
+
+      const patchRes = await app.handle(
+        new Request(`http://localhost/api/v1/admin/categories/${createdId}`, {
+          method: 'PATCH',
+          headers: {
+            Authorization: `Bearer ${adminToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ name: `${uniqueName} Baru`, is_active: false }),
+        })
+      );
+      expect(patchRes.status).toBe(200);
+      const patchJson = await readJson<ApiEnvelope<{ name: string; is_active: boolean }>>(patchRes);
+      expect(patchJson.data.name).toBe(`${uniqueName} Baru`);
+      expect(patchJson.data.is_active).toBe(false);
+
+      // Pastikan kategori nonaktif tetap tampil di GET /admin/categories agar dapat diaktifkan ulang
+      const listRes = await app.handle(
+        new Request('http://localhost/api/v1/admin/categories', {
+          headers: { Authorization: `Bearer ${adminToken}` },
+        })
+      );
+      expect(listRes.status).toBe(200);
+      const listJson = await readJson<ApiEnvelope<Array<{ id: string; is_active: boolean }>>>(
+        listRes
+      );
+      expect(listJson.data.some((c) => c.id === createdId && c.is_active === false)).toBe(true);
+
+      const delRes = await app.handle(
+        new Request(`http://localhost/api/v1/admin/categories/${createdId}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${adminToken}` },
+        })
+      );
+      expect(delRes.status).toBe(200);
+    } finally {
+      if (createdId) {
+        await prisma.adminAuditLog.deleteMany({
+          where: { targetType: 'category', targetId: createdId },
+        });
+        await prisma.category.deleteMany({ where: { id: createdId } });
+      }
+    }
+  });
+
+  it('Guard requireMerchant (G4): toko nonaktif dapat baca profil tetapi ditolak saat mutasi', async () => {
+    const email = `inactive-merchant-${Date.now()}@unida.gontor.ac.id`;
+    const authUser = await signUpTestUser(app, {
+      email,
+      password: 'Password123!',
+      name: 'Merchant Nonaktif Test',
+    });
+
+    let tempStoreId = '';
+    try {
+      const store = await prisma.store.create({
+        data: {
+          ownerId: authUser.user.id,
+          name: `Toko Nonaktif ${Date.now()}`,
+          slug: `toko-nonaktif-${Date.now()}`,
+          description: 'Toko uji suspend',
+          pickupLocation: 'Gedung Test',
+          status: 'SUSPENDED',
+        },
+      });
+      tempStoreId = store.id;
+
+      const getRes = await app.handle(
+        new Request('http://localhost/api/v1/merchant/store', {
+          headers: { Authorization: `Bearer ${authUser.token}` },
+        })
+      );
+      expect(getRes.status).toBe(200);
+
+      const patchStoreRes = await app.handle(
+        new Request('http://localhost/api/v1/merchant/store', {
+          method: 'PATCH',
+          headers: {
+            Authorization: `Bearer ${authUser.token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ name: 'Coba Ubah' }),
+        })
+      );
+      expect(patchStoreRes.status).toBe(403);
+
+      const createProdRes = await app.handle(
+        new Request('http://localhost/api/v1/merchant/products', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${authUser.token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            category_id: 'cat-01',
+            name: 'Produk Ditolak',
+            description: 'Harus ditolak',
+            variants: [{ label: 'Reguler', price: 10000, stock_quantity: 5 }],
+          }),
+        })
+      );
+      expect(createProdRes.status).toBe(403);
+    } finally {
+      if (tempStoreId) {
+        await prisma.store.deleteMany({ where: { id: tempStoreId } });
+      }
+      await prisma.session.deleteMany({ where: { userId: authUser.user.id } });
+      await prisma.profile.deleteMany({ where: { userId: authUser.user.id } });
+      await prisma.account.deleteMany({ where: { userId: authUser.user.id } });
+      await prisma.user.deleteMany({ where: { id: authUser.user.id } });
+    }
   });
 });

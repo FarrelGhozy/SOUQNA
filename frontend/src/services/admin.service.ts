@@ -10,7 +10,6 @@ import type {
 } from '../types/index.js';
 import { http } from './http/axios-instance.js';
 import { isMockActive } from './http/env.js';
-import { AppApiError } from './http/api-error.js';
 import { mapUserFromBackend } from './mappers/auth.mapper.js';
 import {
   mapCategoryFromBackend,
@@ -136,28 +135,15 @@ export const adminService = {
 
   async getAdminCategories(): Promise<Category[]> {
     if (isMockActive()) return adminMock.getAdminCategories();
-    try {
-      const { data } = await http.get('/categories');
-      const rows = Array.isArray(data.data) ? data.data : [];
-      return rows.map(mapCategoryFromBackend);
-    } catch {
-      return [];
-    }
+    const { data } = await http.get('/admin/categories');
+    const rows = Array.isArray(data.data) ? data.data : [];
+    return rows.map(mapCategoryFromBackend);
   },
 
   async createCategory(input: { name: string; description?: string }): Promise<Category> {
     if (isMockActive()) return adminMock.createCategory(input);
-    try {
-      const { data } = await http.post('/admin/categories', input);
-      return mapCategoryFromBackend(data.data);
-    } catch (err) {
-      if (err instanceof AppApiError && err.status === 404) {
-        throw new Error('Endpoint manajemen kategori admin belum tersedia di backend aktif.', {
-          cause: err,
-        });
-      }
-      throw err;
-    }
+    const { data } = await http.post('/admin/categories', input);
+    return mapCategoryFromBackend(data.data);
   },
 
   async updateCategory(
@@ -165,31 +151,13 @@ export const adminService = {
     patch: { name?: string; description?: string; is_active?: boolean }
   ): Promise<Category> {
     if (isMockActive()) return adminMock.updateCategory(id, patch);
-    try {
-      const { data } = await http.patch(`/admin/categories/${id}`, patch);
-      return mapCategoryFromBackend(data.data);
-    } catch (err) {
-      if (err instanceof AppApiError && err.status === 404) {
-        throw new Error('Endpoint manajemen kategori admin belum tersedia di backend aktif.', {
-          cause: err,
-        });
-      }
-      throw err;
-    }
+    const { data } = await http.patch(`/admin/categories/${id}`, patch);
+    return mapCategoryFromBackend(data.data);
   },
 
   async deleteCategory(id: string): Promise<void> {
     if (isMockActive()) return adminMock.deleteCategory(id);
-    try {
-      await http.delete(`/admin/categories/${id}`);
-    } catch (err) {
-      if (err instanceof AppApiError && err.status === 404) {
-        throw new Error('Endpoint manajemen kategori admin belum tersedia di backend aktif.', {
-          cause: err,
-        });
-      }
-      throw err;
-    }
+    await http.delete(`/admin/categories/${id}`);
   },
 
   async getAdminProducts(q?: string): Promise<Product[]> {

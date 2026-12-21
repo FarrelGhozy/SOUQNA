@@ -620,6 +620,174 @@
       "500":
         $ref: "#/components/responses/InternalServerError"
 
+/admin/categories:
+  get:
+    tags: [Admin Panel]
+    operationId: listAdminCategories
+    summary: Daftar seluruh kategori produk (termasuk nonaktif)
+    security: [{ bearerAuth: [] }]
+    responses:
+      "200":
+        description: Daftar kategori berhasil dimuat
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data:
+                  type: array
+                  items: { $ref: "#/components/schemas/AdminCategoryItem" }
+            example:
+              success: true
+              message: "Daftar kategori berhasil dimuat."
+              data:
+                - id: "cat-01"
+                  name: "Makanan & Minuman"
+                  slug: "makanan-minuman"
+                  description: "Hidangan kantin dan minuman segar kampus."
+                  is_active: true
+                  product_count: 8
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "403":
+        $ref: "#/components/responses/ForbiddenError"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
+  post:
+    tags: [Admin Panel]
+    operationId: createAdminCategory
+    summary: Menambah kategori produk baru
+    security: [{ bearerAuth: [] }]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/CreateCategoryRequest" }
+    responses:
+      "200":
+        description: Kategori baru berhasil ditambahkan
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/AdminCategoryItem" }
+            example:
+              success: true
+              message: "Kategori baru berhasil ditambahkan."
+              data:
+                id: "cat-new-1"
+                name: "Percetakan & Fotokopi"
+                slug: "percetakan-fotokopi"
+                description: "Layanan cetak tugas dan jilid skripsi."
+                is_active: true
+                product_count: 0
+      "400":
+        $ref: "#/components/responses/BadRequestError"
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "403":
+        $ref: "#/components/responses/ForbiddenError"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
+
+/admin/categories/{id}:
+  patch:
+    tags: [Admin Panel]
+    operationId: updateAdminCategory
+    summary: Memperbarui nama, deskripsi, atau status aktif kategori
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+        example: "cat-01"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/UpdateCategoryRequest" }
+    responses:
+      "200":
+        description: Kategori berhasil diperbarui
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/AdminCategoryItem" }
+            example:
+              success: true
+              message: "Kategori berhasil diperbarui."
+              data:
+                id: "cat-01"
+                name: "Makanan & Minuman"
+                slug: "makanan-minuman"
+                description: "Hidangan kantin dan minuman segar kampus."
+                is_active: false
+                product_count: 8
+      "400":
+        $ref: "#/components/responses/BadRequestError"
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "403":
+        $ref: "#/components/responses/ForbiddenError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
+  delete:
+    tags: [Admin Panel]
+    operationId: deactivateAdminCategory
+    summary: Menonaktifkan kategori produk (soft delete)
+    security: [{ bearerAuth: [] }]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+        example: "cat-01"
+    responses:
+      "200":
+        description: Kategori berhasil dinonaktifkan
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, message, data]
+              properties:
+                success: { type: boolean, enum: [true] }
+                message: { type: string }
+                data: { $ref: "#/components/schemas/AdminCategoryItem" }
+            example:
+              success: true
+              message: "Kategori berhasil dinonaktifkan."
+              data:
+                id: "cat-01"
+                name: "Makanan & Minuman"
+                slug: "makanan-minuman"
+                description: "Hidangan kantin dan minuman segar kampus."
+                is_active: false
+                product_count: 8
+      "401":
+        $ref: "#/components/responses/UnauthorizedError"
+      "403":
+        $ref: "#/components/responses/ForbiddenError"
+      "404":
+        $ref: "#/components/responses/NotFoundError"
+      "500":
+        $ref: "#/components/responses/InternalServerError"
+
 /admin/audit-logs:
   get:
     tags: [Admin Panel]

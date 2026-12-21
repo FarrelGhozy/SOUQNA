@@ -102,8 +102,8 @@ export const uploadService = {
         ? await merchantRepository.findStoreByOwnerId(userId)
         : null;
 
-    if (folderInput === 'products' && userId && !store) {
-      throw Errors.forbidden('Anda harus memiliki toko untuk mengunggah foto produk.');
+    if (folderInput === 'products' && userId && (!store || store.status !== 'ACTIVE')) {
+      throw Errors.forbidden('Anda harus memiliki gerai toko aktif untuk mengunggah foto produk.');
     }
 
     const key = userId
@@ -112,11 +112,18 @@ export const uploadService = {
 
     const originalFilename = file instanceof File ? file.name : undefined;
 
-    return await storageService.upload(bytes, {
+    const uploaded = await storageService.upload(bytes, {
       folder: folderInput,
       mimeType: WEBP_MIME_TYPE,
       originalFilename,
       key,
     });
+
+    return {
+      url: uploaded.url,
+      key: uploaded.key,
+      size: uploaded.sizeBytes,
+      mime_type: uploaded.mimeType,
+    };
   },
 };

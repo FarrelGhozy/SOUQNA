@@ -64,8 +64,8 @@ class UploadService {
       return UploadResult(
         url: url,
         key: (data['key'] ?? '').toString(),
-        sizeBytes: (data['sizeBytes'] as num?)?.toInt() ?? bytes.length,
-        mimeType: (data['mimeType'] ?? 'image/webp').toString(),
+        sizeBytes: (data['size'] as num?)?.toInt() ?? bytes.length,
+        mimeType: (data['mime_type'] ?? 'image/webp').toString(),
       );
     } catch (e) {
       throw ApiException.from(e, 'Gagal mengunggah gambar ke server.');

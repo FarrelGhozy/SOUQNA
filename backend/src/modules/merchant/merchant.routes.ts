@@ -1,5 +1,5 @@
 import { Elysia } from 'elysia';
-import { authContext, requireAuth } from '../../middlewares/auth.middleware.js';
+import { authContext, requireAuth, requireMerchant } from '../../middlewares/auth.middleware.js';
 import { ok } from '../../utils/response.js';
 import { merchantOrderService } from './merchant-order.service.js';
 import { merchantProductService } from './merchant-product.service.js';
@@ -58,7 +58,7 @@ export const merchantRoutes = new Elysia({ prefix: '/merchant' })
   .patch(
     '/store',
     async ({ user, body }) => {
-      const authed = requireAuth(user);
+      const { user: authed } = await requireMerchant(user);
       const data = await merchantStoreService.updateStore(authed.id, {
         name: body.name,
         description: body.description,
@@ -94,7 +94,7 @@ export const merchantRoutes = new Elysia({ prefix: '/merchant' })
   .post(
     '/products',
     async ({ user, body }) => {
-      const authed = requireAuth(user);
+      const { user: authed } = await requireMerchant(user);
       const data = await merchantProductService.createProduct(authed.id, {
         categoryId: body.category_id,
         name: body.name,
@@ -124,7 +124,7 @@ export const merchantRoutes = new Elysia({ prefix: '/merchant' })
   .patch(
     '/products/:id',
     async ({ user, params, body }) => {
-      const authed = requireAuth(user);
+      const { user: authed } = await requireMerchant(user);
       const data = await merchantProductService.updateProduct(authed.id, params.id, {
         categoryId: body.category_id,
         name: body.name,
@@ -149,7 +149,7 @@ export const merchantRoutes = new Elysia({ prefix: '/merchant' })
   .delete(
     '/products/:id',
     async ({ user, params }) => {
-      const authed = requireAuth(user);
+      const { user: authed } = await requireMerchant(user);
       const result = await merchantProductService.deleteProduct(authed.id, params.id);
       return ok(result, result.message);
     },
@@ -164,7 +164,7 @@ export const merchantRoutes = new Elysia({ prefix: '/merchant' })
   .post(
     '/products/:id/variants',
     async ({ user, params, body }) => {
-      const authed = requireAuth(user);
+      const { user: authed } = await requireMerchant(user);
       const data = await merchantProductService.addVariant(authed.id, params.id, {
         label: body.label,
         price: body.price,
@@ -184,7 +184,7 @@ export const merchantRoutes = new Elysia({ prefix: '/merchant' })
   .patch(
     '/variants/:id',
     async ({ user, params, body }) => {
-      const authed = requireAuth(user);
+      const { user: authed } = await requireMerchant(user);
       const data = await merchantProductService.updateVariant(authed.id, params.id, {
         label: body.label,
         price: body.price,
@@ -220,7 +220,7 @@ export const merchantRoutes = new Elysia({ prefix: '/merchant' })
   .post(
     '/orders/:id/accept',
     async ({ user, params }) => {
-      const authed = requireAuth(user);
+      const { user: authed } = await requireMerchant(user);
       const result = await merchantOrderService.acceptOrder(authed.id, params.id);
       return ok(result, 'Pesanan telah diterima.');
     },
@@ -250,7 +250,7 @@ export const merchantRoutes = new Elysia({ prefix: '/merchant' })
   .post(
     '/orders/:id/ready-for-pickup',
     async ({ user, params }) => {
-      const authed = requireAuth(user);
+      const { user: authed } = await requireMerchant(user);
       const result = await merchantOrderService.readyForPickup(authed.id, params.id);
       return ok(result, 'Status pesanan diubah menjadi siap diambil.');
     },
@@ -265,7 +265,7 @@ export const merchantRoutes = new Elysia({ prefix: '/merchant' })
   .post(
     '/orders/:id/out-for-delivery',
     async ({ user, params }) => {
-      const authed = requireAuth(user);
+      const { user: authed } = await requireMerchant(user);
       const result = await merchantOrderService.outForDelivery(authed.id, params.id);
       return ok(result, 'Status pesanan diubah menjadi sedang diantar.');
     },

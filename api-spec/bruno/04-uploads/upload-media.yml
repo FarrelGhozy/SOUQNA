@@ -270,7 +270,7 @@ docs: |-
   - **Endpoint:** `POST /api/v1/uploads`
   - **Autentikasi:** Bearer JWT (`Authorization: Bearer {{accessToken}}`)
 
-  Menerima multipart/form-data khusus format WebP (`image/webp`) yang divalidasi lewat magic bytes `RIFF` (byte 0-3) dan `WEBP` (byte 8-11). Batas ukuran maks 1 MB untuk `avatars`/`stores` dan 2 MB untuk `products` (target kompresi klien <= 150 KB / <= 300 KB). Struktur key S3: `avatars/<userId>/<uuid>.webp`, `stores/<storeId>/logo-<uuid>.webp` (atau `stores/pending-<userId>/logo-<uuid>.webp`), dan `products/<storeId>/<yyyy>/<mm>/<uuid>.webp` (folder `products` wajib memiliki toko). Catatan audit G1: skema kontrak `UploadResult` memakai `size`/`mime_type` (snake_case), sedangkan `s3.driver.ts` aktual masih mengembalikan `sizeBytes`/`mimeType` (camelCase).
+  Menerima multipart/form-data khusus format WebP (`image/webp`) yang divalidasi lewat magic bytes `RIFF` (byte 0-3) dan `WEBP` (byte 8-11). Batas ukuran maks 1 MB untuk `avatars`/`stores` dan 2 MB untuk `products` (target kompresi klien <= 150 KB / <= 300 KB). Struktur key S3: `avatars/<userId>/<uuid>.webp`, `stores/<storeId>/logo-<uuid>.webp` (atau `stores/pending-<userId>/logo-<uuid>.webp`), dan `products/<storeId>/<yyyy>/<mm>/<uuid>.webp` (folder `products` wajib memiliki gerai toko aktif). Respons mengikuti format snake_case `url`, `key`, `size`, `mime_type`.
 
   ### Daftar Kode Response
   | HTTP | Kode (`code`) | Keterangan |
