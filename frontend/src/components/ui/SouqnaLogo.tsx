@@ -242,14 +242,10 @@ export function SouqnaLogo({
       {subtext && (
         <span
           style={{
-            fontSize: size === 'sm' ? '10px' : size === 'lg' ? '12px' : '11px',
-            color: isDark ? 'var(--unida-gold)' : 'var(--unida-navy)',
+            fontSize: size === 'sm' ? '11px' : size === 'lg' ? '13px' : '12px',
+            color: isDark ? 'var(--unida-gold)' : 'var(--unida-blue)',
             fontWeight: 700,
-            background: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(11, 42, 74, 0.08)',
-            border: isDark ? '1px solid rgba(212, 175, 55, 0.5)' : '1px solid rgba(11, 42, 74, 0.2)',
-            padding: '2px 7px',
-            borderRadius: 'var(--radius-sm, 4px)',
-            letterSpacing: '0.02em',
+            letterSpacing: '0.03em',
             transform: `translateY(${textOffset}px)`,
           }}
         >

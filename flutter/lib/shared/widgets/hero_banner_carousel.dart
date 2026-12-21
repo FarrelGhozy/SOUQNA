@@ -189,39 +189,24 @@ class _HeroBannerCarouselState extends State<HeroBannerCarousel> {
                           children: [
                             Wrap(
                               spacing: 8,
-                              runSpacing: 6,
+                              runSpacing: 4,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: AppTheme.unidaGold.withValues(alpha: 0.18),
-                                    borderRadius: BorderRadius.circular(AppTheme.radiusFull),
-                                    border: Border.all(color: AppTheme.unidaGold),
-                                  ),
-                                  child: Text(
-                                    s.tag,
-                                    style: const TextStyle(
-                                      color: AppTheme.unidaGold,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 0.5,
-                                    ),
+                                Text(
+                                  s.tag,
+                                  style: const TextStyle(
+                                    color: AppTheme.unidaGold,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.6,
                                   ),
                                 ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.14),
-                                    borderRadius: BorderRadius.circular(AppTheme.radiusFull),
-                                  ),
-                                  child: Text(
-                                    s.badge,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w600,
-                                    ),
+                                Text(
+                                  '· ${s.badge}',
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.8),
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
                               ],

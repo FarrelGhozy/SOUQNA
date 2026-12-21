@@ -98,17 +98,6 @@ export function HeroBannerCarousel() {
           pointerEvents: 'none',
         }}
       />
-      <div
-        aria-hidden="true"
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          height: 3,
-          background: 'linear-gradient(90deg, var(--unida-gold) 0%, rgba(212, 175, 55, 0.3) 100%)',
-        }}
-      />
 
       {/* Main Content */}
       <div
@@ -119,21 +108,14 @@ export function HeroBannerCarousel() {
           zIndex: 1,
         }}
       >
-        {/* Pill Tag */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}>
+        {/* Eyebrow Tag (teks polos berwarna tanpa pill) */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}>
           <span
             style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              background: 'rgba(212, 175, 55, 0.18)',
-              border: '1px solid var(--unida-gold)',
-              padding: '4px 12px',
-              borderRadius: 'var(--radius-full)',
-              fontSize: '11px',
+              fontSize: '12px',
               fontWeight: 800,
               color: 'var(--unida-gold)',
-              letterSpacing: '0.06em',
+              letterSpacing: '0.07em',
             }}
           >
             {slide.tag}
@@ -141,15 +123,12 @@ export function HeroBannerCarousel() {
           {slide.badge && (
             <span
               style={{
-                fontSize: '11px',
-                fontWeight: 600,
-                color: 'rgba(255, 255, 255, 0.85)',
-                background: 'rgba(255, 255, 255, 0.12)',
-                padding: '3px 10px',
-                borderRadius: 'var(--radius-full)',
+                fontSize: '12px',
+                fontWeight: 500,
+                color: 'rgba(255, 255, 255, 0.78)',
               }}
             >
-              {slide.badge}
+              · {slide.badge}
             </span>
           )}
         </div>

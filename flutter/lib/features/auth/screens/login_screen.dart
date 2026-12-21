@@ -371,23 +371,20 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _chip(IconData icon, String label) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(AppTheme.radiusFull),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: AppTheme.unidaGold, size: 14),
-            const SizedBox(width: 5),
-            Text(
-              label,
-              style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+  Widget _chip(IconData icon, String label) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: AppTheme.unidaGold, size: 14),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.88),
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
             ),
-          ],
-        ),
+          ),
+        ],
       );
 
   Widget _roleTile({
@@ -401,14 +398,7 @@ class _LoginScreenState extends State<LoginScreen> {
       Card(
         child: ListTile(
           onTap: _busy ? null : () => unawaited(_run(() => _api.loginAs(role))),
-          leading: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-            ),
-            child: Icon(icon, color: color, size: 22),
-          ),
+          leading: Icon(icon, color: color, size: 24),
           title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
           subtitle: Text('$label · $email', style: const TextStyle(fontSize: 12, color: AppTheme.muted)),
           trailing: const Icon(Icons.chevron_right, size: 18, color: AppTheme.muted),

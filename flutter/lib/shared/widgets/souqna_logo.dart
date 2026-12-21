@@ -386,28 +386,13 @@ class SouqnaLogo extends StatelessWidget {
       children: [
         lockup,
         const SizedBox(width: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          decoration: BoxDecoration(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.12)
-                : AppTheme.unidaNavy.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(4),
-            border: Border.all(
-              color: isDark
-                  ? AppTheme.unidaGold.withValues(alpha: 0.6)
-                  : AppTheme.unidaNavy.withValues(alpha: 0.2),
-              width: 0.8,
-            ),
-          ),
-          child: Text(
-            subtext!,
-            style: TextStyle(
-              color: isDark ? AppTheme.unidaGold : AppTheme.unidaNavy,
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.3,
-            ),
+        Text(
+          subtext!,
+          style: TextStyle(
+            color: isDark ? AppTheme.unidaGold : AppTheme.unidaBlue,
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.3,
           ),
         ),
       ],
