@@ -130,7 +130,7 @@ export function MerchantDashboardPage() {
       </div>
 
       <div className="stat-grid">
-        <div className="card" style={{ padding: 'var(--space-4)', borderLeft: '4px solid var(--warning)' }}>
+        <div className="card" style={{ padding: 'var(--space-4)' }}>
           <div style={{ fontSize: '13px', color: 'var(--muted)', fontWeight: 600 }}>Menunggu Konfirmasi</div>
           <div style={{ fontSize: '28px', fontWeight: 800, color: 'var(--unida-navy)', marginTop: 4 }}>
             {pending}
@@ -140,7 +140,7 @@ export function MerchantDashboardPage() {
           </div>
         </div>
 
-        <div className="card" style={{ padding: 'var(--space-4)', borderLeft: '4px solid var(--unida-blue)' }}>
+        <div className="card" style={{ padding: 'var(--space-4)' }}>
           <div style={{ fontSize: '13px', color: 'var(--muted)', fontWeight: 600 }}>Produk Tayang</div>
           <div style={{ fontSize: '28px', fontWeight: 800, color: 'var(--unida-navy)', marginTop: 4 }}>
             {publishedCount}{' '}
@@ -153,7 +153,7 @@ export function MerchantDashboardPage() {
           </div>
         </div>
 
-        <div className="card" style={{ padding: 'var(--space-4)', borderLeft: '4px solid var(--success)' }}>
+        <div className="card" style={{ padding: 'var(--space-4)' }}>
           <div style={{ fontSize: '13px', color: 'var(--muted)', fontWeight: 600 }}>Pendapatan Terverifikasi</div>
           <div style={{ fontSize: '24px', fontWeight: 800, color: 'var(--success)', marginTop: 4 }}>
             {formatIDR(verifiedRevenue)}
@@ -163,7 +163,7 @@ export function MerchantDashboardPage() {
           </div>
         </div>
 
-        <div className="card" style={{ padding: 'var(--space-4)', borderLeft: '4px solid var(--unida-gold)' }}>
+        <div className="card" style={{ padding: 'var(--space-4)' }}>
           <div style={{ fontSize: '13px', color: 'var(--muted)', fontWeight: 600 }}>Total Pesanan</div>
           <div style={{ fontSize: '28px', fontWeight: 800, color: 'var(--unida-navy)', marginTop: 4 }}>
             {orders.length}

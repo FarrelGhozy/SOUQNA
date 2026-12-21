@@ -5,7 +5,6 @@ const BENEFITS = [
     id: 'cod',
     title: 'Bayar di Tempat (COD)',
     description: 'Transaksi aman & langsung saat pesanan tiba',
-    accent: 'var(--unida-gold)',
     iconColor: 'var(--unida-navy)',
     Icon: TruckIcon,
   },
@@ -13,7 +12,6 @@ const BENEFITS = [
     id: 'verified',
     title: 'Civitas Terverifikasi',
     description: 'Penjual dari mahasiswa, staf, & unit resmi kampus',
-    accent: 'var(--unida-blue)',
     iconColor: 'var(--unida-blue)',
     Icon: ShieldIcon,
   },
@@ -21,7 +19,6 @@ const BENEFITS = [
     id: 'no-fee',
     title: 'Bebas Biaya Admin',
     description: '100% harga transparan tanpa potongan tersembunyi',
-    accent: 'var(--success)',
     iconColor: 'var(--success)',
     Icon: StoreIcon,
   },
@@ -30,8 +27,8 @@ const BENEFITS = [
 export function BenefitHighlights() {
   return (
     <section className="home-benefits-grid" aria-label="Keunggulan SOUQNA">
-      {BENEFITS.map(({ id, title, description, accent, iconColor, Icon }) => (
-        <div key={id} className="card home-benefit-card" style={{ borderLeft: `4px solid ${accent}` }}>
+      {BENEFITS.map(({ id, title, description, iconColor, Icon }) => (
+        <div key={id} className="card home-benefit-card">
           <div className="home-benefit-icon" style={{ color: iconColor }}>
             <Icon size={26} />
           </div>

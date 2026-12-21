@@ -120,21 +120,18 @@ class _HomeScreenState extends State<HomeScreen> {
         icon: Icons.local_shipping_outlined,
         title: 'Bayar di Tempat (COD)',
         desc: 'Transaksi aman & langsung saat pesanan tiba',
-        accent: AppTheme.unidaGold,
         iconColor: AppTheme.unidaNavy,
       ),
       (
         icon: Icons.verified_user_outlined,
         title: 'Civitas Terverifikasi',
         desc: 'Penjual mahasiswa, staf, & unit resmi kampus',
-        accent: AppTheme.unidaBlue,
         iconColor: AppTheme.unidaBlue,
       ),
       (
         icon: Icons.storefront_outlined,
         title: 'Bebas Biaya Admin',
         desc: 'Harga transparan tanpa potongan tersembunyi',
-        accent: AppTheme.success,
         iconColor: AppTheme.success,
       ),
     ];
@@ -143,7 +140,6 @@ class _HomeScreenState extends State<HomeScreen> {
       IconData icon,
       String title,
       String desc,
-      Color accent,
       Color iconColor,
     }) b) {
       return Container(
@@ -156,15 +152,6 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Container(
-              width: 4,
-              height: 44,
-              decoration: BoxDecoration(
-                color: b.accent,
-                borderRadius: BorderRadius.circular(AppTheme.radiusFull),
-              ),
-            ),
-            const SizedBox(width: 12),
             Icon(b.icon, size: 24, color: b.iconColor),
             const SizedBox(width: 12),
             Expanded(

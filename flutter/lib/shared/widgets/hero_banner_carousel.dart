@@ -137,23 +137,6 @@ class _HeroBannerCarouselState extends State<HeroBannerCarousel> {
           ),
           child: Stack(
             children: [
-              // Garis aksen emas tipis di bagian atas
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: Container(
-                  height: 3,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        AppTheme.unidaGold,
-                        AppTheme.unidaGold.withValues(alpha: 0.25),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
               // Ornamen geometris halus kanan bawah
               Positioned(
                 right: -50,
