@@ -46,6 +46,7 @@ satunya harus diperbaiki lewat issue — lihat `implementation-audit.md`.
 | `uat-checklist.md` | UAT checklist final alur pembeli, merchant, dan admin | M12 |
 | `release-notes-v1.0.0-demo.md` | Release notes demo v1.0.0-demo ringkasan fitur | M12 |
 | `demo-e2e.md` | Skenario demo manual + `./scripts/demo-e2e.sh` | M8 |
+| `demo-accounts.md` | Daftar akun & kredensial demo seeder (terpisah dari `README.md`) | Baru 2026-12-21 |
 | `../TODO.md` | Checklist kerja aktif per stage + bukti verifikasi | Terpusat |
 | `../AGENTS.md` | Aturan agen global repo | Terpusat |
 
