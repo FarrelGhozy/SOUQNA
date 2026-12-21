@@ -46,7 +46,7 @@ export interface IconProps extends Omit<LucideProps, 'size'> {
   size?: number;
 }
 
-function makeIcon(IconComp: LucideIcon, defaultFill?: string) {
+function makeIcon(IconComp: LucideIcon, defaultFill = 'none') {
   return function Icon({ size = 20, fill, ...props }: IconProps) {
     return (
       <IconComp
