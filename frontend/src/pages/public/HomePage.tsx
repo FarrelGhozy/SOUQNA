@@ -153,7 +153,7 @@ export function HomePage() {
               {cats.length} Kategori
             </span>
           </div>
-          <Link to="/categories" className="section-link">
+          <Link to="/search" className="section-link">
             Lihat Semua
           </Link>
         </div>

@@ -1,5 +1,5 @@
 import { lazy, useEffect } from 'react';
-import { createBrowserRouter, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { createBrowserRouter, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   AccountLayout,
   AdminLayout,
@@ -15,7 +15,6 @@ import { HomePage } from '../pages/public/HomePage.js';
 import { SearchPage } from '../pages/public/SearchPage.js';
 import { ProductDetailPage } from '../pages/public/ProductDetailPage.js';
 import { StoreDetailPage } from '../pages/public/StoreDetailPage.js';
-import { CategoryListPage } from '../pages/public/CategoryListPage.js';
 import { LoginPage } from '../pages/auth/LoginPage.js';
 import { RegisterPage } from '../pages/auth/RegisterPage.js';
 import { ResetPasswordPage } from '../pages/auth/ResetPasswordPage.js';
@@ -134,7 +133,7 @@ export const router = createBrowserRouter([
         children: [
           { path: '/', element: <HomePage /> },
           { path: '/search', element: <SearchPage /> },
-          { path: '/categories', element: <CategoryListPage /> },
+          { path: '/categories', element: <Navigate to="/search" replace /> },
           { path: '/products/:productId', element: <ProductDetailPage /> },
           { path: '/stores/:storeId', element: <StoreDetailPage /> },
         ],

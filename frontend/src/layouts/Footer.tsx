@@ -30,7 +30,6 @@ export function Footer() {
             <ul className="app-footer-links">
               <li><Link to="/">Beranda</Link></li>
               <li><Link to="/search">Pencarian Produk</Link></li>
-              <li><Link to="/categories">Semua Kategori</Link></li>
               <li><Link to="/cart">Keranjang Belanja</Link></li>
               <li><Link to="/orders">Lacak Pesanan (COD)</Link></li>
             </ul>

@@ -92,7 +92,6 @@ export function Header() {
             <>
               <NavLink to="/" end className={navLinkClass}>Beranda</NavLink>
               <NavLink to="/search" className={navLinkClass}>Cari</NavLink>
-              <NavLink to="/categories" className={navLinkClass}>Kategori</NavLink>
               <NavLink
                 to="/cart"
                 className={navLinkClass}
