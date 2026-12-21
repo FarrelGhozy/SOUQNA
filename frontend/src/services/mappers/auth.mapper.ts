@@ -50,8 +50,8 @@ export function mapUserFromBackend(raw: unknown, siblingProfile?: unknown): Mock
         ? String(prof.default_location ?? prof.defaultLocation)
         : undefined,
     avatar_url:
-      prof.avatar_url ?? prof.avatarUrl
-        ? String(prof.avatar_url ?? prof.avatarUrl)
+      (prof.avatar_url ?? prof.avatarUrl ?? b.image ?? nestedUser.image)
+        ? String(prof.avatar_url ?? prof.avatarUrl ?? b.image ?? nestedUser.image)
         : undefined,
   };
 }

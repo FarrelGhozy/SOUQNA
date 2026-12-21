@@ -13,9 +13,9 @@ export const Avatar: React.FC<AvatarProps> = ({
   size = 36,
   className = '',
 }) => {
-  const [imgError, setImgError] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const initial = (name.trim().charAt(0) || 'S').toUpperCase();
-  const showImage = Boolean(src && !imgError);
+  const showImage = Boolean(src && failedSrc !== src);
 
   return (
     <span
@@ -24,7 +24,12 @@ export const Avatar: React.FC<AvatarProps> = ({
       aria-label={name}
     >
       {showImage ? (
-        <img src={src} alt={name} onError={() => setImgError(true)} />
+        <img
+          src={src}
+          alt={name}
+          referrerPolicy="no-referrer"
+          onError={() => setFailedSrc(src ?? null)}
+        />
       ) : (
         <span aria-hidden="true">{initial}</span>
       )}
