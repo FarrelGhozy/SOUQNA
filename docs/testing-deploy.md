@@ -48,7 +48,16 @@ Dijalankan dengan `--dart-define-from-file=.env` (bukan hardcode di source).
 - **Home Server (Docker Compose + GHCR + Cloudflare Tunnel)**:
   1. Salin template env: `cp .env.prod.example .env` lalu isi secret (`MYSQL_*`, `BETTER_AUTH_SECRET`, `S3_*`, `ADMIN_PASSWORD`, `IMAGE_TAG=latest` atau `v1.0.0`).
   2. Tarik dan jalankan image dari GHCR: `docker compose pull && docker compose up -d`.
-  3. Sekali saja saat DB baru (buat akun admin awal): `docker compose exec backend bun run prisma/seed.ts`.
+  3. Sekali saja saat DB baru:
+     - **Hanya akun admin** (aman untuk DB yang sudah terisi): `docker compose exec backend bun run prisma/seed.ts`
+     - **Opsional: isi data demo lengkap** *(PERINGATAN: menghapus seluruh tabel terlebih dahulu — hanya untuk DB baru/demo, jangan dijalankan saat sudah ada akun nyata!)*:
+       Image `souqna-backend` sengaja ramping tanpa file mock/gambar `frontend/`, jadi mount read-only sementara dari hasil `git clone` di server:
+       ```bash
+       docker compose run --rm \
+         -v "$(pwd)/frontend/src/mocks:/frontend/src/mocks:ro" \
+         -v "$(pwd)/frontend/public/images:/frontend/public/images:ro" \
+         backend bun run prisma/seed-demo.ts
+       ```
   4. Port hanya terikat ke localhost: Frontend `http://127.0.0.1:100`, Backend `http://127.0.0.1:110` (MySQL internal Docker network). Pada Cloudflare Tunnel arahkan ke **`http://localhost:100`** dan **`http://localhost:110`** (bukan `https://`, karena TLS diterminasi oleh Cloudflare). Bucket S3 tetap privat karena media dibaca melalui proxy `GET /api/v1/media/*` pada Backend (`S3_PUBLIC_URL_PREFIX` dikosongkan).
   5. Rilis versi bertag: `git tag v1.0.0 && git push origin v1.0.0` (CI otomatis build, push tag `v1.0.0`/`1.0.0`/`1.0`/`latest` ke GHCR, dan membuat GitHub Release).
   6. Repo GitHub Variables opsional untuk build frontend: `VITE_API_BASE_URL` (default `https://api-souqna.utc.web.id/api/v1`) dan `VITE_GOOGLE_CLIENT_ID`.

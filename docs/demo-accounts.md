@@ -41,3 +41,19 @@ cd backend && bun run seed:reset
 # PERINGATAN: Menghapus seluruh tabel lalu mengisi ulang data demo lengkap + upload aset ke S3
 cd backend && bun run seed:demo
 ```
+
+### Di Home Server (Docker Compose Produksi)
+
+Dijalankan dari root repo `SOUQNA/` setelah `docker compose up -d`:
+
+```bash
+# Hanya buat / perbarui akun admin dari .env (aman untuk DB yang sudah terisi)
+docker compose exec backend bun run prisma/seed.ts
+
+# PERINGATAN: Menghapus seluruh tabel lalu mengisi data demo + upload aset ke S3 privat.
+# Image backend sengaja tidak membawa folder frontend/, sehingga perlu bind-mount read-only:
+docker compose run --rm \
+  -v "$(pwd)/frontend/src/mocks:/frontend/src/mocks:ro" \
+  -v "$(pwd)/frontend/public/images:/frontend/public/images:ro" \
+  backend bun run prisma/seed-demo.ts
+```

@@ -4,6 +4,11 @@
 #   docker compose up -d
 #   # Sekali saja saat DB baru (buat akun admin awal):
 #   docker compose exec backend bun run prisma/seed.ts
+#   # Opsional DB baru/demo saja (PERINGATAN: reset seluruh tabel):
+#   # docker compose run --rm \
+#   #   -v "$(pwd)/frontend/src/mocks:/frontend/src/mocks:ro" \
+#   #   -v "$(pwd)/frontend/public/images:/frontend/public/images:ro" \
+#   #   backend bun run prisma/seed-demo.ts
 
 services:
   mysql:

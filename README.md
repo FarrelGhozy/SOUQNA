@@ -52,7 +52,7 @@ docker compose --env-file backend/.env -f docker-compose.mysql.yml up -d
 cd backend && cp .env.example .env && bun install
 bun run prisma:generate && bun run prisma:push && bun run seed:demo
 bun run dev          # http://localhost:3000 (Swagger: /swagger, Health: /health)
-bun run verify       # oxlint + tsc + 87 tests
+bun run verify       # oxlint + tsc + 96 tests
 
 # 3. Frontend Web (Bun + Vite)
 cd frontend && cp .env.example .env && bun install
