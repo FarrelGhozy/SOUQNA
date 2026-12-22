@@ -7,7 +7,7 @@ export function AuthLayout() {
       <div className="card auth-card">
         <div className="auth-brand-pane">
           <div>
-            <div style={{ marginBottom: 'var(--space-6)' }}>
+            <div className="auth-brand-logo">
               <SouqnaLogo
                 variant="horizontal"
                 theme="dark"
@@ -15,14 +15,16 @@ export function AuthLayout() {
                 subtext="Pasar Digital UNIDA Gontor"
               />
             </div>
-            <h2 style={{ color: 'var(--surface)', fontSize: '24px', marginBottom: 'var(--space-3)' }}>
-              Pasar Digital Kampus UNIDA Gontor
-            </h2>
-            <p style={{ color: 'rgba(255,255,255,0.8)', fontSize: '14px', lineHeight: 1.6 }}>
-              Platform jual-beli civitas akademika UNIDA Gontor. Belanja mudah, bayar di tempat (COD) aman dan transparan langsung di lingkungan kampus.
-            </p>
+            <div className="auth-brand-copy">
+              <h2 style={{ color: 'var(--surface)', fontSize: '24px', marginBottom: 'var(--space-3)' }}>
+                Pasar Digital Kampus UNIDA Gontor
+              </h2>
+              <p style={{ color: 'rgba(255,255,255,0.8)', fontSize: '14px', lineHeight: 1.6 }}>
+                Platform jual-beli civitas akademika UNIDA Gontor. Belanja mudah, bayar di tempat (COD) aman dan transparan langsung di lingkungan kampus.
+              </p>
+            </div>
           </div>
-          <div style={{ marginTop: 'var(--space-8)' }}>
+          <div className="auth-brand-points">
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', color: 'var(--unida-gold)', fontSize: '13px', fontWeight: 600 }}>
               <span>✓ Sistem COD Kampus</span>
               <span>•</span>

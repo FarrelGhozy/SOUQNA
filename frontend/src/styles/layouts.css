@@ -988,9 +988,43 @@
   justify-content: space-between;
 }
 
+.auth-brand-logo {
+  margin-bottom: var(--space-6);
+}
+
+.auth-brand-points {
+  margin-top: var(--space-8);
+}
+
 .auth-form-pane {
   padding: var(--space-8);
   background: var(--surface);
+}
+
+@media (max-width: 767px) {
+  .auth-card {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-brand-pane {
+    padding: var(--space-5) var(--space-4);
+    align-items: center;
+    justify-content: center;
+  }
+
+  .auth-brand-logo {
+    margin-bottom: 0;
+  }
+
+  .auth-brand-pane .souqna-logo-subtext,
+  .auth-brand-copy,
+  .auth-brand-points {
+    display: none;
+  }
+
+  .auth-form-pane {
+    padding: var(--space-5) var(--space-4);
+  }
 }
 
 /* Hero Carousel */

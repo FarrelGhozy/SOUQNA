@@ -192,6 +192,7 @@ export function SouqnaLogo({
         />
         {subtext && (
           <span
+            className="souqna-logo-subtext"
             style={{
               fontSize: size === 'sm' ? '11px' : size === 'lg' ? '14px' : '12px',
               color: isDark ? 'rgba(255,255,255,0.8)' : 'var(--muted, #64748B)',
@@ -241,6 +242,7 @@ export function SouqnaLogo({
       />
       {subtext && (
         <span
+          className="souqna-logo-subtext"
           style={{
             fontSize: size === 'sm' ? '11px' : size === 'lg' ? '13px' : '12px',
             color: isDark ? 'var(--unida-gold)' : 'var(--unida-blue)',

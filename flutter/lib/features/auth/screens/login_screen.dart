@@ -112,6 +112,20 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final isMock = AppConfig.useMock;
 
+    final compactBrandPanel = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [AppTheme.unidaNavyDark, AppTheme.unidaNavy, AppTheme.unidaBlue],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+      ),
+      alignment: Alignment.center,
+      child: const SouqnaLogo(size: SouqnaLogoSize.md, isDark: true),
+    );
+
     final brandPanel = Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
@@ -368,7 +382,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      brandPanel,
+                      compactBrandPanel,
                       const SizedBox(height: 16),
                       formPanel,
                     ],
