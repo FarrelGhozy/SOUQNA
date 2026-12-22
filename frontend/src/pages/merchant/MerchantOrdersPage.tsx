@@ -10,6 +10,7 @@ import { Skeleton } from '../../components/ui/Skeleton.js';
 import { Tabs, type TabItem } from '../../components/ui/Tabs.js';
 import { merchantService } from '../../services/merchant.service.js';
 import { useChatStore } from '../../stores/useChatStore.js';
+import { useToast } from '../../stores/useUIStore.js';
 import type { Order } from '../../types/index.js';
 import { formatDateWIB, formatIDR } from '../../utils/format.js';
 
@@ -17,6 +18,7 @@ type MerchantOrderTab = 'all' | 'pending' | 'active' | 'completed' | 'cancelled'
 
 export function MerchantOrdersPage() {
   const openChat = useChatStore((s) => s.openChat);
+  const toast = useToast();
   const [orders, setOrders] = useState<Order[]>([]);
   const [tab, setTab] = useState<MerchantOrderTab>('all');
   const [loading, setLoading] = useState(true);
@@ -156,7 +158,8 @@ export function MerchantOrdersPage() {
                   >
                     <TruckIcon size={16} />
                     <span>
-                      Titik Antar: <strong>{o.handover_location_snapshot}</strong>
+                      {o.delivery_method === 'pickup' ? 'Titik Ambil:' : 'Titik Antar:'}{' '}
+                      <strong>{o.handover_location_snapshot}</strong>
                     </span>
                   </span>
                 )}
@@ -185,7 +188,15 @@ export function MerchantOrdersPage() {
                     type="button"
                     variant="secondary"
                     size="sm"
-                    onClick={() => void openChat({ storeId: o.store_id, buyerId: o.buyer_id })}
+                    onClick={() => {
+                      if (!o.buyer_id) {
+                        toast.error('Data pembeli belum tersedia untuk membuka chat.');
+                        return;
+                      }
+                      void openChat({ storeId: o.store_id, buyerId: o.buyer_id }).catch((e) => {
+                        toast.error(e instanceof Error ? e.message : 'Gagal membuka chat pembeli.');
+                      });
+                    }}
                   >
                     <ChatIcon size={14} />
                     <span>Chat Pembeli</span>

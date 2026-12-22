@@ -209,9 +209,8 @@ export function ChatThreadList({
                 <Avatar
                   key={ctx.avatarUrl || ctx.title}
                   src={ctx.avatarUrl}
-                  name={ctx.avatarText}
+                  name={ctx.title}
                   size={isWidget ? 36 : 40}
-                  className={ctx.role === 'as_merchant' ? undefined : undefined}
                 />
 
                 <div className="floating-chat-thread-meta">

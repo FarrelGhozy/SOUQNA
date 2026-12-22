@@ -94,7 +94,7 @@ export function resolveCounterpart(
     title: storeName,
     subtitle: `${ownerName} · ${pickup}`,
     avatarText: (storeName.trim().charAt(0) || 'T').toUpperCase(),
-    avatarUrl: undefined,
+    avatarUrl: store?.logo_url,
     counterpartId: (store?.owner_id && store.owner_id !== meId) ? store.owner_id : conv.store_id,
     storeName,
     pickupLocation: pickup,

@@ -1,7 +1,8 @@
-import type { Order, OrderAction, OrderItem, OrderStatusHistory } from '../types/index.js';
+import type { Order, OrderAction, OrderItem, OrderStatusHistory, Store } from '../types/index.js';
 import { http } from './http/axios-instance.js';
 import { isMockActive } from './http/env.js';
 import { AppApiError } from './http/api-error.js';
+import { mapStoreFromBackend } from './mappers/catalog.mapper.js';
 import {
   mapOrderFromBackend,
   mapOrderHistoryFromBackend,
@@ -17,7 +18,7 @@ export const ordersService = {
     return rows.map(mapOrderFromBackend);
   },
 
-  async getOrder(id: string): Promise<{ order: Order | null; items: OrderItem[] }> {
+  async getOrder(id: string): Promise<{ order: Order | null; items: OrderItem[]; store?: Store }> {
     if (isMockActive()) return ordersMock.getOrder(id);
     try {
       const { data } = await http.get(`/orders/${id}`);
@@ -25,7 +26,11 @@ export const ordersService = {
       const ord = mapOrderFromBackend(payload);
       const rawItems = Array.isArray(payload.items) ? payload.items : [];
       const items = rawItems.map((it: unknown) => mapOrderItemFromBackend(it, ord.id));
-      return { order: ord, items };
+      const store =
+        payload.store && typeof payload.store === 'object'
+          ? mapStoreFromBackend(payload.store)
+          : undefined;
+      return { order: ord, items, store };
     } catch (err) {
       if (err instanceof AppApiError && err.status === 403) {
         throw new Error('Akses ditolak: pesanan ini bukan milik Anda.', { cause: err });

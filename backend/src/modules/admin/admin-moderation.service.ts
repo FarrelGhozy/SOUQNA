@@ -272,6 +272,8 @@ export class AdminModerationService {
     return orders.map((o) => ({
       id: o.id,
       checkout_id: o.checkoutId,
+      store_id: o.storeId,
+      buyer_id: o.buyerId,
       store_name: o.store.name,
       buyer_name: o.buyerNameSnapshot,
       buyer_phone: o.buyerPhoneSnapshot,

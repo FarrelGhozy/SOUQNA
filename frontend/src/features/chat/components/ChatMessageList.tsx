@@ -20,11 +20,11 @@ export function ChatMessageList({
   loading = false,
   compact = false,
 }: ChatMessageListProps) {
-  const msgEndRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (messages.length > 0) {
-      msgEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (messages.length > 0 && bodyRef.current) {
+      bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
     }
   }, [messages.length]);
 
@@ -45,6 +45,7 @@ export function ChatMessageList({
       </div>
 
       <div
+        ref={bodyRef}
         className="floating-chat-pane-body"
         style={compact ? undefined : { maxHeight: 380, padding: 'var(--space-4)' }}
       >
@@ -85,7 +86,6 @@ export function ChatMessageList({
             );
           })
         )}
-        <div ref={msgEndRef} />
       </div>
     </>
   );

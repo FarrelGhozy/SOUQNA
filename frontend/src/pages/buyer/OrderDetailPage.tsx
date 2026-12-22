@@ -55,8 +55,12 @@ export function OrderDetailPage() {
         setItems(d.items);
         setHist(h);
         setErr(null);
-        const s = await catalogService.getStore(d.order.store_id);
-        if (active) setStore(s);
+        if (d.store) {
+          setStore(d.store);
+        } else {
+          const s = await catalogService.getStore(d.order.store_id);
+          if (active) setStore(s);
+        }
       } catch (e) {
         if (active) setErr(e instanceof Error ? e.message : 'Gagal memuat pesanan.');
       } finally {
@@ -90,6 +94,19 @@ export function OrderDetailPage() {
       await openChat({ storeId: order.store_id });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Gagal membuka percakapan toko.');
+    }
+  };
+
+  const handleChatBuyer = async () => {
+    if (!order) return;
+    if (!order.buyer_id) {
+      toast.error('Data pembeli belum tersedia untuk membuka chat.');
+      return;
+    }
+    try {
+      await openChat({ storeId: order.store_id, buyerId: order.buyer_id });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Gagal membuka percakapan pembeli.');
     }
   };
 
@@ -129,9 +146,10 @@ export function OrderDetailPage() {
   const isBuyer = Boolean(
     user &&
       order &&
+      !(isMerchantRoute && isMerchant) &&
       (order.buyer_id ? order.buyer_id === user.id : !isMerchantRoute && !isMerchant)
   );
-  const showBuyerIdentity = isMerchant || isAdmin;
+  const showBuyerIdentity = isMerchant || (isAdmin && !isBuyer);
   const buyerName = order.buyer_name_snapshot || 'Pembeli SOUQNA';
   const buyerWaUrl = buildWhatsAppUrl(order.buyer_phone_snapshot);
 
@@ -189,11 +207,21 @@ export function OrderDetailPage() {
           {showBuyerIdentity && (
             <div>
               <div style={{ fontSize: '12px', color: 'var(--muted)' }}>Detail Pemesan:</div>
-              <div style={{ fontWeight: 700, color: 'var(--unida-navy)', marginTop: 4 }}>
-                {buyerName}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
+                <span style={{ fontWeight: 700, color: 'var(--unida-navy)' }}>{buyerName}</span>
+                {isMerchant && (
+                  <button
+                    type="button"
+                    onClick={() => void handleChatBuyer()}
+                    className="inline-chat-btn"
+                  >
+                    <ChatIcon size={12} />
+                    <span>Chat Pembeli</span>
+                  </button>
+                )}
               </div>
               {order.buyer_phone_snapshot ? (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
                   <span style={{ fontSize: '13px', color: 'var(--unida-text)' }}>
                     {order.buyer_phone_snapshot}
                   </span>
@@ -209,7 +237,7 @@ export function OrderDetailPage() {
                   )}
                 </div>
               ) : (
-                <div style={{ fontSize: '12px', color: 'var(--muted)', marginTop: 2 }}>
+                <div style={{ fontSize: '12px', color: 'var(--muted)', marginTop: 4 }}>
                   Nomor telepon belum diisi pembeli
                 </div>
               )}
@@ -218,7 +246,7 @@ export function OrderDetailPage() {
 
           <div>
             <div style={{ fontSize: '12px', color: 'var(--muted)' }}>Toko Penjual:</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
               {store ? (
                 <Link to={`/stores/${store.id}`} style={{ fontWeight: 700, color: 'var(--unida-navy)' }}>
                   {store.name}
@@ -234,22 +262,6 @@ export function OrderDetailPage() {
                 >
                   <ChatIcon size={12} />
                   <span>Chat Toko</span>
-                </button>
-              )}
-              {isMerchant && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!order.buyer_id) {
-                      toast.error('Data pembeli belum tersedia untuk membuka chat.');
-                      return;
-                    }
-                    void openChat({ storeId: order.store_id, buyerId: order.buyer_id });
-                  }}
-                  className="inline-chat-btn"
-                >
-                  <ChatIcon size={12} />
-                  <span>Chat Pembeli</span>
                 </button>
               )}
             </div>

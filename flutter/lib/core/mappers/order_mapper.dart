@@ -73,6 +73,11 @@ OrderMock mapOrderFromBackend(Map<String, dynamic> o) {
   final handoverRaw = o['handover_location_snapshot'] ?? o['handover_location'];
   final buyerNameRaw = o['buyer_name_snapshot'] ?? o['buyerNameSnapshot'] ?? o['buyer_name'];
   final buyerPhoneRaw = o['buyer_phone_snapshot'] ?? o['buyerPhoneSnapshot'] ?? o['buyer_phone'];
+  final trimmedPhone = buyerPhoneRaw?.toString().trim() ?? '';
+  final validPhone =
+      trimmedPhone.isNotEmpty && trimmedPhone != '-' && RegExp(r'\d').hasMatch(trimmedPhone)
+          ? trimmedPhone
+          : null;
 
   return OrderMock(
     id: (o['id'] ?? o['order_id'] ?? '').toString(),
@@ -82,9 +87,7 @@ OrderMock mapOrderFromBackend(Map<String, dynamic> o) {
     buyerName: buyerNameRaw != null && buyerNameRaw.toString().trim().isNotEmpty
         ? buyerNameRaw.toString().trim()
         : null,
-    buyerPhone: buyerPhoneRaw != null && buyerPhoneRaw.toString().trim().isNotEmpty
-        ? buyerPhoneRaw.toString().trim()
-        : null,
+    buyerPhone: validPhone,
     status: normalizeOrderStatus(o['status']),
     paymentStatus: payStatus == 'paid' ? 'paid' : 'unpaid',
     method: method,

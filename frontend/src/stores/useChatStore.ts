@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { authService } from '../services/auth.service.js';
 import { chatService } from '../services/chat.service.js';
+import type { ChatTab } from '../features/chat/utils/chat-helpers.js';
 import type { ChatUserProfile, Conversation, Message, Store } from '../types/index.js';
 
 interface OpenChatOptions {
@@ -13,6 +14,7 @@ interface ChatState {
   isOpen: boolean;
   isMinimized: boolean;
   activeThreadId: string | null;
+  activeTab: ChatTab;
   mobileShowThread: boolean;
   threads: Conversation[];
   stores: Record<string, Store>;
@@ -27,6 +29,7 @@ interface ChatState {
   maximizeChat: () => void;
   toggleChat: () => void;
   selectThread: (id: string) => Promise<void>;
+  setActiveTab: (tab: ChatTab) => void;
   setMobileShowThread: (show: boolean) => void;
   refreshChat: () => Promise<void>;
   reset: () => void;
@@ -51,6 +54,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
   isOpen: false,
   isMinimized: false,
   activeThreadId: null,
+  activeTab: 'all',
   mobileShowThread: false,
   loading: false,
   ...emptyChatData,
@@ -93,13 +97,25 @@ export const useChatStore = create<ChatState>((set, get) => ({
     });
   },
 
+  setActiveTab: (tab) => {
+    set({ activeTab: tab });
+  },
+
   openChat: async (opts) => {
     if (!authService.getCachedUser()) {
       onChatAuthRequired?.();
       return;
     }
 
-    set({ isOpen: true, isMinimized: false, loading: true });
+    const curTab = get().activeTab;
+    const nextTab: ChatTab =
+      opts?.storeId && opts?.buyerId && curTab === 'buyer'
+        ? 'merchant'
+        : opts?.storeId && !opts?.buyerId && curTab === 'merchant'
+          ? 'buyer'
+          : curTab;
+
+    set({ isOpen: true, isMinimized: false, loading: true, activeTab: nextTab });
 
     try {
       let targetThreadId = opts?.threadId;
@@ -118,6 +134,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
       if (chosenId) {
         await get().selectThread(chosenId);
       }
+    } catch (err) {
+      if (opts?.storeId || opts?.buyerId) {
+        set({ isOpen: false, isMinimized: false });
+      }
+      throw err;
     } finally {
       set({ loading: false });
     }
@@ -155,6 +176,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       isOpen: false,
       isMinimized: false,
       activeThreadId: null,
+      activeTab: 'all',
       mobileShowThread: false,
       loading: false,
       ...emptyChatData,

@@ -199,5 +199,19 @@ describe('Chat & Floating Widget Logic', () => {
     expect(mapped.buyer_phone_snapshot).toBe('0812-3456-7890');
     expect(buildWhatsAppUrl('0812-3456-7890')).toBe('https://wa.me/6281234567890');
     expect(buildWhatsAppUrl('abc')).toBeNull();
+
+    const mappedPlaceholder = mapOrderFromBackend({
+      id: 'ord-test-2',
+      store_id: 'store-01',
+      buyer_id: 'user-buyer-2',
+      buyer_name: 'Farrel Afif',
+      buyer_phone: '-',
+      status: 'COMPLETED',
+      payment_status: 'PAID',
+      delivery_method: 'PICKUP',
+      subtotal: 9000,
+      grand_total: 9000,
+    });
+    expect(mappedPlaceholder.buyer_phone_snapshot).toBeUndefined();
   });
 });

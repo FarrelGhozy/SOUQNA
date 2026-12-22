@@ -123,6 +123,19 @@ void main() {
       });
       expect(ord.buyerName, 'Ahmad Fauzi');
       expect(ord.buyerPhone, '081234567890');
+
+      final ordNoPhone = mapOrderFromBackend(<String, dynamic>{
+        'id': 'ord-100',
+        'store_id': 'store-01',
+        'buyer_id': 'user-buyer-2',
+        'buyer_name': 'Farrel Afif',
+        'buyer_phone': '-',
+        'status': 'COMPLETED',
+        'payment_status': 'PAID',
+        'delivery_method': 'PICKUP',
+        'subtotal': 9000,
+      });
+      expect(ordNoPhone.buyerPhone, isNull);
     });
 
     test('resolveCounterpart mengenali sisi merchant via isBuyerView meski ownerId toko kosong', () {

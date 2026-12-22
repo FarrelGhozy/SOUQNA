@@ -12,17 +12,18 @@ import { chatService } from '../../../services/chat.service.js';
 import { useAuthStore } from '../../../stores/useAuthStore.js';
 import { useChatStore } from '../../../stores/useChatStore.js';
 import type { Message, Store } from '../../../types/index.js';
-import { resolveCounterpart, type ChatTab } from '../utils/chat-helpers.js';
+import { resolveCounterpart } from '../utils/chat-helpers.js';
 import { ChatMessageList } from './ChatMessageList.js';
 import { ChatThreadList } from './ChatThreadList.js';
 
 export function FloatingChatWidget() {
   const user = useAuthStore((s) => s.user);
-  const sellerMode = useAuthStore((s) => s.sellerMode);
 
   const isOpen = useChatStore((s) => s.isOpen);
   const isMinimized = useChatStore((s) => s.isMinimized);
   const activeThreadId = useChatStore((s) => s.activeThreadId);
+  const tab = useChatStore((s) => s.activeTab);
+  const setTab = useChatStore((s) => s.setActiveTab);
   const mobileShowThread = useChatStore((s) => s.mobileShowThread);
   const threads = useChatStore((s) => s.threads);
   const stores = useChatStore((s) => s.stores);
@@ -40,7 +41,6 @@ export function FloatingChatWidget() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const [tab, setTab] = useState<ChatTab>(() => (sellerMode ? 'merchant' : 'all'));
   const [searchQuery, setSearchQuery] = useState('');
   const [threadMsgs, setThreadMsgs] = useState<{
     threadId: string;
@@ -58,8 +58,12 @@ export function FloatingChatWidget() {
     location.pathname.startsWith('/register') ||
     location.pathname.startsWith('/reset-password');
 
+  const isWidgetVisible = isOpen && !isMinimized;
+  const activeThread = activeThreadId ? threads.find((t) => t.id === activeThreadId) : undefined;
+  const activeStore: Store | undefined = activeThread ? stores[activeThread.store_id] : undefined;
+
   useEffect(() => {
-    if (!isOpen || !activeThreadId) return;
+    if (!isWidgetVisible || !activeThreadId) return;
     let active = true;
 
     void chatService
@@ -78,15 +82,12 @@ export function FloatingChatWidget() {
     return () => {
       active = false;
     };
-  }, [isOpen, activeThreadId]);
+  }, [isWidgetVisible, activeThreadId]);
 
   if (isHiddenPage) {
     return null;
   }
 
-  const isWidgetVisible = isOpen && !isMinimized;
-  const activeThread = activeThreadId ? threads.find((t) => t.id === activeThreadId) : undefined;
-  const activeStore: Store | undefined = activeThread ? stores[activeThread.store_id] : undefined;
   const activeCtx = activeThread
     ? resolveCounterpart(
         activeThread,
@@ -238,11 +239,7 @@ export function FloatingChatWidget() {
                     <div>
                       <strong className="floating-chat-active-name">{activeCtx?.title || 'Obrolan'}</strong>
                       <div className="floating-chat-active-pickup">
-                        {activeCtx?.role === 'as_merchant'
-                          ? `Untuk toko: ${activeStore?.name || activeThread?.store_id}`
-                          : activeStore?.pickup_location
-                            ? `COD: ${activeStore.pickup_location}`
-                            : 'Kampus UNIDA'}
+                        {activeCtx?.subtitle || 'Kampus UNIDA'}
                       </div>
                     </div>
                   </div>

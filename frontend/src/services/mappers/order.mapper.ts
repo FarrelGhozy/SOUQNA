@@ -25,6 +25,13 @@ export function normalizeOrderStatus(rawStatus: unknown): OrderStatus {
   return 'pending_merchant_confirmation';
 }
 
+function normalizePhoneSnapshot(raw: unknown): string | undefined {
+  if (raw === null || raw === undefined) return undefined;
+  const trimmed = String(raw).trim();
+  if (!trimmed || trimmed === '-' || !/\d/.test(trimmed)) return undefined;
+  return trimmed;
+}
+
 export function mapOrderFromBackend(raw: unknown): Order {
   const o = asRec(raw);
   const storeRec = asRec(o.store);
@@ -42,10 +49,9 @@ export function mapOrderFromBackend(raw: unknown): Order {
     buyer_name_snapshot: String(
       o.buyer_name_snapshot ?? o.buyerNameSnapshot ?? o.buyer_name ?? 'Pembeli SOUQNA'
     ),
-    buyer_phone_snapshot:
+    buyer_phone_snapshot: normalizePhoneSnapshot(
       o.buyer_phone_snapshot ?? o.buyerPhoneSnapshot ?? o.buyer_phone
-        ? String(o.buyer_phone_snapshot ?? o.buyerPhoneSnapshot ?? o.buyer_phone)
-        : undefined,
+    ),
     handover_location_snapshot:
       o.handover_location_snapshot ?? o.handoverLocationSnapshot ?? o.handover_location
         ? String(o.handover_location_snapshot ?? o.handoverLocationSnapshot ?? o.handover_location)

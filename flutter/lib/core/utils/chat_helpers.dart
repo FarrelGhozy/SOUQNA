@@ -85,7 +85,7 @@ ThreadContext resolveCounterpart(
     title: storeName,
     subtitle: '$ownerName · $pickup',
     avatarText: (storeName.trim().isNotEmpty ? storeName.trim()[0] : 'T').toUpperCase(),
-    avatarUrl: null,
+    avatarUrl: store?.logoUrl,
     counterpartId: (store != null && store.ownerId.isNotEmpty && store.ownerId != meId)
         ? store.ownerId
         : conv.storeId,
