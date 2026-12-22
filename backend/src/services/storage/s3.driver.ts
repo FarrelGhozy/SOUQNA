@@ -1,13 +1,19 @@
 import path from 'node:path';
 import {
   DeleteObjectCommand,
+  GetObjectCommand,
   PutBucketCorsCommand,
   PutBucketPolicyCommand,
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
 import { env } from '../../config/env.js';
-import type { IStorageService, StorageUploadResult, UploadOptions } from './storage.interface.js';
+import type {
+  IStorageService,
+  StorageObjectResult,
+  StorageUploadResult,
+  UploadOptions,
+} from './storage.interface.js';
 
 export class S3StorageDriver implements IStorageService {
   private client: S3Client;
@@ -94,6 +100,60 @@ export class S3StorageDriver implements IStorageService {
     };
   }
 
+  private inferContentType(key: string): string {
+    switch (path.extname(key).toLowerCase()) {
+      case '.webp':
+        return 'image/webp';
+      case '.jpg':
+      case '.jpeg':
+        return 'image/jpeg';
+      case '.png':
+        return 'image/png';
+      case '.svg':
+        return 'image/svg+xml';
+      default:
+        return 'application/octet-stream';
+    }
+  }
+
+  async getObject(key: string): Promise<StorageObjectResult | null> {
+    const cleanKey = key.replace(/^\/+/, '');
+    try {
+      const res = await this.client.send(
+        new GetObjectCommand({
+          Bucket: this.bucket,
+          Key: cleanKey,
+        })
+      );
+      if (!res.Body) {
+        return null;
+      }
+
+      const body =
+        typeof res.Body.transformToWebStream === 'function'
+          ? (res.Body.transformToWebStream() as ReadableStream<Uint8Array>)
+          : await res.Body.transformToByteArray();
+
+      return {
+        body,
+        contentType: res.ContentType || this.inferContentType(cleanKey),
+        contentLength: res.ContentLength,
+        etag: res.ETag,
+      };
+    } catch (err) {
+      const e = err as { name?: string; Code?: string; $metadata?: { httpStatusCode?: number } };
+      if (
+        e?.name === 'NoSuchKey' ||
+        e?.name === 'NotFound' ||
+        e?.Code === 'NoSuchKey' ||
+        e?.$metadata?.httpStatusCode === 404
+      ) {
+        return null;
+      }
+      throw err;
+    }
+  }
+
   async delete(key: string): Promise<boolean> {
     try {
       await this.client.send(
@@ -152,9 +212,6 @@ export class S3StorageDriver implements IStorageService {
     if (this.publicUrlPrefix) {
       return `${this.publicUrlPrefix}/${cleanKey}`;
     }
-    if (this.endpoint && this.forcePathStyle) {
-      return `${this.endpoint}/${this.bucket}/${cleanKey}`;
-    }
-    return `https://${this.bucket}.s3.amazonaws.com/${cleanKey}`;
+    return `${env.BETTER_AUTH_URL}/api/v1/media/${cleanKey}`;
   }
 }

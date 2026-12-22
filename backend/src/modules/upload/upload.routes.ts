@@ -17,7 +17,7 @@ export const uploadRoutes = new Elysia({ prefix: '/uploads' })
       ...uploadFileSchema,
       detail: {
         tags: ['Uploads & Media'],
-        summary: 'Mengunggah gambar ke storage aktif (Local / S3)',
+        summary: 'Mengunggah gambar ke storage aktif (S3 WebP-only)',
       },
     }
   );

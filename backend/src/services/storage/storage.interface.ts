@@ -15,11 +15,19 @@ export interface UploadOptions {
   key?: string;
 }
 
+export interface StorageObjectResult {
+  body: ReadableStream<Uint8Array> | Uint8Array;
+  contentType: string;
+  contentLength?: number;
+  etag?: string;
+}
+
 export interface IStorageService {
   upload(
     file: Blob | Buffer | Uint8Array | ArrayBuffer,
     options: UploadOptions
   ): Promise<StorageUploadResult>;
+  getObject(key: string): Promise<StorageObjectResult | null>;
   delete(key: string): Promise<boolean>;
   getUrl(key: string): string;
 }

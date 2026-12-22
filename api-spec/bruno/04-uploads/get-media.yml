@@ -1,0 +1,163 @@
+info:
+  name: Get Media (S3 Proxy)
+  type: http
+  seq: 2
+  tags:
+    - 04-uploads
+http:
+  method: GET
+  url: "{{apiBaseUrl}}/media/{{mediaKey}}"
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+examples:
+  - name: 400 Response (Validation Error)
+    description: 400 Validation Error
+    request:
+      url: "{{apiBaseUrl}}/media/{{mediaKey}}"
+      method: GET
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Validasi data masukan tidak sesuai spesifikasi.",
+            "code": "VALIDATION_ERROR",
+            "errors": [
+              {
+                "field": "email",
+                "message": "Format email tidak valid"
+              }
+            ]
+          }
+  - name: 400 Response (Business Rule Error)
+    description: 400 Business Rule Error
+    request:
+      url: "{{apiBaseUrl}}/media/{{mediaKey}}"
+      method: GET
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Operasi melanggar aturan bisnis atau status saat ini tidak valid.",
+            "code": "BAD_REQUEST"
+          }
+  - name: 404 Response
+    description: Resource tidak ditemukan atau tidak aktif
+    request:
+      url: "{{apiBaseUrl}}/media/{{mediaKey}}"
+      method: GET
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Data yang diminta tidak ditemukan.",
+            "code": "NOT_FOUND"
+          }
+  - name: 500 Response
+    description: Kesalahan internal tak terduga pada server
+    request:
+      url: "{{apiBaseUrl}}/media/{{mediaKey}}"
+      method: GET
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Terjadi kesalahan internal pada server.",
+            "code": "INTERNAL_ERROR"
+          }
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: 200
+    - expression: res.body.success
+      operator: eq
+      value: true
+docs: |-
+  ## Mengambil berkas media privat dari S3 melalui proxy backend
+
+  - **Endpoint:** `GET /api/v1/media/{key}`
+  - **Autentikasi:** Publik (tanpa token)
+
+  Endpoint publik read-only yang mem-proxy objek dari bucket S3 privat tanpa mengekspos endpoint S3 ke klien. Hanya mengizinkan prefix `avatars/`, `stores/`, dan `products/` (menolak path traversal `..`, leading `/`, backslash, dan double slash). Mendukung `ETag`/`If-None-Match` (`304`) dan mengirim `Cache-Control: public, max-age=31536000, immutable`, `X-Content-Type-Options: nosniff`, serta `Cross-Origin-Resource-Policy: cross-origin`.
+
+  ### Daftar Kode Response
+  | HTTP | Kode (`code`) | Keterangan |
+  |---|---|---|
+  | `400` | `VALIDATION_ERROR` | 400 Validation Error |
+  | `400` | `BAD_REQUEST` | 400 Business Rule Error |
+  | `404` | `NOT_FOUND` | Resource tidak ditemukan atau tidak aktif |
+  | `500` | `INTERNAL_ERROR` | Kesalahan internal tak terduga pada server |
+
+  ### Contoh Response Error (`400 Response (Validation Error)`)
+  ```json
+  {
+    "success": false,
+    "message": "Validasi data masukan tidak sesuai spesifikasi.",
+    "code": "VALIDATION_ERROR",
+    "errors": [
+      {
+        "field": "email",
+        "message": "Format email tidak valid"
+      }
+    ]
+  }
+  ```
+
+  ### Contoh Response Error (`400 Response (Business Rule Error)`)
+  ```json
+  {
+    "success": false,
+    "message": "Operasi melanggar aturan bisnis atau status saat ini tidak valid.",
+    "code": "BAD_REQUEST"
+  }
+  ```
+
+  ### Contoh Response Error (`404 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Data yang diminta tidak ditemukan.",
+    "code": "NOT_FOUND"
+  }
+  ```
+
+  ### Contoh Response Error (`500 Response`)
+  ```json
+  {
+    "success": false,
+    "message": "Terjadi kesalahan internal pada server.",
+    "code": "INTERNAL_ERROR"
+  }
+  ```

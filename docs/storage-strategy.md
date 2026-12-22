@@ -10,8 +10,9 @@ flowchart LR
   B --> C["Resize + Auto-Orient + Encode WebP (0.82 -> 0.55)"]
   C --> D["POST /api/v1/uploads (multipart/form-data, image/webp)"]
   D --> E["Validasi Folder + MIME + Size + Magic Bytes RIFF..WEBP"]
-  E --> F["PutObject S3 (Cache-Control: immutable)"]
-  F --> G["URL Publik S3 Disimpan di DB"]
+  E --> F["PutObject S3 Privat (Cache-Control: immutable)"]
+  F --> G["URL Proxy BE Disimpan di DB (/api/v1/media/...)"]
+  G --> H["Klien GET /api/v1/media/* -> BE Stream GetObject S3 Privat"]
 ```
 
 ## 2. Preset Kompresi Client-Side (Web & Flutter)
@@ -41,10 +42,17 @@ Disusun oleh `buildStructuredObjectKey()` di [../backend/src/modules/upload/uplo
 
 - **Driver tunggal**: [../backend/src/services/storage/index.ts](../backend/src/services/storage/index.ts) selalu menginstansiasi `S3StorageDriver` (`s3.driver.ts`).
 - **Validasi server** (`upload.service.ts`):
-  - Folder yang diizinkan: `avatars`, `stores`, `products` (khusus `products`, user wajib memiliki toko — `403`).
+  - Folder yang diizinkan: `avatars`, `stores`, `products` (khusus `products`, user wajib memiliki gerai toko **aktif** — `403`).
   - MIME wajib `image/webp`.
   - Validasi magic bytes `RIFF` (byte `0–3`) dan `WEBP` (byte `8–11`) anti-spoofing MIME.
-  - Header S3: `CacheControl: 'public, max-age=31536000, immutable'` (aman karena setiap key memakai UUID baru).
-- **Variabel `backend/.env`**: `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PUBLIC_URL_PREFIX`, `S3_FORCE_PATH_STYLE`.
+  - Header S3 & proxy: `Cache-Control: public, max-age=31536000, immutable` (aman karena setiap key memakai UUID baru).
+- **Proxy Read S3 Privat (`GET /api/v1/media/*`)**:
+  - Diimplementasikan di [../backend/src/modules/upload/media.routes.ts](../backend/src/modules/upload/media.routes.ts) memakai `GetObjectCommand` (`S3StorageDriver.getObject()`).
+  - Bucket S3 tetap **privat** (tanpa domain publik / policy `Principal: *`); `seed-demo.ts` tidak lagi memasang public-read bucket policy secara otomatis.
+  - Allowlist prefix ketat: `avatars/`, `stores/`, `products/` (menolak `..`, leading `/`, backslash, double slash).
+  - Mendukung `ETag`/`If-None-Match` (`304`), `X-Content-Type-Options: nosniff`, `Cross-Origin-Resource-Policy: cross-origin`, dan CSP sandbox khusus SVG demo.
+  - Bila `S3_PUBLIC_URL_PREFIX` dikosongkan, `getUrl(key)` otomatis mengembalikan `${BETTER_AUTH_URL}/api/v1/media/<key>`.
+- **Variabel `backend/.env`**: `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PUBLIC_URL_PREFIX` *(kosongkan agar lewat proxy BE)*, `S3_FORCE_PATH_STYLE`.
+- **Migrasi URL lama ke proxy BE**: jalankan `cd backend && bun --env-file=.env prisma/rewrite-media-urls.ts --dry-run` lalu tanpa `--dry-run` (aman, tidak menyentuh foto Google OAuth).
 - **Aset demo seed**: `bun run seed:demo` mengunggah aset dari `frontend/public/` dengan key deterministik (`options.key`) agar re-seed tidak menduplikasi objek.
-- **Catatan kontrak terbuka**: `S3StorageDriver.upload()` saat ini mengembalikan `{ key, url, mimeType, sizeBytes }`, sedangkan `api-spec/` dan `frontend/src/types/api.ts` mendefinisikan `{ key, url, mime_type, size }` — tercatat di [implementation-audit.md](implementation-audit.md).
+- **Kontrak respons `POST /api/v1/uploads`**: `upload.service.ts` mengembalikan `snake_case` `{ url, key, size, mime_type }` (selaras penuh dengan `api-spec/`, web, dan Flutter).

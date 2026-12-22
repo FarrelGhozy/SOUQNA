@@ -3092,6 +3092,36 @@ paths:
           $ref: "#/components/responses/ForbiddenError"
         "500":
           $ref: "#/components/responses/InternalServerError"
+  "/media/{key}":
+    get:
+      tags:
+        - Uploads & Media
+      operationId: getMedia
+      summary: Mengambil berkas media privat dari S3 melalui proxy backend
+      description: "Endpoint publik read-only yang mem-proxy objek dari bucket S3 privat tanpa mengekspos endpoint S3 ke klien. Hanya mengizinkan prefix `avatars/`, `stores/`, dan `products/` (menolak path traversal `..`, leading `/`, backslash, dan double slash). Mendukung `ETag`/`If-None-Match` (`304`) dan mengirim `Cache-Control: public, max-age=31536000, immutable`, `X-Content-Type-Options: nosniff`, serta `Cross-Origin-Resource-Policy: cross-origin`."
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+          example: products/store-01/2026/12/abc123.webp
+      responses:
+        "200":
+          description: Berkas gambar berhasil di-stream dari S3 privat
+          content:
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        "304":
+          description: Berkas belum berubah (ETag cocok dengan header If-None-Match)
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /categories:
     get:
       tags:

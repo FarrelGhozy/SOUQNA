@@ -41,7 +41,7 @@ Ada dua cara memakai `api-spec/` di **Bruno**:
 
 2. **Import dari OpenAPI (`api-spec/openapi.yaml`)**:
    - Di Bruno, pilih **Import Collection → OpenAPI** → pilih file `api-spec/openapi.yaml`.
-   - Karena `openapi.yaml` sudah di-bundle ke satu file mandiri tanpa `$ref` eksternal, Bruno dapat mengimpor seluruh 71 endpoint beserta skema dan contoh response secara langsung.
+   - Karena `openapi.yaml` sudah di-bundle ke satu file mandiri tanpa `$ref` eksternal, Bruno dapat mengimpor seluruh 72 endpoint beserta skema dan contoh response secara langsung.
 
 ## Perintah Pemeliharaan (Bun)
 

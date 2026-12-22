@@ -81,7 +81,8 @@
 
 | Method | Endpoint | Akses | Deskripsi |
 |---|---|---|---|
-| `POST` | `/uploads` | Login | Mengunggah gambar **WebP (`image/webp`)** terkompresi via Multipart Form-data (`folder`: `avatars` / `stores` / `products`, `file`: binary). Validasi magic bytes `RIFF....WEBP`, batas `1 MB` (`avatars`/`stores`) & `2 MB` (`products`), disimpan ke bucket S3 terstruktur (`avatars/<userId>/...`, `stores/<storeId>/logo-...`, `products/<storeId>/<yyyy>/<mm>/...`) dengan `Cache-Control: public, max-age=31536000, immutable`. |
+| `POST` | `/uploads` | Login | Mengunggah gambar **WebP (`image/webp`)** terkompresi via Multipart Form-data (`folder`: `avatars` / `stores` / `products`, `file`: binary). Validasi magic bytes `RIFF....WEBP`, batas `1 MB` (`avatars`/`stores`) & `2 MB` (`products`), disimpan ke bucket S3 privat terstruktur (`avatars/<userId>/...`, `stores/<storeId>/logo-...`, `products/<storeId>/<yyyy>/<mm>/...`) dengan `Cache-Control: public, max-age=31536000, immutable`. |
+| `GET` | `/media/*` | Publik | Proxy read-only berkas dari bucket S3 privat tanpa ekspos endpoint S3. Allowlist prefix `avatars/`, `stores/`, `products/` (anti traversal), mendukung `ETag`/`If-None-Match` (`304`), `Cache-Control: immutable`, `nosniff`, `Cross-Origin-Resource-Policy: cross-origin`, dan CSP sandbox khusus SVG demo. |
 
 ---
 

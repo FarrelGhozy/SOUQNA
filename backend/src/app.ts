@@ -7,6 +7,7 @@ import { logger } from './lib/logger.js';
 import { errorMiddleware } from './middlewares/error.middleware.js';
 
 import { meRoutes } from './modules/users/me.routes.js';
+import { mediaRoutes } from './modules/upload/media.routes.js';
 import { uploadRoutes } from './modules/upload/upload.routes.js';
 import { catalogRoutes } from './modules/catalog/catalog.routes.js';
 import { cartRoutes } from './modules/cart/cart.routes.js';
@@ -137,6 +138,7 @@ export const app = new Elysia()
     v1
       .use(meRoutes)
       .use(uploadRoutes)
+      .use(mediaRoutes)
       .use(catalogRoutes)
       .use(cartRoutes)
       .use(checkoutRoutes)
