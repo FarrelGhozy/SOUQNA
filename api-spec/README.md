@@ -1,8 +1,20 @@
-# SOUQNA API Specification (`api-spec/`)
+[← Kembali ke README Root](../README.md)
 
-Folder ini merupakan **Single Source of Truth** kontrak REST API `/api/v1` antara **Frontend Web (`frontend/`)**, **Backend (`backend/`)**, dan **Mobile (`flutter/`)**.
+# `api-spec/` — SOUQNA API Specification
 
-## Struktur Direktori
+<p>
+  <img src="https://img.shields.io/badge/OpenAPI_3.1.0-6BA539?style=for-the-badge&logo=openapiinitiative&logoColor=white" alt="OpenAPI 3.1.0">
+  <img src="https://img.shields.io/badge/Bruno_OpenCollection-F4AA41?style=for-the-badge&logo=bruno&logoColor=black" alt="Bruno OpenCollection">
+  <img src="https://img.shields.io/badge/Swagger_UI-85EA2D?style=for-the-badge&logo=swagger&logoColor=black" alt="Swagger UI">
+  <img src="https://img.shields.io/badge/Bun_Scripts-000000?style=for-the-badge&logo=bun&logoColor=white" alt="Bun Scripts">
+  <img src="https://img.shields.io/badge/Endpoints-72_OpenAPI_%7C_74_Bruno-0F3557?style=for-the-badge" alt="72 OpenAPI | 74 Bruno">
+</p>
+
+Folder ini merupakan **Single Source of Truth (SSOT)** kontrak REST API `/api/v1` antara **Frontend Web ([`../frontend/`](../frontend/README.md))**, **Backend ([`../backend/`](../backend/README.md))**, dan **Mobile Android/Web ([`../flutter/`](../flutter/README.md))**.
+
+---
+
+## 1. Struktur Direktori
 
 ```text
 api-spec/
@@ -28,7 +40,9 @@ api-spec/
     └── validate.ts                    # Validasi konsistensi openapi.yaml & bruno/
 ```
 
-## Cara Membuka & Menguji di Bruno
+---
+
+## 2. Cara Membuka & Menguji di Bruno
 
 Ada dua cara memakai `api-spec/` di **Bruno**:
 
@@ -43,7 +57,9 @@ Ada dua cara memakai `api-spec/` di **Bruno**:
    - Di Bruno, pilih **Import Collection → OpenAPI** → pilih file `api-spec/openapi.yaml`.
    - Karena `openapi.yaml` sudah di-bundle ke satu file mandiri tanpa `$ref` eksternal, Bruno dapat mengimpor seluruh 72 endpoint beserta skema dan contoh response secara langsung.
 
-## Perintah Pemeliharaan (Bun)
+---
+
+## 3. Perintah Pemeliharaan (Bun)
 
 ```sh
 # Rebuild single-file openapi.yaml setelah mengedit api-spec/src/*
