@@ -255,8 +255,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final ok = await showConfirmDialog(
       context,
       title: 'Keluar dari Akun',
-      message: 'Apakah Anda yakin ingin keluar dari sesi SOUQNA di perangkat ini?',
-      confirmLabel: 'Ya, Keluar',
+      message: 'Apakah Anda yakin ingin keluar dari akun ini?',
+      confirmLabel: 'Ya',
+      cancelLabel: 'Tidak',
       isDanger: true,
     );
     if (ok) await _api.logout();

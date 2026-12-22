@@ -10,7 +10,6 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 
 export function Header() {
   const user = useAuthStore((s) => s.user);
-  const logout = useAuthStore((s) => s.logout);
   const setSellerMode = useAuthStore((s) => s.setSellerMode);
   const cartCount = useCartStore((s) => s.totalCount);
 
@@ -22,11 +21,6 @@ export function Header() {
 
   const handleLeaveSellerMode = () => {
     setSellerMode(false);
-    navigate('/');
-  };
-
-  const handleLogout = async () => {
-    await logout();
     navigate('/');
   };
 
@@ -108,39 +102,24 @@ export function Header() {
 
         <div className="app-user-actions">
           {user ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <Link
-                to="/me"
-                className="app-profile-link"
-                aria-label={`Profil ${user.full_name}`}
-              >
-                <Avatar
-                  key={user.avatar_url || 'initial'}
-                  src={user.avatar_url}
-                  name={user.full_name}
-                  size={32}
-                  className="app-header-avatar"
-                />
-                <span className="user-name-text">{user.full_name.split(' ')[0]}</span>
-              </Link>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => void handleLogout()}
-              >
-                Keluar
-              </Button>
-            </div>
+            <Link
+              to="/me"
+              className="app-profile-link"
+              aria-label={`Profil ${user.full_name}`}
+            >
+              <Avatar
+                key={user.avatar_url || 'initial'}
+                src={user.avatar_url}
+                name={user.full_name}
+                size={32}
+                className="app-header-avatar"
+              />
+              <span className="user-name-text">{user.full_name.split(' ')[0]}</span>
+            </Link>
           ) : (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Link to="/login" className="btn btn-sm btn-ghost" style={{ color: 'var(--surface)' }}>
-                Masuk
-              </Link>
-              <Link to="/register" className="btn btn-sm btn-gold">
-                Daftar
-              </Link>
-            </div>
+            <Link to="/login" className="btn btn-sm btn-gold">
+              » Mulai
+            </Link>
           )}
         </div>
       </div>

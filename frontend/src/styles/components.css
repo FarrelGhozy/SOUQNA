@@ -354,11 +354,7 @@
   justify-content: space-between;
   gap: var(--space-3);
   animation: toastIn 0.2s ease-out;
-  border-left: 4px solid var(--unida-gold);
 }
-.toast.toast-success { border-left-color: var(--success); }
-.toast.toast-error { border-left-color: var(--danger); }
-.toast.toast-warning { border-left-color: var(--unida-gold); }
 .toast-close-btn {
   background: transparent;
   border: none;

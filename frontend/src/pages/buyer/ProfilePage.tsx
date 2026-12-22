@@ -5,6 +5,7 @@ import { Avatar } from '../../components/ui/Avatar.js';
 import { Badge } from '../../components/ui/Badge.js';
 import { Breadcrumb } from '../../components/ui/Breadcrumb.js';
 import { Button } from '../../components/ui/Button.js';
+import { ConfirmModal } from '../../components/ui/ConfirmModal.js';
 import { Input } from '../../components/ui/Input.js';
 import { Skeleton } from '../../components/ui/Skeleton.js';
 import {
@@ -32,6 +33,8 @@ export function ProfilePage() {
   const [err, setErr] = useState<string | null>(null);
   const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
   const [savingAvatar, setSavingAvatar] = useState(false);
+  const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -99,10 +102,18 @@ export function ProfilePage() {
     }
   };
 
-  const handleLogout = async () => {
-    await logout();
-    toast.info('Anda telah keluar.');
-    navigate('/');
+  const handleConfirmLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await logout();
+      toast.info('Anda telah keluar.');
+      setIsLogoutConfirmOpen(false);
+      navigate('/');
+    } catch (ex) {
+      toast.error(ex instanceof Error ? ex.message : 'Gagal keluar dari akun.');
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   if (loading) {
@@ -244,7 +255,7 @@ export function ProfilePage() {
             type="button"
             variant="danger"
             size="sm"
-            onClick={() => void handleLogout()}
+            onClick={() => setIsLogoutConfirmOpen(true)}
           >
             Keluar Akun
           </Button>
@@ -261,6 +272,18 @@ export function ProfilePage() {
           onApply={handleApplyAvatar}
         />
       )}
+
+      <ConfirmModal
+        isOpen={isLogoutConfirmOpen}
+        onClose={() => setIsLogoutConfirmOpen(false)}
+        onConfirm={() => void handleConfirmLogout()}
+        title="Konfirmasi Keluar"
+        description="Apakah Anda yakin ingin keluar dari akun ini?"
+        confirmLabel="Ya"
+        cancelLabel="Tidak"
+        variant="danger"
+        loading={loggingOut}
+      />
     </div>
   );
 }

@@ -166,25 +166,31 @@ export function LoginPage() {
         )}
       </div>
 
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          fontSize: '13px',
-          color: 'var(--muted)',
-          marginTop: 'var(--space-1)',
-        }}
-      >
+      <div style={{ textAlign: 'center', fontSize: '13px', marginTop: 'var(--space-1)' }}>
         <Link to="/reset-password" style={{ color: 'var(--unida-blue)' }}>
           Lupa kata sandi?
         </Link>
-        <div>
-          Belum punya akun?{' '}
-          <Link to="/register" state={{ from }} style={{ fontWeight: 600 }}>
-            Daftar
-          </Link>
-        </div>
+      </div>
+
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 'var(--space-2)',
+          marginTop: 'var(--space-1)',
+        }}
+      >
+        <span style={{ fontSize: '13px', color: 'var(--muted)', textAlign: 'center' }}>
+          Belum punya akun civitas?
+        </span>
+        <Link
+          to="/register"
+          state={{ from }}
+          className="btn btn-lg btn-gold"
+          style={{ width: '100%', textDecoration: 'none' }}
+        >
+          Daftar Akun Baru
+        </Link>
       </div>
 
       <DemoRoleSwitcher disabled={loading} onSelectRole={handleDemoSwitch} />

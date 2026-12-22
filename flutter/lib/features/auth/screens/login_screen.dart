@@ -270,31 +270,40 @@ class _LoginScreenState extends State<LoginScreen> {
                           ],
                         ),
                 ),
-                const SizedBox(height: 10),
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    TextButton(
-                      onPressed: () => unawaited(
-                        Navigator.of(context).push<void>(
-                          MaterialPageRoute<void>(builder: (_) => const ResetPasswordScreen()),
-                        ),
-                      ),
-                      child: const Text('Lupa kata sandi?', style: TextStyle(fontSize: 12.5)),
-                    ),
-                    TextButton(
-                      onPressed: () => unawaited(
-                        Navigator.of(context).push<void>(
-                          MaterialPageRoute<void>(builder: (_) => const RegisterScreen()),
-                        ),
-                      ),
-                      child: const Text(
-                        'Daftar akun baru',
-                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.center,
+                  child: TextButton(
+                    onPressed: () => unawaited(
+                      Navigator.of(context).push<void>(
+                        MaterialPageRoute<void>(builder: (_) => const ResetPasswordScreen()),
                       ),
                     ),
-                  ],
+                    child: const Text('Lupa kata sandi?', style: TextStyle(fontSize: 12.5)),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Belum punya akun civitas?',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12.5, color: AppTheme.muted),
+                ),
+                const SizedBox(height: 8),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.unidaGold,
+                    foregroundColor: AppTheme.unidaNavy,
+                    minimumSize: const Size(double.infinity, 46),
+                  ),
+                  onPressed: () => unawaited(
+                    Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(builder: (_) => const RegisterScreen()),
+                    ),
+                  ),
+                  child: const Text(
+                    'Daftar Akun Baru',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ),
               ],
             ),
