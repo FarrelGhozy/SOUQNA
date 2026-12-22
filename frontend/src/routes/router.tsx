@@ -1,5 +1,10 @@
-import { lazy, useEffect } from 'react';
+import { type ComponentType, lazy, useEffect } from 'react';
 import { createBrowserRouter, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import {
+  isChunkLoadError,
+  reloadForNewVersion,
+  RouteErrorFallback,
+} from '../components/common/ErrorBoundary.js';
 import {
   AccountLayout,
   AdminLayout,
@@ -30,55 +35,74 @@ import { ChatPage } from '../pages/buyer/ChatPage.js';
 import { NotFoundPage } from '../pages/public/NotFoundPage.js';
 import { RequireAdmin, RequireAuth, RequireMerchant } from './guards.js';
 
-const MerchantDashboardPage = lazy(() =>
-  import('../pages/merchant/MerchantDashboardPage.js').then((m) => ({
-    default: m.MerchantDashboardPage,
-  }))
+function lazyNamed<T extends Record<string, ComponentType>>(
+  loader: () => Promise<T>,
+  exportName: keyof T
+) {
+  return lazy(() =>
+    loader()
+      .then((m) => ({ default: m[exportName] }))
+      .catch((error: unknown) => {
+        if (isChunkLoadError(error) && reloadForNewVersion()) {
+          return new Promise<never>(() => {});
+        }
+        throw error;
+      })
+  );
+}
+
+const MerchantDashboardPage = lazyNamed(
+  () => import('../pages/merchant/MerchantDashboardPage.js'),
+  'MerchantDashboardPage'
 );
-const StoreProfilePage = lazy(() =>
-  import('../pages/merchant/StoreProfilePage.js').then((m) => ({ default: m.StoreProfilePage }))
+const StoreProfilePage = lazyNamed(
+  () => import('../pages/merchant/StoreProfilePage.js'),
+  'StoreProfilePage'
 );
-const MerchantProductsPage = lazy(() =>
-  import('../pages/merchant/MerchantProductsPage.js').then((m) => ({
-    default: m.MerchantProductsPage,
-  }))
+const MerchantProductsPage = lazyNamed(
+  () => import('../pages/merchant/MerchantProductsPage.js'),
+  'MerchantProductsPage'
 );
-const MerchantProductFormPage = lazy(() =>
-  import('../pages/merchant/MerchantProductFormPage.js').then((m) => ({
-    default: m.MerchantProductFormPage,
-  }))
+const MerchantProductFormPage = lazyNamed(
+  () => import('../pages/merchant/MerchantProductFormPage.js'),
+  'MerchantProductFormPage'
 );
-const MerchantOrdersPage = lazy(() =>
-  import('../pages/merchant/MerchantOrdersPage.js').then((m) => ({
-    default: m.MerchantOrdersPage,
-  }))
+const MerchantOrdersPage = lazyNamed(
+  () => import('../pages/merchant/MerchantOrdersPage.js'),
+  'MerchantOrdersPage'
 );
 
-const AdminDashboardPage = lazy(() =>
-  import('../pages/admin/AdminDashboardPage.js').then((m) => ({ default: m.AdminDashboardPage }))
+const AdminDashboardPage = lazyNamed(
+  () => import('../pages/admin/AdminDashboardPage.js'),
+  'AdminDashboardPage'
 );
-const AdminUsersPage = lazy(() =>
-  import('../pages/admin/AdminUsersPage.js').then((m) => ({ default: m.AdminUsersPage }))
+const AdminUsersPage = lazyNamed(
+  () => import('../pages/admin/AdminUsersPage.js'),
+  'AdminUsersPage'
 );
-const AdminStoresPage = lazy(() =>
-  import('../pages/admin/AdminStoresPage.js').then((m) => ({ default: m.AdminStoresPage }))
+const AdminStoresPage = lazyNamed(
+  () => import('../pages/admin/AdminStoresPage.js'),
+  'AdminStoresPage'
 );
-const AdminCategoriesPage = lazy(() =>
-  import('../pages/admin/AdminCategoriesPage.js').then((m) => ({
-    default: m.AdminCategoriesPage,
-  }))
+const AdminCategoriesPage = lazyNamed(
+  () => import('../pages/admin/AdminCategoriesPage.js'),
+  'AdminCategoriesPage'
 );
-const AdminProductsPage = lazy(() =>
-  import('../pages/admin/AdminProductsPage.js').then((m) => ({ default: m.AdminProductsPage }))
+const AdminProductsPage = lazyNamed(
+  () => import('../pages/admin/AdminProductsPage.js'),
+  'AdminProductsPage'
 );
-const AdminOrdersPage = lazy(() =>
-  import('../pages/admin/AdminOrdersPage.js').then((m) => ({ default: m.AdminOrdersPage }))
+const AdminOrdersPage = lazyNamed(
+  () => import('../pages/admin/AdminOrdersPage.js'),
+  'AdminOrdersPage'
 );
-const AdminVouchersPage = lazy(() =>
-  import('../pages/admin/AdminVouchersPage.js').then((m) => ({ default: m.AdminVouchersPage }))
+const AdminVouchersPage = lazyNamed(
+  () => import('../pages/admin/AdminVouchersPage.js'),
+  'AdminVouchersPage'
 );
-const AdminAuditLogsPage = lazy(() =>
-  import('../pages/admin/AdminAuditLogsPage.js').then((m) => ({ default: m.AdminAuditLogsPage }))
+const AdminAuditLogsPage = lazyNamed(
+  () => import('../pages/admin/AdminAuditLogsPage.js'),
+  'AdminAuditLogsPage'
 );
 
 function RootApp() {
@@ -127,6 +151,7 @@ function RootApp() {
 export const router = createBrowserRouter([
   {
     element: <RootApp />,
+    errorElement: <RouteErrorFallback />,
     children: [
       {
         element: <PublicLayout />,
