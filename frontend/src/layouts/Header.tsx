@@ -118,7 +118,7 @@ export function Header() {
             </Link>
           ) : (
             <Link to="/login" className="btn btn-sm btn-gold">
-              » Mulai
+              Mulai
             </Link>
           )}
         </div>

@@ -246,7 +246,7 @@ Jangan menampilkan enum mentah ke pengguna.
 ### 6.6 Navigasi
 
 - Web publik desktop: header navy, logo putih, menu aktif teks emas (`#D4AF37`) + **garis bawah `2px`** tanpa background pill/kotak.
-- Aksi akun di kanan top bar: saat belum login menampilkan 1 tombol `» Mulai` (`btn-gold`) menuju `/login` (tombol `Daftar Akun Baru` diperbesar di `/login`); saat sudah login hanya menampilkan avatar + nama depan menuju `/me` (tanpa tombol `Keluar` di top bar — keluar dilakukan lewat `/me` dengan dialog konfirmasi `Ya` / `Tidak`).
+- Aksi akun di kanan top bar: saat belum login menampilkan 1 tombol `Mulai` (`btn-gold`) menuju `/login` (tombol `Daftar Akun Baru` diperbesar di `/login`); saat sudah login hanya menampilkan avatar + nama depan menuju `/me` (tanpa tombol `Keluar` di top bar — keluar dilakukan lewat `/me` dengan dialog konfirmasi `Ya` / `Tidak`).
 - Web publik mobile: bottom nav 5 tab: Beranda, Cari, Keranjang, Pesanan, Akun.
 - Lockup logo topbar (web + Flutter konsisten tanpa `subtext` agar rapi):
   - Web: `<SouqnaLogo ... />` di `frontend/src/layouts/Header.tsx`.
