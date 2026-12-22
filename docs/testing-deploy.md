@@ -4,14 +4,14 @@
 
 | Pemeriksaan | Status | Catatan |
 |---|---|---|
-| `cd backend && bun run verify` | Lolos | `oxlint` 0 warning/error, `tsc --noEmit`, **89/89 tests** |
+| `cd backend && bun run verify` | Lolos | `oxlint` 0 warning/error, `tsc --noEmit`, **90/90 tests** |
 | `cd frontend && bun run verify` | Lolos | `oxlint` 0 warning/error, `tsc --noEmit`, **66/66 tests**, `vite build` |
 | `cd flutter && flutter analyze` | Lolos | **0 issues** (`Flutter 3.47.9 / Dart 3.13.7`) |
 | `cd flutter && flutter test` | Lolos | **30/30 tests** (termasuk matriks portrait/landscape & `image_compressor_test.dart`) |
 | `cd flutter && flutter build web --dart-define-from-file=.env` | Lolos | Output `flutter/build/web` |
 | `cd flutter && flutter build apk --debug --dart-define-from-file=.env` | Lolos | Output `app-debug.apk`, zero NDK *(warning non-blocking KGP — G8)* |
 | `./scripts/demo-e2e.sh` | Lolos | Parity mock (`42 varian sama`), zero secrets, `api-spec validate` (**71 endpoint**, **73 Bruno**) |
-| GitHub Actions CI | Aktif | `.github/workflows/ci.yml` (`web-quality`, `backend-quality`, `flutter-quality` ketat) |
+| GitHub Actions CI/CD | Aktif | `.github/workflows/ci.yml` (2 job: `test` coverage tanpa E2E, `build-and-push` GHCR + release tag `v*`) |
 
 ## 2. Variabel Environment
 
@@ -45,8 +45,15 @@ Dijalankan dengan `--dart-define-from-file=.env` (bukan hardcode di source).
 
 ## 3. Panduan Build & Deploy
 
-- **Web (`frontend/`)**: Root Directory `frontend`, Install `bun install`, Build `bun run build`, Output `dist`, SPA rewrite `/* → /index.html` (`frontend/vercel.json`).
-- **Backend (`backend/`)**: MySQL 8.0 (`docker-compose.mysql.yml` port `3307` atau VPS), `bun run prisma:generate`, `bun run prisma:migrate` (atau `prisma:push` di dev), `bun run seed`, `bun run src/index.ts`.
+- **Home Server (Docker Compose + GHCR + Cloudflare Tunnel)**:
+  1. Salin template env: `cp .env.prod.example .env` lalu isi secret (`MYSQL_*`, `BETTER_AUTH_SECRET`, `S3_*`, `ADMIN_PASSWORD`, `IMAGE_TAG=latest` atau `v1.0.0`).
+  2. Tarik dan jalankan image dari GHCR: `docker compose pull && docker compose up -d`.
+  3. Sekali saja saat DB baru (buat akun admin awal): `docker compose exec backend bun run prisma/seed.ts`.
+  4. Port hanya terikat ke localhost: Frontend `http://127.0.0.1:100`, Backend `http://127.0.0.1:110` (MySQL internal Docker network). Pada Cloudflare Tunnel arahkan ke **`http://localhost:100`** dan **`http://localhost:110`** (bukan `https://`, karena TLS diterminasi oleh Cloudflare).
+  5. Rilis versi bertag: `git tag v1.0.0 && git push origin v1.0.0` (CI otomatis build, push tag `v1.0.0`/`1.0.0`/`1.0`/`latest` ke GHCR, dan membuat GitHub Release).
+  6. Repo GitHub Variables opsional untuk build frontend: `VITE_API_BASE_URL` (default `https://api-souqna.utc.web.id/api/v1`) dan `VITE_GOOGLE_CLIENT_ID`.
+- **Web (`frontend/`)**: Root Directory `frontend`, Install `bun install`, Build `bun run build`, Output `dist`, SPA rewrite `/* → /index.html` (`frontend/vercel.json` / `frontend/nginx.conf`).
+- **Backend (`backend/`)**: Dev MySQL 8.0 (`docker-compose.mysql.yml` port `3307`), `bun run prisma:generate`, `bun run prisma:migrate` (atau `prisma:push` di dev), `bun run seed`, `bun run src/index.ts`.
 - **Android (`flutter/`)**:
   - Dev USB: `adb reverse tcp:3000 tcp:3000 && flutter run --dart-define-from-file=.env`
   - Build debug APK: `flutter build apk --debug --dart-define-from-file=.env` *(HTTP cleartext hanya aktif di `src/debug` & `src/profile`; release tetap HTTPS-only)*.

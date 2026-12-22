@@ -8,10 +8,12 @@ SOUQNA/
 ├── README.md                        # Ringkasan proyek, stack, dan jalan cepat
 ├── SOUQNA_MVP.md                    # Baseline terkunci (jangan diubah/dihapus)
 ├── TODO.md                          # Status milestone & gap terbuka aktif
-├── docker-compose.mysql.yml         # MySQL 8.0 container (default port 3307)
+├── docker-compose.yml               # Production home server (GHCR, FE :100, BE :110, MySQL internal)
+├── docker-compose.mysql.yml         # MySQL 8.0 container dev lokal (default port 3307)
+├── .env.prod.example                # Template env produksi untuk docker-compose.yml
 ├── docker/mysql/init/01-init.sql    # Inisialisasi charset utf8mb4 & grant DB
 ├── scripts/demo-e2e.sh              # Script cek parity mock, guard import, spec, & build web
-├── .github/workflows/ci.yml         # CI GitHub Actions (web, backend, flutter)
+├── .github/workflows/ci.yml         # CI/CD GitHub Actions (2 job: test coverage, build+push GHCR)
 ├── db/
 │   └── README.md                    # Pointer & dokumentasi DB MySQL/Prisma
 ├── api-spec/
