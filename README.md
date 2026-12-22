@@ -13,7 +13,7 @@ Marketplace kampus dan unit usaha civitas akademika UNIDA Gontor berbasis **COD 
 [![Release](https://img.shields.io/github/v/release/FarrelGhozy/SOUQNA?style=for-the-badge&color=0F3557&label=Release)](https://github.com/FarrelGhozy/SOUQNA/releases)
 [![CI/CD](https://img.shields.io/github/actions/workflow/status/FarrelGhozy/SOUQNA/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI%2FCD)](https://github.com/FarrelGhozy/SOUQNA/actions/workflows/ci.yml)
 [![Platform](https://img.shields.io/badge/Platform-Web%20%2B%20Android%20APK-D4AF37?style=for-the-badge&labelColor=0F3557)](#mengapa-frontend-dan-flutter-dalam-satu-repo)
-[![Payment](https://img.shields.io/badge/Pembayaran-COD%20Kampus-1B4D7A?style=for-the-badge)](#status-saat-ini)
+[![Payment](https://img.shields.io/badge/Pembayaran-COD%20Kampus-1B4D7A?style=for-the-badge)](#fitur-utama)
 
 <br>
 
@@ -67,6 +67,42 @@ flowchart LR
     BE --> S3[("Private S3 Bucket\nWebP-only")]
     SPEC["api-spec/\nOpenAPI 3.1 + Bruno"] -. kontrak .-> BE
 ```
+
+---
+
+## Fitur Utama
+
+Seluruh fitur inti tersedia secara konsisten di **Web (`frontend/`)** maupun **Android/Mobile (`flutter/`)**:
+
+### 1. Autentikasi & Profil Civitas
+- **Email/Password & Reset Sandi**: registrasi, login, dan lupa/reset kata sandi berbasis Better Auth dengan hashing **Argon2id**.
+- **Google Sign-In Hybrid**: login Google OAuth langsung di Web dan **native Android SDK** (`google_sign_in` v7.2) di APK, lengkap dengan sinkronisasi otomatis foto profil Google.
+- **Profil & Keamanan Sesi**: pilihan avatar preset atau unggah foto kustom (WebP), pembaruan data lokasi/telepon, isolasi data per akun, serta konfirmasi logout.
+
+### 2. Katalog, Pencarian & Keranjang (Pembeli)
+- **Katalog Kampus**: beranda dengan banner slider, kategori pilihan, produk unggulan/terlaris, halaman profil toko, dan **Wishlist**.
+- **Pencarian & Filter Lengkap**: filter kategori, rentang harga (berbasis varian), metode layanan (Ambil di Toko / Antar Kampus), serta sortir harga dan terbaru.
+- **Detail Produk & Keranjang Multi-Toko**: dukungan multi-varian dengan status stok real-time, validasi varian aktif, dan keranjang terkelompok per toko.
+
+### 3. Checkout COD & Pelacakan Pesanan
+- **Split Checkout Multi-Toko**: satu transaksi otomatis dipecah menjadi pesanan per toko dengan metode pembayaran **COD (Bayar di Tempat)**.
+- **Opsi Layanan & Voucher**: memilih **Ambil di Toko (Pickup)** atau **Antar Kampus (Delivery)** sesuai pengaturan tiap toko, serta klaim **Voucher Diskon** (nominal maupun persentase dengan batas maksimum & kuota atomik).
+- **Pelacakan 4 Tahap & Ulasan**: alur status jelas (*Menunggu Konfirmasi* → *Diproses* → *Siap Diambil / Diantar* → *Diterima & COD Lunas*), pembatalan bersyarat, konfirmasi penerimaan oleh pembeli, serta pemberian **Ulasan & Rating** untuk pesanan selesai.
+
+### 4. Panel Penjual (Merchant)
+- **Buka & Kelola Toko**: pendaftaran toko mandiri oleh civitas, unggah logo toko (WebP), pengaturan jam/lokasi ambil dan tarif ongkir antar kampus.
+- **Manajemen Produk & Varian**: tambah/ubah produk multi-foto (WebP) dan multi-varian, atur stok, serta arsip/tampilkan produk.
+- **Pengelolaan Pesanan Masuk**: ringkasan dashboard omzet & pesanan, tampilan **identitas & kontak pemesan utama** (lengkap dengan tautan cepat **Chat WA**), serta aksi proses pesanan (`Terima` → `Siap Diambil` / `Diantar` → `Tandai COD Lunas`).
+
+### 5. Chat Pembeli ↔ Penjual
+- Percakapan dua arah per toko (termasuk *floating chat widget* di Web dan tab khusus di Mobile) dengan pemisahan peran pembeli/penjual, indikator pesan belum dibaca (*unread badge*), *mark-read*, dan pembersihan otomatis riwayat chat > 7 hari.
+
+### 6. Panel Admin & Moderasi
+- Dashboard statistik platform, manajemen pengguna (aktif/nonaktif), moderasi toko & produk, monitoring seluruh pesanan, manajemen kategori, manajemen voucher promo, serta **Audit Log** aktivitas admin.
+
+### 7. Media WebP & Arsitektur Dual-Mode
+- **Kompresi WebP Client-Side + Private S3 Proxy**: seluruh gambar (avatar, logo toko, foto produk) dikompres otomatis ke WebP di perangkat pengguna, disimpan ke bucket S3 privat dengan struktur folder rapi, dan disajikan aman melalui proxy backend (`/api/v1/media/*`).
+- **Dual-Mode (`mock` vs `real`)**: dapat dijalankan secara offline menggunakan data mock parity untuk demo cepat, atau terhubung penuh ke backend produksi.
 
 ---
 
