@@ -9,6 +9,7 @@ import { ProductCardSkeleton } from '../../components/ui/Skeleton.js';
 import { ProductCard, SearchFilterBar } from '../../features/catalog/components/index.js';
 import { catalogService } from '../../services/catalog.service.js';
 import type { Category, Product, ProductSort } from '../../types/index.js';
+import { applySeoMeta } from '../../utils/seo.js';
 
 const LIMIT = 12;
 
@@ -85,6 +86,28 @@ export function SearchPage() {
       active = false;
     };
   }, [q, categoryId, sort, page, minPrice, maxPrice]);
+
+  useEffect(() => {
+    const activeCat = categoryId ? cats.find((c) => c.id === categoryId) : undefined;
+    const hasDeepFilter = minPrice != null || maxPrice != null || page > 1;
+    const title = q
+      ? `Cari "${q}" | SOUQNA`
+      : activeCat
+        ? `${activeCat.name} | SOUQNA`
+        : 'Jelajahi Katalog Produk Kampus | SOUQNA';
+    const description = q
+      ? `Temukan produk "${q}" dari toko civitas UNIDA Gontor dengan pembayaran COD kampus.`
+      : activeCat
+        ? `Produk kategori ${activeCat.name} dari gerai civitas UNIDA Gontor. Pembayaran COD di kampus.`
+        : 'Telusuri makanan, buku kuliah, kebutuhan asrama, dan jasa kampus UNIDA Gontor. Bayar COD di tempat.';
+    applySeoMeta({
+      title,
+      description,
+      canonicalPath: '/search',
+      robots: hasDeepFilter ? 'noindex, follow' : 'index, follow',
+      jsonLd: null,
+    });
+  }, [q, categoryId, cats, minPrice, maxPrice, page]);
 
   const maxPage = Math.max(1, Math.ceil(total / LIMIT));
   const hasActiveFilters = Boolean(

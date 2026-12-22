@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { Alert } from '../../components/ui/Alert.js';
 import { Avatar } from '../../components/ui/Avatar.js';
 import { Badge } from '../../components/ui/Badge.js';
 import { Breadcrumb } from '../../components/ui/Breadcrumb.js';
 import { Button } from '../../components/ui/Button.js';
 import { EmptyState } from '../../components/ui/EmptyState.js';
-import { ChatIcon } from '../../components/ui/Icons.js';
+import { ChatIcon, ShareIcon } from '../../components/ui/Icons.js';
 import { ProductCardSkeleton, Skeleton } from '../../components/ui/Skeleton.js';
 import { ProductCard } from '../../features/catalog/components/index.js';
 import { catalogService } from '../../services/catalog.service.js';
@@ -15,9 +15,17 @@ import { useChatStore } from '../../stores/useChatStore.js';
 import { useToast } from '../../stores/useUIStore.js';
 import type { Product, Store } from '../../types/index.js';
 import { formatIDR } from '../../utils/format.js';
+import {
+  applyNoIndexMeta,
+  applySeoMeta,
+  buildCanonicalUrl,
+  resolveSeoImageUrl,
+  shareLink,
+} from '../../utils/seo.js';
 
 export function StoreDetailPage() {
   const { storeId } = useParams();
+  const location = useLocation();
   const user = useAuthStore((s) => s.user);
   const openChat = useChatStore((s) => s.openChat);
   const toast = useToast();
@@ -55,6 +63,65 @@ export function StoreDetailPage() {
       active = false;
     };
   }, [storeId]);
+
+  useEffect(() => {
+    if (loading) return;
+    if (error || !store) {
+      applyNoIndexMeta('Toko Tidak Ditemukan | SOUQNA', location.pathname);
+      return;
+    }
+
+    const canonicalPath = `/stores/${encodeURIComponent(store.id)}`;
+    const canonicalUrl = buildCanonicalUrl(canonicalPath);
+    const deliveryText = store.delivery_available
+      ? store.delivery_fee === 0
+        ? 'Gratis antar kampus'
+        : `Tersedia antar ${formatIDR(store.delivery_fee)}`
+      : 'Ambil di tempat';
+    const description = [
+      `${prods.length} produk`,
+      store.pickup_location,
+      deliveryText,
+      store.description,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    const resolvedImage = resolveSeoImageUrl(store.logo_url);
+
+    applySeoMeta({
+      title: `${store.name} — Toko Kampus | SOUQNA`,
+      description,
+      canonicalPath,
+      robots: store.status === 'active' ? 'index, follow' : 'noindex, nofollow',
+      ogType: 'website',
+      imageUrl: store.logo_url,
+      imageAlt: `Logo ${store.name}`,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'Store',
+            name: store.name,
+            description,
+            url: canonicalUrl,
+            image: resolvedImage.url,
+            address: {
+              '@type': 'PostalAddress',
+              streetAddress: store.pickup_location,
+              addressCountry: 'ID',
+            },
+          },
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Beranda', item: buildCanonicalUrl('/') },
+              { '@type': 'ListItem', position: 2, name: store.name, item: canonicalUrl },
+            ],
+          },
+        ],
+      },
+    });
+  }, [loading, error, store, prods.length, location.pathname]);
 
   if (loading) {
     return (
@@ -99,6 +166,20 @@ export function StoreDetailPage() {
     }
   };
 
+  const handleShareStore = async () => {
+    const shareUrl = `${window.location.origin}${location.pathname}`;
+    const result = await shareLink({
+      title: `${store.name} | SOUQNA`,
+      text: `Kunjungi toko ${store.name} di SOUQNA (${store.pickup_location})`,
+      url: shareUrl,
+    });
+    if (result === 'copied') {
+      toast.success('Tautan toko berhasil disalin.');
+    } else if (result === 'error') {
+      toast.error('Gagal menyalin tautan toko.');
+    }
+  };
+
   return (
     <div className="page-stack">
       <Breadcrumb items={[{ label: 'Beranda', to: '/' }, { label: store.name }]} />
@@ -128,18 +209,29 @@ export function StoreDetailPage() {
             </div>
           </div>
 
-          {isOwner ? (
-            <Link to="/merchant/orders">
-              <Button variant="secondary" size="md">
-                Ini tokomu - Kelola Pesanan
+          <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+            {isOwner ? (
+              <Link to="/merchant/orders">
+                <Button variant="secondary" size="md">
+                  Ini tokomu - Kelola Pesanan
+                </Button>
+              </Link>
+            ) : (
+              <Button variant="primary" size="md" onClick={() => void handleChat()}>
+                <ChatIcon size={16} />
+                <span>Chat Penjual</span>
               </Button>
-            </Link>
-          ) : (
-            <Button variant="primary" size="md" onClick={() => void handleChat()}>
-              <ChatIcon size={16} />
-              <span>Chat Penjual</span>
+            )}
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={() => void handleShareStore()}
+              title="Bagikan tautan toko"
+            >
+              <ShareIcon size={16} />
+              <span>Bagikan</span>
             </Button>
-          )}
+          </div>
         </div>
 
         {off && (

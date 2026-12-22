@@ -1,7 +1,21 @@
-import { Outlet } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
 import { SouqnaLogo } from '../components/ui/SouqnaLogo.js';
+import { applyNoIndexMeta } from '../utils/seo.js';
 
 export function AuthLayout() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const title =
+      pathname === '/register'
+        ? 'Daftar Akun | SOUQNA'
+        : pathname === '/reset-password'
+          ? 'Atur Ulang Kata Sandi | SOUQNA'
+          : 'Masuk | SOUQNA';
+    applyNoIndexMeta(title, pathname);
+  }, [pathname]);
+
   return (
     <div className="auth-shell">
       <div className="card auth-card">

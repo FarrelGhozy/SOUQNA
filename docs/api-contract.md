@@ -56,6 +56,8 @@
 | Method | Endpoint | Akses | Deskripsi & Payload |
 |---|---|---|---|
 | `GET` | `/health` | Publik | Cek status layanan API & koneksi DB (juga tersedia di `/health` root server). |
+| `GET` | `/seo/render` | Internal/Nginx | Prerender HTML5 ringan berisi meta Open Graph, Twitter Card, `canonical`, `robots`, dan JSON-LD untuk crawler (membaca header `X-SEO-Original-URI` atau query `path`). Dipasang di root server (sejajar `/health`). |
+| `GET` | `/seo/sitemap.xml` | Publik (via Nginx `/sitemap.xml`) | Sitemap XML dinamis (`/`, `/search`, produk `PUBLISHED` di toko `ACTIVE`, dan toko `ACTIVE`) dengan cache in-memory 60 detik. |
 | `POST` | `/auth/sign-up/email` | Publik | Registrasi akun baru civitas (`name`, `email`, `password`). Auto-create `Profile`.<br>Return: `{ token, user }` (HTTP `422` bila email duplikat) |
 | `POST` | `/auth/sign-in/email` | Publik | Masuk email + password.<br>Return: `{ redirect, token, user }` + header `set-auth-token` |
 | `GET` | `/auth/get-session` | Cookie/Bearer | Mengambil `{ session, user }` aktif atau `null` |

@@ -145,7 +145,11 @@ export function HeroBannerCarousel() {
                 )}
               </div>
 
-              <h2 className="hero-slide-title">{slide.title}</h2>
+              {idx === current ? (
+                <h1 className="hero-slide-title">{slide.title}</h1>
+              ) : (
+                <h2 className="hero-slide-title">{slide.title}</h2>
+              )}
               <p className="hero-slide-desc">{slide.description}</p>
 
               <div className="hero-slide-actions">

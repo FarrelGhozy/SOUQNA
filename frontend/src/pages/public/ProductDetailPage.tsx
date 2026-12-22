@@ -6,7 +6,7 @@ import { Avatar } from '../../components/ui/Avatar.js';
 import { Badge } from '../../components/ui/Badge.js';
 import { Breadcrumb } from '../../components/ui/Breadcrumb.js';
 import { Button } from '../../components/ui/Button.js';
-import { ChatIcon, HeartIcon, StarIcon } from '../../components/ui/Icons.js';
+import { ChatIcon, HeartIcon, ShareIcon, StarIcon } from '../../components/ui/Icons.js';
 import { Skeleton } from '../../components/ui/Skeleton.js';
 import {
   ProductReviewsSection,
@@ -21,6 +21,13 @@ import { useToast } from '../../stores/useUIStore.js';
 import { useWishlistStore } from '../../stores/useWishlistStore.js';
 import type { Product, Review, Store } from '../../types/index.js';
 import { formatDateWIB, formatIDR } from '../../utils/format.js';
+import {
+  applyNoIndexMeta,
+  applySeoMeta,
+  buildCanonicalUrl,
+  resolveSeoImageUrl,
+  shareLink,
+} from '../../utils/seo.js';
 
 export function ProductDetailPage() {
   const { productId } = useParams();
@@ -78,6 +85,99 @@ export function ProductDetailPage() {
       active = false;
     };
   }, [productId]);
+
+  useEffect(() => {
+    if (loading) return;
+    if (error || !p) {
+      applyNoIndexMeta('Produk Tidak Ditemukan | SOUQNA', location.pathname);
+      return;
+    }
+
+    const prices = p.variants.map((item) => item.price).filter((n) => Number.isFinite(n));
+    const minPrice = prices.length > 0 ? Math.min(...prices) : 0;
+    const maxPrice = prices.length > 0 ? Math.max(...prices) : 0;
+    const inStock = p.variants.some((item) => item.stock_quantity > 0);
+    const priceLabel = minPrice === maxPrice ? formatIDR(minPrice) : `Mulai ${formatIDR(minPrice)}`;
+    const canonicalPath = `/products/${encodeURIComponent(p.id)}`;
+    const canonicalUrl = buildCanonicalUrl(canonicalPath);
+    const resolvedImage = resolveSeoImageUrl(p.image_url);
+    const avg =
+      reviews.length > 0
+        ? Math.round((reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length) * 10) / 10
+        : 0;
+    const description = [
+      priceLabel,
+      store?.name,
+      p.description || 'Pesan langsung via COD di kampus UNIDA Gontor.',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+
+    const productSchema: Record<string, unknown> = {
+      '@type': 'Product',
+      name: p.name,
+      description,
+      image: [resolvedImage.url],
+      url: canonicalUrl,
+      offers:
+        minPrice === maxPrice
+          ? {
+              '@type': 'Offer',
+              url: canonicalUrl,
+              priceCurrency: 'IDR',
+              price: minPrice,
+              availability: inStock
+                ? 'https://schema.org/InStock'
+                : 'https://schema.org/OutOfStock',
+              seller: store ? { '@type': 'Store', name: store.name } : undefined,
+            }
+          : {
+              '@type': 'AggregateOffer',
+              url: canonicalUrl,
+              priceCurrency: 'IDR',
+              lowPrice: minPrice,
+              highPrice: maxPrice,
+              offerCount: p.variants.length,
+              availability: inStock
+                ? 'https://schema.org/InStock'
+                : 'https://schema.org/OutOfStock',
+            },
+    };
+
+    if (reviews.length > 0) {
+      productSchema.aggregateRating = {
+        '@type': 'AggregateRating',
+        ratingValue: avg,
+        reviewCount: reviews.length,
+      };
+    }
+
+    applySeoMeta({
+      title: `${p.name} — ${priceLabel} | SOUQNA`,
+      description,
+      canonicalPath,
+      robots: p.status === 'published' && store?.status === 'active' ? 'index, follow' : 'noindex, nofollow',
+      ogType: 'product',
+      imageUrl: p.image_url,
+      imageAlt: store ? `${p.name} — ${store.name}` : p.name,
+      priceAmount: minPrice,
+      availability: inStock ? 'in stock' : 'out of stock',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          productSchema,
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Beranda', item: buildCanonicalUrl('/') },
+              { '@type': 'ListItem', position: 2, name: 'Katalog', item: buildCanonicalUrl('/search') },
+              { '@type': 'ListItem', position: 3, name: p.name, item: canonicalUrl },
+            ],
+          },
+        ],
+      },
+    });
+  }, [loading, error, p, store, reviews, location.pathname]);
 
   if (loading) {
     return (
@@ -164,6 +264,21 @@ export function ProductDetailPage() {
       await openChat({ storeId: p.store_id });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Gagal membuka obrolan toko.');
+    }
+  };
+
+  const handleShareProduct = async () => {
+    const shareUrl = `${window.location.origin}${location.pathname}`;
+    const priceText = v ? ` (${formatIDR(v.price)})` : '';
+    const result = await shareLink({
+      title: `${p.name} | SOUQNA`,
+      text: `Lihat ${p.name}${priceText}${store ? ` di ${store.name}` : ''} — SOUQNA`,
+      url: shareUrl,
+    });
+    if (result === 'copied') {
+      toast.success('Tautan produk berhasil disalin.');
+    } else if (result === 'error') {
+      toast.error('Gagal menyalin tautan produk.');
     }
   };
 
@@ -325,6 +440,15 @@ export function ProductDetailPage() {
             >
               <HeartIcon size={16} fill={wished ? 'currentColor' : 'none'} />
               <span>{wished ? 'Disimpan' : 'Wishlist'}</span>
+            </Button>
+            <Button
+              variant="secondary"
+              size="lg"
+              onClick={() => void handleShareProduct()}
+              title="Bagikan tautan produk"
+            >
+              <ShareIcon size={16} />
+              <span>Bagikan</span>
             </Button>
           </div>
 

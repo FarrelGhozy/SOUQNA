@@ -91,6 +91,7 @@ export const env = {
 
   BETTER_AUTH_SECRET: resolveBetterAuthSecret(),
   BETTER_AUTH_URL: (process.env.BETTER_AUTH_URL || 'http://localhost:3000').replace(/\/$/, ''),
+  SITE_URL: (process.env.SITE_URL || 'https://souqna.utc.web.id').trim().replace(/\/+$/, ''),
 
   CORS_ORIGIN: corsOrigin,
 

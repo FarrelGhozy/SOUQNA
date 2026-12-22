@@ -1,0 +1,20 @@
+User-agent: *
+Allow: /
+Allow: /search
+Allow: /products/
+Allow: /stores/
+
+Disallow: /login
+Disallow: /register
+Disallow: /reset-password
+Disallow: /cart
+Disallow: /checkout
+Disallow: /orders
+Disallow: /wishlist
+Disallow: /chat
+Disallow: /me
+Disallow: /become-merchant
+Disallow: /merchant
+Disallow: /admin
+
+Sitemap: https://souqna.utc.web.id/sitemap.xml

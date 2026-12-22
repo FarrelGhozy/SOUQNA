@@ -136,6 +136,7 @@ jobs:
           push: true
           build-args: |
             VITE_API_BASE_URL=${{ vars.VITE_API_BASE_URL || 'https://api-souqna.utc.web.id/api/v1' }}
+            VITE_SITE_URL=${{ vars.VITE_SITE_URL || 'https://souqna.utc.web.id' }}
             VITE_USE_MOCK=false
             VITE_GOOGLE_CLIENT_ID=${{ vars.VITE_GOOGLE_CLIENT_ID || '' }}
           tags: ${{ steps.meta-frontend.outputs.tags }}

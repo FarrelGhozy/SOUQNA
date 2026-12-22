@@ -9,6 +9,7 @@ import { BenefitHighlights, ProductCard } from '../../features/catalog/component
 import { catalogService } from '../../services/catalog.service.js';
 import type { Category, Product } from '../../types/index.js';
 import { isProductOutOfStock } from '../../utils/pricing.js';
+import { applyDefaultSeoMeta } from '../../utils/seo.js';
 
 export function HomePage() {
   const [cats, setCats] = useState<Category[]>([]);
@@ -33,6 +34,10 @@ export function HomePage() {
       available: avail.data.filter((p) => !isProductOutOfStock(p)).slice(0, 8),
       storeMap: Object.fromEntries(st.map((s) => [s.id, s.name])),
     };
+  }, []);
+
+  useEffect(() => {
+    applyDefaultSeoMeta();
   }, []);
 
   useEffect(() => {

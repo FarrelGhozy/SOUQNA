@@ -167,4 +167,29 @@ export const catalogRepository = {
       },
     });
   },
+
+  findPublishedProductsForSitemap() {
+    return prisma.product.findMany({
+      where: {
+        status: 'PUBLISHED',
+        store: { status: 'ACTIVE' },
+      },
+      select: {
+        id: true,
+        updatedAt: true,
+      },
+      orderBy: { updatedAt: 'desc' },
+    });
+  },
+
+  findActiveStoresForSitemap() {
+    return prisma.store.findMany({
+      where: { status: 'ACTIVE' },
+      select: {
+        id: true,
+        updatedAt: true,
+      },
+      orderBy: { updatedAt: 'desc' },
+    });
+  },
 };

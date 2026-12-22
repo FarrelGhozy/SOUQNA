@@ -19,6 +19,7 @@ import { reviewsRoutes } from './modules/reviews/reviews.routes.js';
 import { chatRoutes } from './modules/chat/chat.routes.js';
 import { adminRoutes } from './modules/admin/admin.routes.js';
 import { mobileOauthRoutes } from './modules/mobile/mobile-oauth.routes.js';
+import { seoRoutes } from './modules/seo/seo.routes.js';
 
 interface OpenApiOperation {
   tags?: string[];
@@ -129,6 +130,9 @@ export const app = new Elysia()
     framework: 'Elysia.js',
     timestamp: new Date().toISOString(),
   }))
+
+  // Prerender HTML meta & sitemap.xml untuk crawler SEO / WhatsApp
+  .use(seoRoutes)
 
   // Better Auth handler (/api/v1/auth/*)
   .all('/api/v1/auth/*', ({ request }) => auth.handler(request))

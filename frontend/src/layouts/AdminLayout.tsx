@@ -1,4 +1,6 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { useEffect } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { applyNoIndexMeta } from '../utils/seo.js';
 import { AppShell } from './AppShell.js';
 
 const adminPillClass = ({ isActive }: { isActive: boolean }) =>
@@ -16,6 +18,12 @@ const ADMIN_LINKS = [
 ];
 
 export function AdminLayout() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    applyNoIndexMeta('Panel Admin | SOUQNA', pathname);
+  }, [pathname]);
+
   return (
     <AppShell>
       <div className="mobile-admin-bar" aria-label="Navigasi Cepat Admin Mobile">

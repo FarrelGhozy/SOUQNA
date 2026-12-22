@@ -1,7 +1,15 @@
-import { Link } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { Button } from '../../components/ui/Button.js';
+import { applyNoIndexMeta } from '../../utils/seo.js';
 
 export function NotFoundPage() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    applyNoIndexMeta('Halaman Tidak Ditemukan | SOUQNA', pathname);
+  }, [pathname]);
+
   return (
     <div
       style={{

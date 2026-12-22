@@ -1,11 +1,11 @@
 # Testing, Quality Gate, Env, Deploy & Risiko — SOUQNA
 
-## 1. Status Verifikasi Terakhir (2026-12-21)
+## 1. Status Verifikasi Terakhir (2026-12-22)
 
 | Pemeriksaan | Status | Catatan |
 |---|---|---|
-| `cd backend && bun run verify` | Lolos | `oxlint` 0 warning/error, `tsc --noEmit`, **96/96 tests** |
-| `cd frontend && bun run verify` | Lolos | `oxlint` 0 warning/error, `tsc --noEmit`, **66/66 tests**, `vite build` |
+| `cd backend && bun run verify` | Lolos | `oxlint` 0 warning/error, `tsc --noEmit`, **104/104 tests** (termasuk `seo.test.ts`) |
+| `cd frontend && bun run verify` | Lolos | `oxlint` 0 warning/error, `tsc --noEmit`, **70/70 tests** (termasuk `seo.test.ts`), `vite build` |
 | `cd flutter && flutter analyze` | Lolos | **0 issues** (`Flutter 3.47.9 / Dart 3.13.7`) |
 | `cd flutter && flutter test` | Lolos | **30/30 tests** (termasuk matriks portrait/landscape & `image_compressor_test.dart`) |
 | `cd flutter && flutter build web --dart-define-from-file=.env` | Lolos | Output `flutter/build/web` |
@@ -21,7 +21,7 @@ Jangan pernah commit file `.env` atau menaruh secret server di variabel klien.
 ```text
 MYSQL_HOST, MYSQL_PORT=3307, MYSQL_DATABASE, MYSQL_USER, MYSQL_PASSWORD, MYSQL_ROOT_PASSWORD
 S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_PUBLIC_URL_PREFIX, S3_FORCE_PATH_STYLE
-PORT=3000, NODE_ENV=development, BETTER_AUTH_SECRET (>=32 chars), BETTER_AUTH_URL, CORS_ORIGIN
+PORT=3000, NODE_ENV=development, BETTER_AUTH_SECRET (>=32 chars), BETTER_AUTH_URL, SITE_URL, CORS_ORIGIN
 GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET (opsional)
 ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_FULL_NAME, ADMIN_PHONE, ADMIN_LOCATION
 ```
@@ -30,6 +30,7 @@ ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_FULL_NAME, ADMIN_PHONE, ADMIN_LOCATION
 ### Frontend Web (`frontend/.env` — template `frontend/.env.example`)
 ```text
 VITE_API_BASE_URL=http://localhost:3000/api/v1
+VITE_SITE_URL=https://souqna.utc.web.id
 VITE_USE_MOCK=true
 VITE_GOOGLE_CLIENT_ID=<web-client-id-publik>
 ```
@@ -60,7 +61,8 @@ Dijalankan dengan `--dart-define-from-file=.env` (bukan hardcode di source).
        ```
   4. Port hanya terikat ke localhost: Frontend `http://127.0.0.1:100`, Backend `http://127.0.0.1:110` (MySQL internal Docker network). Pada Cloudflare Tunnel arahkan ke **`http://localhost:100`** dan **`http://localhost:110`** (bukan `https://`, karena TLS diterminasi oleh Cloudflare). Bucket S3 tetap privat karena media dibaca melalui proxy `GET /api/v1/media/*` pada Backend (`S3_PUBLIC_URL_PREFIX` dikosongkan).
   5. Rilis versi bertag: `git tag v1.0.0 && git push origin v1.0.0` (CI otomatis build, push tag `v1.0.0`/`1.0.0`/`1.0`/`latest` ke GHCR, dan membuat GitHub Release).
-  6. Repo GitHub Variables opsional untuk build frontend: `VITE_API_BASE_URL` (default `https://api-souqna.utc.web.id/api/v1`) dan `VITE_GOOGLE_CLIENT_ID`.
+  6. Repo GitHub Variables opsional untuk build frontend: `VITE_API_BASE_URL` (default `https://api-souqna.utc.web.id/api/v1`), `VITE_SITE_URL` (default `https://souqna.utc.web.id`), dan `VITE_GOOGLE_CLIENT_ID`.
+  7. SEO & link preview WhatsApp/sosmed: Nginx `frontend/nginx.conf` meneruskan request crawler ke `http://backend:3000/seo/render` (fallback ke `index.html` bila backend restart) dan mem-proxy `/sitemap.xml` ke `http://backend:3000/seo/sitemap.xml`. Aset fallback `og-default.jpg` (1200×630 JPEG baseline), `robots.txt`, dan `site.webmanifest` dilayani langsung dari `frontend/public/`.
 - **Web (`frontend/`)**: Root Directory `frontend`, Install `bun install`, Build `bun run build`, Output `dist`, SPA rewrite `/* → /index.html` (`frontend/vercel.json` / `frontend/nginx.conf`).
 - **Backend (`backend/`)**: Dev MySQL 8.0 (`docker-compose.mysql.yml` port `3307`), `bun run prisma:generate`, `bun run prisma:migrate` (atau `prisma:push` di dev), `bun run seed`, `bun run src/index.ts`.
 - **Android (`flutter/`)**:

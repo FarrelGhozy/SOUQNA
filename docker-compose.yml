@@ -54,6 +54,7 @@ services:
       DATABASE_URL: mysql://${MYSQL_USER:-souqna_user}:${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}@mysql:3306/${MYSQL_DATABASE:-souqna_db}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET (>=32 chars) in .env}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-https://api-souqna.utc.web.id}
+      SITE_URL: ${SITE_URL:-https://souqna.utc.web.id}
       CORS_ORIGIN: ${CORS_ORIGIN:-https://souqna.utc.web.id,https://api-souqna.utc.web.id}
       S3_ENDPOINT: ${S3_ENDPOINT:?Set S3_ENDPOINT in .env}
       S3_REGION: ${S3_REGION:-us-east-1}

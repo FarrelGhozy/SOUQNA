@@ -4,10 +4,57 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0B2A4A" />
+    <meta name="robots" content="index, follow" />
     <meta name="description" content="SOUQNA — Pasar Digital Civitas Akademika Universitas Darussalam Gontor. Belanja mudah, transparan, pembayaran COD di lingkungan kampus." />
+    <link rel="canonical" href="%VITE_SITE_URL%/" />
+    <link rel="manifest" href="/site.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <!-- Open Graph / WhatsApp / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="id_ID" />
+    <meta property="og:site_name" content="SOUQNA" />
+    <meta property="og:title" content="SOUQNA — Pasar Kita UNIDA Gontor" />
+    <meta property="og:description" content="Pasar Digital Civitas Akademika Universitas Darussalam Gontor. Belanja mudah, transparan, pembayaran COD di lingkungan kampus." />
+    <meta property="og:url" content="%VITE_SITE_URL%/" />
+    <meta property="og:image" content="%VITE_SITE_URL%/og-default.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="SOUQNA — Pasar Digital Kampus UNIDA Gontor" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="SOUQNA — Pasar Kita UNIDA Gontor" />
+    <meta name="twitter:description" content="Pasar Digital Civitas Akademika Universitas Darussalam Gontor. Belanja mudah, transparan, pembayaran COD di lingkungan kampus." />
+    <meta name="twitter:image" content="%VITE_SITE_URL%/og-default.jpg" />
+    <meta name="twitter:image:alt" content="SOUQNA — Pasar Digital Kampus UNIDA Gontor" />
+
     <title>SOUQNA — Pasar Kita UNIDA Gontor</title>
+    <script id="souqna-jsonld" type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "name": "SOUQNA",
+            "url": "%VITE_SITE_URL%/",
+            "logo": "%VITE_SITE_URL%/images/logo-512.png"
+          },
+          {
+            "@type": "WebSite",
+            "name": "SOUQNA — Pasar Kita UNIDA Gontor",
+            "url": "%VITE_SITE_URL%/",
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": "%VITE_SITE_URL%/search?q={search_term_string}",
+              "query-input": "required name=search_term_string"
+            }
+          }
+        ]
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />

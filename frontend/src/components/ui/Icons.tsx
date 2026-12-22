@@ -27,6 +27,7 @@ import {
   Search,
   Send,
   Settings,
+  Share2,
   ShieldCheck,
   ShoppingCart,
   SlidersHorizontal,
@@ -97,6 +98,7 @@ export const EyeOffIcon = makeIcon(EyeOff);
 export const UsersIcon = makeIcon(Users);
 export const XIcon = makeIcon(X);
 export const ExternalLinkIcon = makeIcon(ExternalLink);
+export const ShareIcon = makeIcon(Share2);
 
 export interface GoogleIconProps extends React.SVGProps<SVGSVGElement> {
   size?: number;
