@@ -28,8 +28,8 @@ Variabel publik di `flutter/.env` (tanpa secret server):
 flutter analyze
 flutter test
 
-# Jalankan di browser Chrome (memakai cookie withCredentials: true)
-flutter run -d chrome --web-port=8080 --dart-define-from-file=.env
+# Jalankan di browser web-server (memakai cookie withCredentials: true)
+flutter run -d web-server --web-port=8080 --dart-define-from-file=.env
 
 # Jalankan di HP fisik via USB (direkomendasikan untuk Google Sign-In & dev)
 adb reverse tcp:3000 tcp:3000

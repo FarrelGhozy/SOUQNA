@@ -1,0 +1,21 @@
+Identitas Diri
+NIM: 452024611053
+Nama: Farrel Ghozy Affifudin
+Semester: 6
+Email: farrelafif05@gmail.com
+
+Project
+Nama Project: SOUQNA (Pasar Kita)
+Deskripsi Project: Marketplace internal kampus dan unit usaha civitas akademika Universitas Darussalam Gontor (Kampus Siman). Menyatukan katalog kantin, percetakan, koperasi, dan stan kampus dalam satu platform (web dan Android) agar stok, harga, dan pesanan tercatat rapi. Pembayaran menggunakan COD (bayar di tempat saat barang diterima/diambil) tanpa payment gateway. Mendukung mode dual-mode (mock offline untuk demo dan backend real).
+Link (Github): https://github.com/FarrelGhozy/SOUQNA
+Link Online: https://souqna.utc.web.id (API: https://api-souqna.utc.web.id)
+Teknologi Yang digunakan:
+- Bahasa: TypeScript, Dart, SQL
+- Runtime: Bun 1.5
+- Web (Frontend): React 19, Vite 8, React Router DOM 7, Zustand, Axios, Lucide React
+- Backend: Elysia.js, Better Auth (email/password, Google OAuth, reset password), Prisma ORM, @elysiajs/cors, @elysiajs/static, @elysiajs/swagger, @aws-sdk/client-s3
+- Mobile/Android (Flutter): Flutter 3.47.9, Dart 3.13.7, Dio, google_sign_in, shared_preferences, app_links, url_launcher, image_picker, flutter_image_compress, intl
+- Database & Storage: MySQL 8.0, Object Storage S3-compatible (gambar WebP)
+- Lainnya: Docker, Docker Compose, Nginx, Cloudflare Tunnel, OpenAPI 3.1, Bruno OpenCollection YAML, Oxlint
+Mata Kuliah: Pemrograman Web / Pemrograman Perangkat Bergerak Lanjutan
+Dosen Pengampu: Moch. Nasheh Annafii, S.Kom., M.Kom.
