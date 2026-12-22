@@ -20,20 +20,32 @@ export interface ThreadContext {
   pickupLocation: string;
 }
 
+export interface ChatViewer {
+  id: string;
+  hasStore?: boolean;
+  store_id?: string;
+}
+
 /**
  * Menentukan peran pengguna saat ini dalam thread obrolan.
+ * Prioritas: flag server `is_buyer_view`, `store.owner_id`, lalu `me.store_id`.
  */
 export function getMyRoleInThread(
   conv: Conversation,
-  me: { id: string } | string | null | undefined,
+  me: ChatViewer | string | null | undefined,
   store?: Store | null
 ): ThreadRole {
   if (!me) return 'none';
   const meId = typeof me === 'string' ? me : me.id;
   if (!meId) return 'none';
+  const meHasStore = typeof me === 'object' ? Boolean(me.hasStore) : false;
+  const meStoreId = typeof me === 'object' ? me.store_id : undefined;
 
-  const isBuyer = conv.buyer_id === meId;
-  const isMerchant = store ? store.owner_id === meId : false;
+  const isBuyer = conv.buyer_id === meId || conv.is_buyer_view === true;
+  const isMerchant =
+    conv.is_buyer_view === false ||
+    Boolean(store?.owner_id && store.owner_id === meId) ||
+    Boolean(meHasStore && meStoreId && meStoreId === conv.store_id);
 
   if (isBuyer && isMerchant) return 'both';
   if (isBuyer) return 'as_buyer';
@@ -46,13 +58,13 @@ export function getMyRoleInThread(
  */
 export function resolveCounterpart(
   conv: Conversation,
-  me: { id: string } | string | null | undefined,
+  me: ChatViewer | string | null | undefined,
   store?: Store | null,
   users?: Record<string, ChatUserSnapshot>,
   preferredRole?: 'as_buyer' | 'as_merchant'
 ): ThreadContext {
   const meId = typeof me === 'string' ? me : (me?.id ?? '');
-  let role = getMyRoleInThread(conv, meId, store);
+  let role = getMyRoleInThread(conv, me, store);
   if (role === 'both' && preferredRole) {
     role = preferredRole;
   }
@@ -66,7 +78,7 @@ export function resolveCounterpart(
     return {
       role,
       title: buyerName,
-      subtitle: `Untuk toko: ${storeName}`,
+      subtitle: `Pembeli · Untuk toko: ${storeName}`,
       avatarText: (buyerName.trim().charAt(0) || 'P').toUpperCase(),
       avatarUrl: buyer?.avatar_url,
       counterpartId: conv.buyer_id,
@@ -83,7 +95,7 @@ export function resolveCounterpart(
     subtitle: `${ownerName} · ${pickup}`,
     avatarText: (storeName.trim().charAt(0) || 'T').toUpperCase(),
     avatarUrl: undefined,
-    counterpartId: store?.owner_id || conv.store_id,
+    counterpartId: (store?.owner_id && store.owner_id !== meId) ? store.owner_id : conv.store_id,
     storeName,
     pickupLocation: pickup,
   };

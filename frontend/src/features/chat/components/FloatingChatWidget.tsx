@@ -90,7 +90,7 @@ export function FloatingChatWidget() {
   const activeCtx = activeThread
     ? resolveCounterpart(
         activeThread,
-        user.id,
+        user,
         activeStore,
         users,
         tab === 'merchant' ? 'as_merchant' : tab === 'buyer' ? 'as_buyer' : undefined
@@ -189,7 +189,7 @@ export function FloatingChatWidget() {
         <div className={`floating-chat-body ${mobileShowThread ? 'mobile-thread-active' : ''}`}>
           <ChatThreadList
             variant="widget"
-            userId={user.id}
+            user={user}
             threads={threads}
             stores={stores}
             users={users}
@@ -262,6 +262,7 @@ export function FloatingChatWidget() {
                   messages={visibleMessages}
                   hiddenCount={hiddenCount}
                   currentUserId={user.id}
+                  counterpartName={activeCtx?.title}
                   loading={loadingMsgs}
                   compact
                 />

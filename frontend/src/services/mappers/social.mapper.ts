@@ -28,6 +28,7 @@ export function mapConversationFromBackend(raw: unknown): Conversation {
     buyer_id: String(c.buyer_id ?? c.buyerId ?? buyerRec.id ?? ''),
     store_id: String(c.store_id ?? c.storeId ?? storeRec.id ?? ''),
     created_at: String(c.created_at ?? c.createdAt ?? c.updated_at ?? new Date().toISOString()),
+    ...(typeof c.is_buyer_view === 'boolean' ? { is_buyer_view: c.is_buyer_view } : {}),
   };
 }
 

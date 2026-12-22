@@ -132,6 +132,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
                     child: ChatMessageList(
                       messages: _msgs,
                       currentUserId: uid,
+                      counterpartName: widget.title,
                       hiddenCount: _hidden,
                       scrollController: _scrollCtrl,
                       draftController: _draft,

@@ -40,21 +40,33 @@ export class ChatService {
 
     return conversations.map((c) => {
       const latestMsg = c.messages[0];
+      const ownerName =
+        c.store.owner.profile?.fullName || c.store.owner.name || 'Penjual';
+      const ownerAvatar =
+        c.store.owner.profile?.avatarUrl || c.store.owner.image || null;
+      const buyerAvatar = c.buyer.profile?.avatarUrl || c.buyer.image || null;
+      const hasAnyHistory = c._count.messages > 0;
 
       return {
         id: c.id,
+        buyer_id: c.buyerId,
+        store_id: c.storeId,
         is_buyer_view: c.buyerId === userId,
         unread_count: unreadMap.get(c.id) ?? 0,
         store: {
           id: c.store.id,
+          owner_id: c.store.ownerId,
+          owner_name: ownerName,
+          owner_avatar_url: ownerAvatar,
           name: c.store.name,
           slug: c.store.slug,
           logo_url: c.store.logoUrl,
+          pickup_location: c.store.pickupLocation,
         },
         buyer: {
           id: c.buyer.id,
           full_name: c.buyer.profile?.fullName || c.buyer.name || 'Civitas UNIDA',
-          avatar_url: c.buyer.profile?.avatarUrl || null,
+          avatar_url: buyerAvatar,
         },
         latest_message: latestMsg
           ? {
@@ -63,12 +75,14 @@ export class ChatService {
               is_read: latestMsg.isRead,
               created_at: latestMsg.createdAt.toISOString(),
             }
-          : {
-              body: '(Pesan lampau > 7 hari telah dibersihkan)',
-              sender_id: '',
-              is_read: true,
-              created_at: c.updatedAt.toISOString(),
-            },
+          : hasAnyHistory
+            ? {
+                body: '(Pesan lampau > 7 hari telah dibersihkan)',
+                sender_id: '',
+                is_read: true,
+                created_at: c.updatedAt.toISOString(),
+              }
+            : null,
         updated_at: c.updatedAt.toISOString(),
       };
     });
@@ -97,10 +111,15 @@ export class ChatService {
 
     return {
       id: conversation.id,
+      buyer_id: conversation.buyerId,
+      store_id: conversation.storeId,
+      is_buyer_view: conversation.buyerId === initiatorId,
       store: {
         id: conversation.store.id,
+        owner_id: conversation.store.ownerId,
         name: conversation.store.name,
         slug: conversation.store.slug,
+        pickup_location: conversation.store.pickupLocation,
       },
     };
   }

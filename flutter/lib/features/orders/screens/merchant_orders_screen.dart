@@ -144,15 +144,39 @@ class _MerchantOrdersScreenState extends State<MerchantOrdersScreen> {
                           children: [
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  'ID: ${o.id.toUpperCase()}',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 13.5,
-                                    color: AppTheme.unidaNavy,
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        (o.buyerName != null && o.buyerName!.isNotEmpty)
+                                            ? o.buyerName!
+                                            : 'Pembeli SOUQNA',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 15,
+                                          color: AppTheme.unidaNavy,
+                                        ),
+                                      ),
+                                      if (o.buyerPhone != null && o.buyerPhone!.isNotEmpty) ...[
+                                        const SizedBox(height: 1),
+                                        Text(
+                                          o.buyerPhone!,
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppTheme.unidaBlue,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
                                   ),
                                 ),
+                                const SizedBox(width: 8),
                                 Text(
                                   '${o.items.length} Barang',
                                   style: const TextStyle(
@@ -163,13 +187,15 @@ class _MerchantOrdersScreenState extends State<MerchantOrdersScreen> {
                                 ),
                               ],
                             ),
-                            if (o.createdAt.isNotEmpty) ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                '${formatDateWIB(o.createdAt)} WIB',
-                                style: const TextStyle(fontSize: 11.5, color: AppTheme.muted),
-                              ),
-                            ],
+                            const SizedBox(height: 3),
+                            Text(
+                              o.createdAt.isNotEmpty
+                                  ? '${formatDateWIB(o.createdAt)} WIB · No. Pesanan: ${o.id}'
+                                  : 'No. Pesanan: ${o.id}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 11, color: AppTheme.muted),
+                            ),
                             const Divider(height: 18),
                             Wrap(
                               spacing: 6,

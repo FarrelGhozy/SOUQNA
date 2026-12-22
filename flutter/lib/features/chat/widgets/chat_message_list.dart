@@ -7,6 +7,7 @@ import '../../../shared/theme/app_theme.dart';
 class ChatMessageList extends StatelessWidget {
   final List<MessageMock> messages;
   final String currentUserId;
+  final String? counterpartName;
   final int hiddenCount;
   final ScrollController? scrollController;
   final TextEditingController draftController;
@@ -17,6 +18,7 @@ class ChatMessageList extends StatelessWidget {
     super.key,
     required this.messages,
     required this.currentUserId,
+    this.counterpartName,
     required this.hiddenCount,
     required this.draftController,
     required this.sending,
@@ -91,6 +93,17 @@ class ChatMessageList extends StatelessWidget {
                             crossAxisAlignment:
                                 isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
                             children: [
+                              if (!isMe && counterpartName != null && counterpartName!.isNotEmpty) ...[
+                                Text(
+                                  counterpartName!,
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.unidaBlue,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                              ],
                               Text(
                                 m.body,
                                 style: TextStyle(

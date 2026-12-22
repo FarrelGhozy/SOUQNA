@@ -308,6 +308,7 @@ export const cartCheckoutMock = {
       store_id: ps.store_id,
       buyer_id: me.id,
       buyer_name_snapshot: me.full_name,
+      buyer_phone_snapshot: me.phone || undefined,
       handover_location_snapshot: input.fulfillment[ps.store_id]?.location || undefined,
       status: 'pending_merchant_confirmation',
       payment_method: 'cod',

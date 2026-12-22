@@ -42,6 +42,10 @@ export function mapOrderFromBackend(raw: unknown): Order {
     buyer_name_snapshot: String(
       o.buyer_name_snapshot ?? o.buyerNameSnapshot ?? o.buyer_name ?? 'Pembeli SOUQNA'
     ),
+    buyer_phone_snapshot:
+      o.buyer_phone_snapshot ?? o.buyerPhoneSnapshot ?? o.buyer_phone
+        ? String(o.buyer_phone_snapshot ?? o.buyerPhoneSnapshot ?? o.buyer_phone)
+        : undefined,
     handover_location_snapshot:
       o.handover_location_snapshot ?? o.handoverLocationSnapshot ?? o.handover_location
         ? String(o.handover_location_snapshot ?? o.handoverLocationSnapshot ?? o.handover_location)

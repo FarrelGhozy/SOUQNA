@@ -509,6 +509,8 @@ class OrderMock {
   final String storeId;
   final String storeName;
   final String buyerId;
+  final String? buyerName;
+  final String? buyerPhone;
   String status;
   String paymentStatus;
   final FulfillmentMethod method;
@@ -527,6 +529,8 @@ class OrderMock {
     required this.storeId,
     required this.storeName,
     required this.buyerId,
+    this.buyerName,
+    this.buyerPhone,
     required this.status,
     required this.paymentStatus,
     required this.method,
@@ -568,12 +572,14 @@ class ConversationMock {
   final String buyerId;
   final String storeId;
   final String createdAt;
+  final bool? isBuyerView;
 
   const ConversationMock({
     required this.id,
     required this.buyerId,
     required this.storeId,
     required this.createdAt,
+    this.isBuyerView,
   });
 }
 

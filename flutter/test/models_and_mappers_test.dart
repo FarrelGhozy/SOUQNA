@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:souqna/core/mappers/auth_mapper.dart';
 import 'package:souqna/core/mappers/order_mapper.dart';
 import 'package:souqna/core/models/app_models.dart';
+import 'package:souqna/core/utils/chat_helpers.dart';
 import 'package:souqna/core/utils/rating.dart';
 
 void main() {
@@ -106,6 +107,59 @@ void main() {
       final r = productDisplayRating(withReview);
       expect(r.rating, '4.8');
       expect(r.reviewCount, 5);
+    });
+
+    test('mapOrderFromBackend memetakan buyerName dan buyerPhone', () {
+      final ord = mapOrderFromBackend(<String, dynamic>{
+        'id': 'ord-99',
+        'store_id': 'store-01',
+        'buyer_id': 'user-buyer-1',
+        'buyer_name': 'Ahmad Fauzi',
+        'buyer_phone': '081234567890',
+        'status': 'PENDING_MERCHANT_CONFIRMATION',
+        'payment_status': 'UNPAID',
+        'delivery_method': 'PICKUP',
+        'subtotal': 15000,
+      });
+      expect(ord.buyerName, 'Ahmad Fauzi');
+      expect(ord.buyerPhone, '081234567890');
+    });
+
+    test('resolveCounterpart mengenali sisi merchant via isBuyerView meski ownerId toko kosong', () {
+      const storeWithoutOwner = StoreMock(
+        id: 'store-01',
+        name: 'Kantin Sehat',
+        description: '',
+        pickupLocation: 'Area Kantin',
+        deliveryAvailable: true,
+        deliveryFee: 3000,
+        status: 'active',
+        ownerId: '',
+      );
+      const conv = ConversationMock(
+        id: 'conv-real-1',
+        buyerId: 'user-buyer-1',
+        storeId: 'store-01',
+        createdAt: '2026-12-22T00:00:00Z',
+        isBuyerView: false,
+      );
+      final ctx = resolveCounterpart(
+        conv,
+        'user-merchant-1',
+        storeWithoutOwner,
+        const {
+          'user-buyer-1': UserMock(
+            id: 'user-buyer-1',
+            fullName: 'Budi Pembeli',
+            email: '',
+            role: 'buyer',
+            hasStore: false,
+          ),
+        },
+      );
+      expect(ctx.role, ThreadRole.asMerchant);
+      expect(ctx.title, 'Budi Pembeli');
+      expect(ctx.subtitle, 'Pembeli · Untuk toko: Kantin Sehat');
     });
   });
 }

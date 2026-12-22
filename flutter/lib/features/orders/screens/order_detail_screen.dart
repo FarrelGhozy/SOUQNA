@@ -249,30 +249,56 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(
-                            'ID: ${order.id.toUpperCase()}',
+                            widget.isMerchant
+                                ? ((order.buyerName != null && order.buyerName!.isNotEmpty)
+                                    ? order.buyerName!
+                                    : 'Pembeli SOUQNA')
+                                : order.storeName,
                             style: const TextStyle(
                               fontWeight: FontWeight.w800,
-                              fontSize: 15,
+                              fontSize: 17,
                               color: AppTheme.unidaNavy,
                             ),
                           ),
-                          Text(
-                            order.storeName,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13.5,
-                              color: AppTheme.unidaBlue,
+                          if (!widget.isMerchant)
+                            Text(
+                              order.storeName,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12.5,
+                                color: AppTheme.unidaBlue,
+                              ),
                             ),
-                          ),
                         ],
                       ),
-                      if (order.createdAt.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          'Dibuat pada ${formatDateWIB(order.createdAt)} WIB',
-                          style: const TextStyle(fontSize: 12, color: AppTheme.muted),
+                      if (widget.isMerchant) ...[
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            const Icon(Icons.phone_outlined, size: 15, color: AppTheme.unidaBlue),
+                            const SizedBox(width: 6),
+                            Text(
+                              (order.buyerPhone != null && order.buyerPhone!.isNotEmpty)
+                                  ? order.buyerPhone!
+                                  : 'Nomor telepon belum diisi pembeli',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: (order.buyerPhone != null && order.buyerPhone!.isNotEmpty)
+                                    ? AppTheme.unidaBlue
+                                    : AppTheme.muted,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
+                      const SizedBox(height: 4),
+                      Text(
+                        order.createdAt.isNotEmpty
+                            ? '${formatDateWIB(order.createdAt)} WIB · No. Pesanan: ${order.id}'
+                            : 'No. Pesanan: ${order.id}',
+                        style: const TextStyle(fontSize: 11.5, color: AppTheme.muted),
+                      ),
                       const SizedBox(height: 10),
                       Wrap(
                         spacing: 8,

@@ -43,6 +43,8 @@ export function AdminOrdersPage() {
     const storeName = (stores[o.store_id] ?? '').toLowerCase();
     return (
       o.id.toLowerCase().includes(term) ||
+      (o.buyer_name_snapshot ?? '').toLowerCase().includes(term) ||
+      (o.buyer_phone_snapshot ?? '').toLowerCase().includes(term) ||
       o.store_id.toLowerCase().includes(term) ||
       storeName.includes(term) ||
       o.buyer_id.toLowerCase().includes(term)
@@ -51,9 +53,21 @@ export function AdminOrdersPage() {
 
   const columns: DataTableColumn<Order>[] = [
     {
-      key: 'id',
-      header: 'No. Pesanan',
-      render: (o) => <strong style={{ color: 'var(--unida-navy)' }}>{o.id}</strong>,
+      key: 'buyer',
+      header: 'Pemesan',
+      render: (o) => (
+        <>
+          <strong style={{ color: 'var(--unida-navy)', display: 'block', fontSize: '13px' }}>
+            {o.buyer_name_snapshot || 'Pembeli SOUQNA'}
+          </strong>
+          {o.buyer_phone_snapshot && (
+            <span style={{ fontSize: '12px', color: 'var(--unida-blue)', display: 'block' }}>
+              {o.buyer_phone_snapshot}
+            </span>
+          )}
+          <span style={{ fontSize: '11px', color: 'var(--muted)' }}>{o.id}</span>
+        </>
+      ),
     },
     {
       key: 'store',
@@ -134,7 +148,7 @@ export function AdminOrdersPage() {
       <div className="card" style={{ padding: 'var(--space-3)' }}>
         <input
           aria-label="Cari pesanan kampus"
-          placeholder="Cari berdasarkan ID pesanan, nama/ID toko, atau ID pembeli..."
+          placeholder="Cari nama/no. HP pemesan, ID pesanan, atau nama toko..."
           value={q}
           onChange={(e) => setQ(e.target.value)}
           className="form-input"

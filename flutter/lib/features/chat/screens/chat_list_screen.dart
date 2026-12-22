@@ -83,14 +83,23 @@ class _ChatListScreenState extends State<ChatListScreen> with SingleTickerProvid
   }
 
   List<ConversationMock> _filter(int tabIndex) {
-    final uid = _auth.session.value?.id ?? '';
+    final s = _auth.session.value;
+    final uid = s?.id ?? '';
+    final meStoreId = (s != null && s.hasStore) ? s.storeId : null;
     final preferred = tabIndex == 2
         ? ThreadRole.asMerchant
         : (tabIndex == 1 ? ThreadRole.asBuyer : null);
 
     return _threads.where((t) {
       final st = _stores[t.storeId];
-      final ctx = resolveCounterpart(t, uid, st, _users, preferredRole: preferred);
+      final ctx = resolveCounterpart(
+        t,
+        uid,
+        st,
+        _users,
+        preferredRole: preferred,
+        meStoreId: meStoreId,
+      );
       if (tabIndex == 1 && ctx.role != ThreadRole.asBuyer && ctx.role != ThreadRole.both) {
         return false;
       }
@@ -165,6 +174,9 @@ class _ChatListScreenState extends State<ChatListScreen> with SingleTickerProvid
                                 child: ChatThreadList(
                                   threads: _filter(tabIndex),
                                   currentUserId: uid,
+                                  currentUserStoreId: _auth.session.value?.hasStore == true
+                                      ? _auth.session.value?.storeId
+                                      : null,
                                   stores: _stores,
                                   users: _users,
                                   lastMessages: _lastMessages,

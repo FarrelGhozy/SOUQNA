@@ -7,6 +7,7 @@ interface ChatMessageListProps {
   messages: Message[];
   hiddenCount: number;
   currentUserId?: string;
+  counterpartName?: string;
   loading?: boolean;
   compact?: boolean;
 }
@@ -15,6 +16,7 @@ export function ChatMessageList({
   messages,
   hiddenCount,
   currentUserId,
+  counterpartName,
   loading = false,
   compact = false,
 }: ChatMessageListProps) {
@@ -60,7 +62,21 @@ export function ChatMessageList({
                 key={m.id}
                 className={`floating-chat-bubble-wrap ${isMe ? 'is-me' : 'is-store'}`}
               >
-                <div className="floating-chat-bubble">{m.body}</div>
+                <div className="floating-chat-bubble">
+                  {!isMe && counterpartName && (
+                    <div
+                      style={{
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        color: 'var(--unida-blue)',
+                        marginBottom: 2,
+                      }}
+                    >
+                      {counterpartName}
+                    </div>
+                  )}
+                  <div>{m.body}</div>
+                </div>
                 <span className="floating-chat-bubble-time">
                   {formatDateWIB(m.created_at)}
                   {!compact ? ' WIB' : ''}

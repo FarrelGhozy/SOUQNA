@@ -17,3 +17,15 @@ export const formatDateWIB = (iso: string): string => {
 
 export const delay = (ms = 50): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
+
+export const buildWhatsAppUrl = (phone?: string | null): string | null => {
+  if (!phone) return null;
+  let digits = phone.replace(/\D/g, '');
+  if (digits.startsWith('0')) {
+    digits = `62${digits.slice(1)}`;
+  } else if (digits.startsWith('8')) {
+    digits = `62${digits}`;
+  }
+  if (digits.length < 9 || digits.length > 15) return null;
+  return `https://wa.me/${digits}`;
+};

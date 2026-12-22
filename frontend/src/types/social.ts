@@ -13,6 +13,7 @@ export interface Conversation {
   buyer_id: string;
   store_id: string;
   created_at: string;
+  is_buyer_view?: boolean;
 }
 
 export interface Message {

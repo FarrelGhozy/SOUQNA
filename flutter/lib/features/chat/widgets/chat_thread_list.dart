@@ -9,6 +9,7 @@ import '../../../shared/widgets/app_avatar.dart';
 class ChatThreadList extends StatelessWidget {
   final List<ConversationMock> threads;
   final String currentUserId;
+  final String? currentUserStoreId;
   final Map<String, StoreMock> stores;
   final Map<String, UserMock> users;
   final Map<String, MessageMock> lastMessages;
@@ -21,6 +22,7 @@ class ChatThreadList extends StatelessWidget {
     super.key,
     required this.threads,
     required this.currentUserId,
+    this.currentUserStoreId,
     required this.stores,
     required this.users,
     required this.lastMessages,
@@ -65,6 +67,7 @@ class ChatThreadList extends StatelessWidget {
           st,
           users,
           preferredRole: preferredRole,
+          meStoreId: currentUserStoreId,
         );
         final lastMsg = lastMessages[t.id];
         final unread = unreadCounts[t.id] ?? 0;
@@ -82,11 +85,28 @@ class ChatThreadList extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
             ),
-            subtitle: Text(
-              lastMsg?.body ?? ctx.subtitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: AppTheme.muted, fontSize: 12),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (lastMsg != null)
+                  Text(
+                    lastMsg.body,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: AppTheme.muted, fontSize: 12),
+                  ),
+                Text(
+                  ctx.subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: lastMsg != null ? AppTheme.unidaBlue : AppTheme.muted,
+                    fontSize: lastMsg != null ? 10.5 : 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
             ),
             trailing: Column(
               mainAxisAlignment: MainAxisAlignment.center,

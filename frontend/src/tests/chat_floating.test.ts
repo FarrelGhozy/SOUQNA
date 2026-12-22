@@ -3,6 +3,8 @@ import { getMyRoleInThread, resolveCounterpart } from '../features/chat/utils/ch
 import { currentSession, loginAs, loginWithEmail, logout } from '../mocks/adapter/mock-auth.js';
 import { catalogService } from '../services/catalog.service.js';
 import { chatService } from '../services/chat.service.js';
+import { mapOrderFromBackend } from '../services/mappers/order.mapper.js';
+import { buildWhatsAppUrl } from '../utils/format.js';
 
 describe('Chat & Floating Widget Logic', () => {
   it('rejects conversation access when unauthenticated', async () => {
@@ -72,7 +74,7 @@ describe('Chat & Floating Widget Logic', () => {
 
     expect(merchantCtx.role).toBe('as_merchant');
     expect(merchantCtx.title).toBe('Budi Pembeli');
-    expect(merchantCtx.subtitle).toBe('Untuk toko: Kantin Sehat & Halal UNIDA Gontor');
+    expect(merchantCtx.subtitle).toBe('Pembeli · Untuk toko: Kantin Sehat & Halal UNIDA Gontor');
     expect(merchantCtx.title).not.toBe('Kantin Sehat & Halal UNIDA Gontor');
   });
 
@@ -137,5 +139,65 @@ describe('Chat & Floating Widget Logic', () => {
     expect(getMyRoleInThread(conv, 'user-merchant-1', store)).toBe('as_merchant');
     expect(getMyRoleInThread(conv, 'user-admin-1', store)).toBe('none');
     expect(getMyRoleInThread(conv, null, store)).toBe('none');
+  });
+
+  it('resolves merchant role and buyer name in real mode when store.owner_id is empty', () => {
+    const storeWithoutOwner = {
+      id: 'store-01',
+      owner_id: '',
+      name: 'Kantin Sehat',
+      slug: 'kantin-sehat',
+      description: '',
+      pickup_location: 'Area Kantin',
+      delivery_available: true,
+      delivery_fee: 3000,
+      status: 'active' as const,
+    };
+    const convMerchant = {
+      id: 'conv-real-1',
+      buyer_id: 'user-buyer-1',
+      store_id: 'store-01',
+      created_at: new Date().toISOString(),
+      is_buyer_view: false,
+    };
+    const ctx = resolveCounterpart(convMerchant, 'user-merchant-1', storeWithoutOwner, {
+      'user-buyer-1': { full_name: 'Budi Pembeli' },
+    });
+    expect(ctx.role).toBe('as_merchant');
+    expect(ctx.title).toBe('Budi Pembeli');
+    expect(ctx.subtitle).toBe('Pembeli · Untuk toko: Kantin Sehat');
+
+    const convByStoreId = {
+      id: 'conv-real-2',
+      buyer_id: 'user-buyer-1',
+      store_id: 'store-01',
+      created_at: new Date().toISOString(),
+    };
+    expect(
+      getMyRoleInThread(
+        convByStoreId,
+        { id: 'user-merchant-1', hasStore: true, store_id: 'store-01' },
+        storeWithoutOwner
+      )
+    ).toBe('as_merchant');
+  });
+
+  it('maps buyer_name and buyer_phone and builds safe WhatsApp URL', () => {
+    const mapped = mapOrderFromBackend({
+      id: 'ord-test-1',
+      store_id: 'store-01',
+      buyer_id: 'user-buyer-1',
+      buyer_name: 'Ahmad Fauzi',
+      buyer_phone: '0812-3456-7890',
+      status: 'PENDING_MERCHANT_CONFIRMATION',
+      payment_status: 'UNPAID',
+      delivery_method: 'PICKUP',
+      subtotal: 15000,
+      grand_total: 15000,
+    });
+    expect(mapped.buyer_name_snapshot).toBe('Ahmad Fauzi');
+    expect(mapped.buyer_phone_snapshot).toBe('0812-3456-7890');
+    expect(buildWhatsAppUrl('0812-3456-7890')).toBe('https://wa.me/6281234567890');
+    expect(buildWhatsAppUrl('abc')).toBeNull();
   });
 });

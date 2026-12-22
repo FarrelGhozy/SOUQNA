@@ -8,10 +8,12 @@ import {
   resolveCounterpart,
   type ChatTab,
   type ChatUserSnapshot,
+  type ChatViewer,
 } from '../utils/chat-helpers.js';
 
 interface ChatThreadListProps {
   variant: 'page' | 'widget';
+  user?: ChatViewer | null;
   userId?: string;
   threads: Conversation[];
   stores: Record<string, Store>;
@@ -28,6 +30,7 @@ interface ChatThreadListProps {
 
 export function ChatThreadList({
   variant,
+  user,
   userId,
   threads,
   stores,
@@ -41,16 +44,21 @@ export function ChatThreadList({
   onSearchChange,
   onSelectThread,
 }: ChatThreadListProps) {
+  const viewer = useMemo(
+    () => user ?? (userId ? { id: userId } : undefined),
+    [user, userId]
+  );
+
   const { buyerCount, merchantCount } = useMemo(() => {
     let b = 0;
     let m = 0;
     for (const t of threads) {
-      const r = getMyRoleInThread(t, userId, stores[t.store_id]);
+      const r = getMyRoleInThread(t, viewer, stores[t.store_id]);
       if (r === 'as_buyer' || r === 'both') b++;
       if (r === 'as_merchant' || r === 'both') m++;
     }
     return { buyerCount: b, merchantCount: m };
-  }, [threads, stores, userId]);
+  }, [threads, stores, viewer]);
 
   const preferredRole = tab === 'merchant' ? 'as_merchant' : tab === 'buyer' ? 'as_buyer' : undefined;
 
@@ -58,7 +66,7 @@ export function ChatThreadList({
     const q = searchQuery.toLowerCase().trim();
     return threads.filter((t) => {
       const store = stores[t.store_id];
-      const ctx = resolveCounterpart(t, userId, store, users, preferredRole);
+      const ctx = resolveCounterpart(t, viewer, store, users, preferredRole);
 
       if (tab === 'buyer' && ctx.role !== 'as_buyer' && ctx.role !== 'both') return false;
       if (tab === 'merchant' && ctx.role !== 'as_merchant' && ctx.role !== 'both') return false;
@@ -71,7 +79,7 @@ export function ChatThreadList({
       }
       return true;
     });
-  }, [threads, stores, users, userId, preferredRole, tab, searchQuery]);
+  }, [threads, stores, users, viewer, preferredRole, tab, searchQuery]);
 
   const searchPlaceholder =
     tab === 'merchant'
@@ -186,7 +194,7 @@ export function ChatThreadList({
         ) : (
           filteredThreads.map((t) => {
             const store = stores[t.store_id];
-            const ctx = resolveCounterpart(t, userId, store, users, preferredRole);
+            const ctx = resolveCounterpart(t, viewer, store, users, preferredRole);
             const isSelected = t.id === activeThreadId;
             const lastMsg = lastMessages[t.id];
             const unread = unreadCounts[t.id] || 0;
@@ -225,11 +233,9 @@ export function ChatThreadList({
                     )}
                   </div>
 
-                  {!isWidget && (
-                    <div style={{ fontSize: '10px', color: 'var(--muted)', fontWeight: 500, marginTop: 2 }}>
-                      {ctx.subtitle}
-                    </div>
-                  )}
+                  <div style={{ fontSize: '10px', color: 'var(--muted)', fontWeight: 500, marginTop: 2 }}>
+                    {ctx.subtitle}
+                  </div>
                 </div>
               </button>
             );

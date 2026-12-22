@@ -124,7 +124,7 @@ export function ChatPage() {
   const activeCtx = activeThread
     ? resolveCounterpart(
         activeThread,
-        user?.id,
+        user,
         activeStore,
         users,
         tab === 'merchant' ? 'as_merchant' : tab === 'buyer' ? 'as_buyer' : undefined
@@ -168,7 +168,7 @@ export function ChatPage() {
         >
           <ChatThreadList
             variant="page"
-            userId={user?.id}
+            user={user}
             threads={threads}
             stores={stores}
             users={users}
@@ -243,6 +243,7 @@ export function ChatPage() {
               messages={visibleMsgs}
               hiddenCount={hiddenCount}
               currentUserId={user?.id}
+              counterpartName={activeCtx?.title}
               loading={Boolean(active && !isLoadedForActive)}
             />
 

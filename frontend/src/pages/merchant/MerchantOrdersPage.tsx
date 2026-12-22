@@ -113,11 +113,19 @@ export function MerchantOrdersPage() {
                   marginBottom: 'var(--space-3)',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <strong style={{ fontSize: '15px', color: 'var(--unida-navy)' }}>{o.id}</strong>
-                  <span style={{ color: 'var(--border-strong)' }}>•</span>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <strong style={{ fontSize: '16px', color: 'var(--unida-navy)' }}>
+                      {o.buyer_name_snapshot || 'Pembeli SOUQNA'}
+                    </strong>
+                    {o.buyer_phone_snapshot && (
+                      <span style={{ fontSize: '13px', color: 'var(--unida-blue)', fontWeight: 600 }}>
+                        {o.buyer_phone_snapshot}
+                      </span>
+                    )}
+                  </div>
                   <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
-                    {formatDateWIB(o.created_at)} WIB
+                    {formatDateWIB(o.created_at)} WIB · No. Pesanan: {o.id}
                   </span>
                 </div>
                 <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>

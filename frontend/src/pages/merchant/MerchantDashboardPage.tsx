@@ -200,15 +200,22 @@ export function MerchantDashboardPage() {
                   }}
                 >
                   <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <strong style={{ color: 'var(--unida-navy)' }}>{o.id}</strong>
-                      <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
-                        {formatDateWIB(o.created_at)} WIB
-                      </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <strong style={{ color: 'var(--unida-navy)', fontSize: '15px' }}>
+                        {o.buyer_name_snapshot || 'Pembeli SOUQNA'}
+                      </strong>
+                      {o.buyer_phone_snapshot && (
+                        <span style={{ fontSize: '12px', color: 'var(--unida-blue)', fontWeight: 600 }}>
+                          {o.buyer_phone_snapshot}
+                        </span>
+                      )}
                     </div>
                     <div style={{ fontSize: '13px', color: 'var(--muted)', marginTop: 2 }}>
-                      Metode: {o.delivery_method === 'pickup' ? 'Ambil Sendiri' : 'Diantar Merchant'} · Total:{' '}
+                      {o.delivery_method === 'pickup' ? 'Ambil Sendiri' : 'Diantar Merchant'} · Total:{' '}
                       <strong>{formatIDR(o.grand_total)}</strong>
+                    </div>
+                    <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: 2 }}>
+                      {formatDateWIB(o.created_at)} WIB · No. Pesanan: {o.id}
                     </div>
                   </div>
 

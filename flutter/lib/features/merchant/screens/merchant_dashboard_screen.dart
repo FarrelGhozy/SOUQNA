@@ -367,7 +367,9 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
                           ListTile(
                             contentPadding: EdgeInsets.zero,
                             title: Text(
-                              '${recentOrders[i].id.toUpperCase()} · ${formatIDR(recentOrders[i].grandTotal)}',
+                              '${(recentOrders[i].buyerName != null && recentOrders[i].buyerName!.isNotEmpty) ? recentOrders[i].buyerName! : 'Pembeli SOUQNA'} · ${formatIDR(recentOrders[i].grandTotal)}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 13.5,
@@ -376,17 +378,36 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
                             ),
                             subtitle: Padding(
                               padding: const EdgeInsets.only(top: 4),
-                              child: Wrap(
-                                spacing: 6,
-                                runSpacing: 4,
-                                crossAxisAlignment: WrapCrossAlignment.center,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  StatusBadge.orderStatus(recentOrders[i].status),
-                                  if (recentOrders[i].createdAt.isNotEmpty)
-                                    Text(
-                                      formatDateWIB(recentOrders[i].createdAt),
-                                      style: const TextStyle(fontSize: 11, color: AppTheme.muted),
-                                    ),
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 4,
+                                    crossAxisAlignment: WrapCrossAlignment.center,
+                                    children: [
+                                      StatusBadge.orderStatus(recentOrders[i].status),
+                                      if (recentOrders[i].buyerPhone != null &&
+                                          recentOrders[i].buyerPhone!.isNotEmpty)
+                                        Text(
+                                          recentOrders[i].buyerPhone!,
+                                          style: const TextStyle(
+                                            fontSize: 11.5,
+                                            color: AppTheme.unidaBlue,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    recentOrders[i].createdAt.isNotEmpty
+                                        ? '${formatDateWIB(recentOrders[i].createdAt)} · No. ${recentOrders[i].id}'
+                                        : 'No. ${recentOrders[i].id}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 11, color: AppTheme.muted),
+                                  ),
                                 ],
                               ),
                             ),

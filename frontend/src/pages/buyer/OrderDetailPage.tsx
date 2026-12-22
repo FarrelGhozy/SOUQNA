@@ -17,7 +17,7 @@ import { useAuthStore } from '../../stores/useAuthStore.js';
 import { useChatStore } from '../../stores/useChatStore.js';
 import { useToast } from '../../stores/useUIStore.js';
 import type { Order, OrderAction, OrderItem, OrderStatusHistory, Store } from '../../types/index.js';
-import { formatDateWIB, formatIDR } from '../../utils/format.js';
+import { buildWhatsAppUrl, formatDateWIB, formatIDR } from '../../utils/format.js';
 
 export function OrderDetailPage() {
   const { orderId } = useParams();
@@ -119,6 +119,7 @@ export function OrderDetailPage() {
     );
   }
 
+  const isAdmin = user?.role === 'admin';
   const isMerchant = Boolean(
     user &&
       order &&
@@ -130,6 +131,9 @@ export function OrderDetailPage() {
       order &&
       (order.buyer_id ? order.buyer_id === user.id : !isMerchantRoute && !isMerchant)
   );
+  const showBuyerIdentity = isMerchant || isAdmin;
+  const buyerName = order.buyer_name_snapshot || 'Pembeli SOUQNA';
+  const buyerWaUrl = buildWhatsAppUrl(order.buyer_phone_snapshot);
 
   return (
     <div style={{ maxWidth: 840, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
@@ -138,7 +142,7 @@ export function OrderDetailPage() {
           isMerchantRoute
             ? { label: 'Pesanan Masuk', to: '/merchant/orders' }
             : { label: 'Daftar Pesanan', to: '/orders' },
-          { label: `Rincian ${order.id}` },
+          { label: showBuyerIdentity ? `Pesanan ${buyerName}` : `Rincian ${order.id}` },
         ]}
       />
 
@@ -156,10 +160,14 @@ export function OrderDetailPage() {
           }}
         >
           <div>
-            <div style={{ fontSize: '13px', color: 'var(--muted)', marginBottom: 2 }}>Nomor Pesanan</div>
-            <h1 style={{ fontSize: '24px', margin: 0, color: 'var(--unida-navy)' }}>{order.id}</h1>
-            <div style={{ fontSize: '13px', color: 'var(--muted)', marginTop: 4 }}>
-              Dibuat pada {formatDateWIB(order.created_at)} WIB
+            <div style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: 2 }}>
+              {showBuyerIdentity ? 'Pemesan' : 'Pesanan dari Toko'}
+            </div>
+            <h1 style={{ fontSize: '24px', margin: 0, color: 'var(--unida-navy)' }}>
+              {showBuyerIdentity ? buyerName : store?.name || 'Rincian Pesanan'}
+            </h1>
+            <div style={{ fontSize: '12px', color: 'var(--muted)', marginTop: 4 }}>
+              {formatDateWIB(order.created_at)} WIB · No. Pesanan: {order.id}
             </div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
@@ -178,6 +186,36 @@ export function OrderDetailPage() {
             fontSize: '14px',
           }}
         >
+          {showBuyerIdentity && (
+            <div>
+              <div style={{ fontSize: '12px', color: 'var(--muted)' }}>Detail Pemesan:</div>
+              <div style={{ fontWeight: 700, color: 'var(--unida-navy)', marginTop: 4 }}>
+                {buyerName}
+              </div>
+              {order.buyer_phone_snapshot ? (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
+                  <span style={{ fontSize: '13px', color: 'var(--unida-text)' }}>
+                    {order.buyer_phone_snapshot}
+                  </span>
+                  {buyerWaUrl && (
+                    <a
+                      href={buyerWaUrl}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      style={{ fontSize: '12px', fontWeight: 600, color: 'var(--unida-blue)' }}
+                    >
+                      Chat WA
+                    </a>
+                  )}
+                </div>
+              ) : (
+                <div style={{ fontSize: '12px', color: 'var(--muted)', marginTop: 2 }}>
+                  Nomor telepon belum diisi pembeli
+                </div>
+              )}
+            </div>
+          )}
+
           <div>
             <div style={{ fontSize: '12px', color: 'var(--muted)' }}>Toko Penjual:</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>

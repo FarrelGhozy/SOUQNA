@@ -496,9 +496,10 @@ class SocialService {
           final storeRaw = c['store'] is Map<String, dynamic>
               ? c['store'] as Map<String, dynamic>
               : const <String, dynamic>{};
-          final buyerId = (buyerRaw['id'] ?? '').toString();
-          final storeId = (storeRaw['id'] ?? '').toString();
-          final isBuyerView = c['is_buyer_view'] != false;
+          final buyerId = (buyerRaw['id'] ?? c['buyer_id'] ?? '').toString();
+          final storeId = (storeRaw['id'] ?? c['store_id'] ?? '').toString();
+          final isBuyerViewRaw = c['is_buyer_view'];
+          final isBuyerView = isBuyerViewRaw is bool ? isBuyerViewRaw : true;
 
           convs.add(
             ConversationMock(
@@ -506,20 +507,39 @@ class SocialService {
               buyerId: buyerId,
               storeId: storeId,
               createdAt: (c['updated_at'] ?? DateTime.now().toIso8601String()).toString(),
+              isBuyerView: isBuyerViewRaw is bool ? isBuyerViewRaw : null,
             ),
           );
 
           final pubStore = publicStoreById[storeId];
+          final rawOwnerId = (storeRaw['owner_id'] ?? '').toString();
+          final resolvedOwnerId = rawOwnerId.isNotEmpty
+              ? rawOwnerId
+              : (isBuyerView ? (pubStore?.ownerId ?? '') : userId);
           storesMap[storeId] = StoreMock(
             id: storeId,
             name: (storeRaw['name'] ?? pubStore?.name ?? 'Toko').toString(),
             description: pubStore?.description ?? '',
-            pickupLocation: pubStore?.pickupLocation ?? 'Kampus UNIDA',
+            pickupLocation: (storeRaw['pickup_location'] ?? pubStore?.pickupLocation ?? 'Kampus UNIDA')
+                .toString(),
             deliveryAvailable: pubStore?.deliveryAvailable ?? false,
             deliveryFee: pubStore?.deliveryFee ?? 0,
             status: pubStore?.status ?? 'active',
-            ownerId: isBuyerView ? (pubStore?.ownerId ?? '') : userId,
+            ownerId: resolvedOwnerId,
           );
+
+          final ownerName = (storeRaw['owner_name'] ?? '').toString();
+          if (resolvedOwnerId.isNotEmpty && ownerName.isNotEmpty) {
+            usersMap[resolvedOwnerId] = UserMock(
+              id: resolvedOwnerId,
+              fullName: ownerName,
+              email: '',
+              role: 'merchant',
+              hasStore: true,
+              storeId: storeId,
+              avatarUrl: storeRaw['owner_avatar_url']?.toString(),
+            );
+          }
 
           if (buyerId.isNotEmpty) {
             usersMap[buyerId] = UserMock(

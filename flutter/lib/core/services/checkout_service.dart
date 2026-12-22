@@ -306,6 +306,8 @@ class CheckoutService {
           storeId: ps.storeId,
           storeName: ps.storeName,
           buyerId: me.id,
+          buyerName: me.fullName,
+          buyerPhone: me.phone,
           status: 'pending_merchant_confirmation',
           paymentStatus: 'unpaid',
           method: ps.method,

@@ -166,7 +166,14 @@ class _FloatingChatSheetState extends State<FloatingChatSheet> {
       if (targetConvId != null) {
         final conv = _threads.where((t) => t.id == targetConvId).firstOrNull;
         if (conv != null) {
-          final ctx = resolveCounterpart(conv, uid, _stores[conv.storeId], _users);
+          final s = _auth.session.value;
+          final ctx = resolveCounterpart(
+            conv,
+            uid,
+            _stores[conv.storeId],
+            _users,
+            meStoreId: (s != null && s.hasStore) ? s.storeId : null,
+          );
           await _openThread(conv, ctx);
         }
       }
@@ -252,13 +259,22 @@ class _FloatingChatSheetState extends State<FloatingChatSheet> {
   }
 
   List<ConversationMock> _filteredThreads(String uid) {
+    final s = _auth.session.value;
+    final meStoreId = (s != null && s.hasStore) ? s.storeId : null;
     final preferred = _selectedTab == 2
         ? ThreadRole.asMerchant
         : (_selectedTab == 1 ? ThreadRole.asBuyer : null);
 
     return _threads.where((t) {
       final st = _stores[t.storeId];
-      final ctx = resolveCounterpart(t, uid, st, _users, preferredRole: preferred);
+      final ctx = resolveCounterpart(
+        t,
+        uid,
+        st,
+        _users,
+        preferredRole: preferred,
+        meStoreId: meStoreId,
+      );
       if (_selectedTab == 1 && ctx.role != ThreadRole.asBuyer && ctx.role != ThreadRole.both) {
         return false;
       }
@@ -345,6 +361,7 @@ class _FloatingChatSheetState extends State<FloatingChatSheet> {
                         : ChatMessageList(
                             messages: _activeMsgs,
                             currentUserId: uid,
+                            counterpartName: _activeTitle,
                             hiddenCount: _hiddenCount,
                             scrollController: _scrollCtrl,
                             draftController: _draftCtrl,
@@ -393,6 +410,9 @@ class _FloatingChatSheetState extends State<FloatingChatSheet> {
                             child: ChatThreadList(
                               threads: _filteredThreads(uid),
                               currentUserId: uid,
+                              currentUserStoreId: _auth.session.value?.hasStore == true
+                                  ? _auth.session.value?.storeId
+                                  : null,
                               stores: _stores,
                               users: _users,
                               lastMessages: _lastMessages,

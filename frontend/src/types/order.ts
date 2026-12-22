@@ -68,6 +68,7 @@ export interface Order {
   created_at: string;
   handover_location_snapshot?: string;
   buyer_name_snapshot?: string;
+  buyer_phone_snapshot?: string;
 }
 
 export interface OrderItem {

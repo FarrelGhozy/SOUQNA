@@ -169,6 +169,8 @@ class MockStore {
               storeId: (o['store_id'] ?? '').toString(),
               storeName: (o['store_name'] ?? '').toString(),
               buyerId: (o['buyer_id'] ?? '').toString(),
+              buyerName: (o['buyer_name_snapshot'] ?? o['buyer_name'])?.toString(),
+              buyerPhone: (o['buyer_phone_snapshot'] ?? o['buyer_phone'])?.toString(),
               status: (o['status'] ?? 'pending_merchant_confirmation').toString(),
               paymentStatus: (o['payment_status'] ?? 'unpaid').toString(),
               method: _parseMethod(o['delivery_method']),

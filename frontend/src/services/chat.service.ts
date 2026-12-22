@@ -3,7 +3,7 @@ import { http } from './http/axios-instance.js';
 import { isMockActive } from './http/env.js';
 import { mapStoreFromBackend } from './mappers/catalog.mapper.js';
 import { mapConversationFromBackend, mapMessageFromBackend } from './mappers/social.mapper.js';
-import { currentSession } from '../mocks/adapter/mock-auth.js';
+import { authService } from './auth.service.js';
 import { socialMock } from '../mocks/adapter/social.adapter.js';
 import { catalogService } from './catalog.service.js';
 import { safeStorage } from '../utils/storage.js';
@@ -53,7 +53,7 @@ export const chatService = {
       socialMock.markConversationAsRead(convId);
       return;
     }
-    const me = currentSession();
+    const me = authService.getCachedUser();
     if (!me) return;
     http.post(`/conversations/${convId}/read`).catch(() => {});
     safeStorage.setItem(`souqna:chat_read:${convId}:${me.id}`, new Date().toISOString());
@@ -62,7 +62,7 @@ export const chatService = {
   async getChatOverview(): Promise<ChatOverview> {
     if (isMockActive()) return socialMock.getChatOverview();
 
-    const me = currentSession();
+    const me = authService.getCachedUser();
     if (!me) {
       return {
         conversations: [],
@@ -93,9 +93,30 @@ export const chatService = {
       conversations.push(conv);
 
       if (row.store && typeof row.store === 'object') {
-        const mappedStore = mapStoreFromBackend(row.store);
-        if (mappedStore.id && !storesMap[mappedStore.id]) {
-          storesMap[mappedStore.id] = mappedStore;
+        const storeRec = asRec(row.store);
+        const mappedStore = mapStoreFromBackend(storeRec);
+        if (mappedStore.id) {
+          const existing = storesMap[mappedStore.id];
+          const resolvedOwnerId =
+            mappedStore.owner_id ||
+            (conv.is_buyer_view === false ? me.id : existing?.owner_id ?? '');
+          storesMap[mappedStore.id] = {
+            ...(existing ?? mappedStore),
+            ...mappedStore,
+            owner_id: resolvedOwnerId,
+            description: mappedStore.description || existing?.description || '',
+            pickup_location: mappedStore.pickup_location || existing?.pickup_location || '',
+            logo_url: mappedStore.logo_url ?? existing?.logo_url,
+          };
+
+          const ownerName = storeRec.owner_name ?? storeRec.ownerName;
+          const ownerAvatar = storeRec.owner_avatar_url ?? storeRec.ownerAvatarUrl;
+          if (resolvedOwnerId && ownerName) {
+            usersMap[resolvedOwnerId] = {
+              full_name: String(ownerName),
+              avatar_url: ownerAvatar ? String(ownerAvatar) : undefined,
+            };
+          }
         }
       }
 

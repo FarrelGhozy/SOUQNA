@@ -23,16 +23,35 @@ export const chatRepository = {
             id: true,
             email: true,
             name: true,
+            image: true,
             profile: true,
           },
         },
         store: {
           select: {
             id: true,
+            ownerId: true,
             name: true,
             slug: true,
             logoUrl: true,
+            pickupLocation: true,
+            owner: {
+              select: {
+                id: true,
+                name: true,
+                image: true,
+                profile: {
+                  select: {
+                    fullName: true,
+                    avatarUrl: true,
+                  },
+                },
+              },
+            },
           },
+        },
+        _count: {
+          select: { messages: true },
         },
         messages: {
           where: { createdAt: { gte: since } },
