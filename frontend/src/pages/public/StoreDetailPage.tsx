@@ -152,7 +152,11 @@ export function StoreDetailPage() {
   }
 
   const off = store.status !== 'active';
-  const isOwner = Boolean(user && store.owner_id === user.id);
+  const isOwner = Boolean(
+    user &&
+      ((store.owner_id && store.owner_id === user.id) ||
+        (user.hasStore && user.store_id === store.id))
+  );
 
   const handleChat = async () => {
     if (isOwner) {

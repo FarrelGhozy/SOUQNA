@@ -215,7 +215,12 @@ export function ProductDetailPage() {
   const storeOff = !store || store.status !== 'active';
   const variantHabis = !v || v.stock_quantity === 0;
   const blocked = habis || hidden || storeOff || variantHabis;
-  const isOwner = Boolean(user && store && store.owner_id === user.id);
+  const isOwner = Boolean(
+    user &&
+      store &&
+      ((store.owner_id && store.owner_id === user.id) ||
+        (user.hasStore && user.store_id === store.id))
+  );
 
   const handleAddToCart = async (directCheckout = false) => {
     if (!v) return;

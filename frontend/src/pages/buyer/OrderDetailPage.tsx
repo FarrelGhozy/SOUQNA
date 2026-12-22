@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { Alert } from '../../components/ui/Alert.js';
 import { DeliveryBadge, OrderStatusBadge, PaymentBadge } from '../../components/ui/Badge.js';
 import { Breadcrumb } from '../../components/ui/Breadcrumb.js';
@@ -21,6 +21,8 @@ import { formatDateWIB, formatIDR } from '../../utils/format.js';
 
 export function OrderDetailPage() {
   const { orderId } = useParams();
+  const location = useLocation();
+  const isMerchantRoute = location.pathname.startsWith('/merchant');
   const user = useAuthStore((s) => s.user);
   const openChat = useChatStore((s) => s.openChat);
   const toast = useToast();
@@ -106,8 +108,10 @@ export function OrderDetailPage() {
         <Alert variant="danger">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span>{err || 'Pesanan tidak ditemukan.'}</span>
-            <Link to="/orders">
-              <Button variant="secondary" size="sm">Kembali ke Daftar Pesanan</Button>
+            <Link to={isMerchantRoute ? '/merchant/orders' : '/orders'}>
+              <Button variant="secondary" size="sm">
+                {isMerchantRoute ? 'Kembali ke Pesanan Masuk' : 'Kembali ke Daftar Pesanan'}
+              </Button>
             </Link>
           </div>
         </Alert>
@@ -115,14 +119,25 @@ export function OrderDetailPage() {
     );
   }
 
-  const isBuyer = user?.id === order.buyer_id;
-  const isMerchant = Boolean(store && store.owner_id === user?.id);
+  const isMerchant = Boolean(
+    user &&
+      order &&
+      ((store?.owner_id && store.owner_id === user.id) ||
+        (user.hasStore && user.store_id === order.store_id))
+  );
+  const isBuyer = Boolean(
+    user &&
+      order &&
+      (order.buyer_id ? order.buyer_id === user.id : !isMerchantRoute && !isMerchant)
+  );
 
   return (
     <div style={{ maxWidth: 840, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
       <Breadcrumb
         items={[
-          { label: 'Daftar Pesanan', to: '/orders' },
+          isMerchantRoute
+            ? { label: 'Pesanan Masuk', to: '/merchant/orders' }
+            : { label: 'Daftar Pesanan', to: '/orders' },
           { label: `Rincian ${order.id}` },
         ]}
       />
@@ -186,7 +201,13 @@ export function OrderDetailPage() {
               {isMerchant && (
                 <button
                   type="button"
-                  onClick={() => void openChat({ storeId: order.store_id, buyerId: order.buyer_id })}
+                  onClick={() => {
+                    if (!order.buyer_id) {
+                      toast.error('Data pembeli belum tersedia untuk membuka chat.');
+                      return;
+                    }
+                    void openChat({ storeId: order.store_id, buyerId: order.buyer_id });
+                  }}
                   className="inline-chat-btn"
                 >
                   <ChatIcon size={12} />

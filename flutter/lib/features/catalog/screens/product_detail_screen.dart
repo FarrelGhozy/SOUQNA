@@ -189,9 +189,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     final storeOff = _store == null || _store!.status != 'active';
     final variantInvalid = v == null || !v.isActive || v.stock <= 0;
     final blocked = prod.outOfStock || hidden || storeOff || variantInvalid;
-    final isOwner = _auth.session.value != null &&
+    final me = _auth.session.value;
+    final isOwner = me != null &&
         _store != null &&
-        _store!.ownerId == _auth.session.value!.id;
+        ((_store!.ownerId.isNotEmpty && _store!.ownerId == me.id) ||
+            (me.hasStore && me.storeId == _store!.id));
     final avgRating = _reviews.isNotEmpty
         ? (_reviews.fold<int>(0, (s, r) => s + r.rating) / _reviews.length).toStringAsFixed(1)
         : null;

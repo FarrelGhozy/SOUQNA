@@ -26,6 +26,8 @@ export class OrderService {
     return orders.map((o) => ({
       id: o.id,
       checkout_id: o.checkoutId,
+      store_id: o.storeId,
+      buyer_id: o.buyerId,
       store: {
         id: o.store.id,
         name: o.store.name,
@@ -81,8 +83,11 @@ export class OrderService {
     return {
       id: order.id,
       checkout_id: order.checkoutId,
+      store_id: order.storeId,
+      buyer_id: order.buyerId,
       store: {
         id: order.store.id,
+        owner_id: order.store.ownerId,
         name: order.store.name,
         slug: order.store.slug,
         pickup_location: order.store.pickupLocation,

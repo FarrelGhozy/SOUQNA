@@ -94,7 +94,10 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
 
   Widget _buildBody(StoreMock s) {
     final off = s.status != 'active';
-    final isOwner = MockAuth.instance.session.value?.id == s.ownerId;
+    final me = MockAuth.instance.session.value;
+    final isOwner = me != null &&
+        ((s.ownerId.isNotEmpty && s.ownerId == me.id) ||
+            (me.hasStore && me.storeId == s.id));
 
     return RefreshIndicator(
       onRefresh: _load,
@@ -205,7 +208,9 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
                               onPressed: () => unawaited(
                                 Navigator.of(context).push<void>(
                                   MaterialPageRoute<void>(
-                                    builder: (_) => MerchantOrdersScreen(ownerId: s.ownerId),
+                                    builder: (_) => MerchantOrdersScreen(
+                                      ownerId: s.ownerId.isNotEmpty ? s.ownerId : me.id,
+                                    ),
                                   ),
                                 ),
                               ),

@@ -39,6 +39,8 @@ export class MerchantOrderService {
     return orders.map((o) => ({
       id: o.id,
       checkout_id: o.checkoutId,
+      store_id: o.storeId,
+      buyer_id: o.buyerId,
       status: o.status,
       payment_method: o.paymentMethod,
       payment_status: o.paymentStatus,
