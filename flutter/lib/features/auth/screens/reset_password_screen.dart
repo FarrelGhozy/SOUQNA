@@ -69,7 +69,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         if (dbg.isNotEmpty) {
           _debugToken = dbg;
           _info =
-              'Mode Demo: Tautan pemulihan dibuat secara simulasi. Masukkan kata sandi baru Anda di bawah.';
+              'Tautan pemulihan telah disiapkan. Masukkan kata sandi baru Anda di bawah.';
         } else {
           _requestSubmitted = true;
           _info = msg;
@@ -174,7 +174,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                           keyboardType: TextInputType.emailAddress,
                           onSubmitted: (_) => unawaited(_requestLink()),
                           decoration: const InputDecoration(
-                            hintText: 'budi@kampus.ac.id',
+                            hintText: 'nama@kampus.ac.id',
                             prefixIcon: Icon(Icons.alternate_email, color: AppTheme.unidaBlue),
                           ),
                         ),

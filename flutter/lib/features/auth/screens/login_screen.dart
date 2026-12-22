@@ -12,7 +12,7 @@ import '../../../shared/widgets/souqna_logo.dart';
 import 'register_screen.dart';
 import 'reset_password_screen.dart';
 
-/// Portal Masuk Civitas Kampus — Better Auth + Google OAuth + Demo Switcher (khusus mock).
+/// Portal Masuk Civitas Kampus — Better Auth + Google OAuth.
 /// Layout responsif simetris: 1 kolom terpusat di HP, split 2 kolom di Tablet/Web `>= 840px`.
 class LoginScreen extends StatefulWidget {
   final String? notice;
@@ -217,7 +217,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   onSubmitted: (_) => unawaited(_handleEmailLogin()),
                   decoration: InputDecoration(
                     hintText: 'Masukkan kata sandi akun',
-                    helperText: isMock ? 'Kata sandi akun demo: password123' : null,
                     prefixIcon: const Icon(Icons.lock_outline, size: 20, color: AppTheme.unidaBlue),
                     suffixIcon: IconButton(
                       icon: Icon(
@@ -323,44 +322,6 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
-        if (isMock) ...[
-          const SizedBox(height: 18),
-          const Text(
-            'Masuk Cepat Akun Demo (Mode Mock)',
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 13.5,
-              color: AppTheme.unidaNavy,
-            ),
-          ),
-          const SizedBox(height: 8),
-          _roleTile(
-            role: 'buyer',
-            name: 'Budi Pembeli',
-            email: 'budi@kampus.ac.id',
-            label: 'Pembeli (Mahasiswa)',
-            icon: Icons.school_outlined,
-            color: AppTheme.unidaBlue,
-          ),
-          const SizedBox(height: 8),
-          _roleTile(
-            role: 'merchant',
-            name: 'Siti Kantin',
-            email: 'siti@kantin.id',
-            label: 'Kantin Sehat & Halal UNIDA (Merchant)',
-            icon: Icons.storefront,
-            color: AppTheme.unidaNavy,
-          ),
-          const SizedBox(height: 8),
-          _roleTile(
-            role: 'admin',
-            name: 'Admin Souqna',
-            email: 'admin@souqna.id',
-            label: 'Pengelola Sistem (Admin)',
-            icon: Icons.admin_panel_settings_outlined,
-            color: AppTheme.warning,
-          ),
-        ],
       ],
     );
 
@@ -407,23 +368,5 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ],
-      );
-
-  Widget _roleTile({
-    required String role,
-    required String name,
-    required String email,
-    required String label,
-    required IconData icon,
-    required Color color,
-  }) =>
-      Card(
-        child: ListTile(
-          onTap: _busy ? null : () => unawaited(_run(() => _api.loginAs(role))),
-          leading: Icon(icon, color: color, size: 24),
-          title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-          subtitle: Text('$label · $email', style: const TextStyle(fontSize: 12, color: AppTheme.muted)),
-          trailing: const Icon(Icons.chevron_right, size: 18, color: AppTheme.muted),
-        ),
       );
 }

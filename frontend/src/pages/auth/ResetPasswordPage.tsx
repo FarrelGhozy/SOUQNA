@@ -41,7 +41,7 @@ export function ResetPasswordPage() {
       if (res.debug_token) {
         setDebugToken(res.debug_token);
         setInfoMessage(
-          'Mode Demo: Tautan pemulihan dibuat secara simulasi. Silakan masukkan kata sandi baru Anda di bawah.'
+          'Tautan pemulihan telah disiapkan. Silakan masukkan kata sandi baru Anda di bawah.'
         );
       } else {
         setRequestSubmitted(true);
@@ -112,7 +112,7 @@ export function ResetPasswordPage() {
           <Input
             label="Alamat Email Kampus"
             type="email"
-            placeholder="budi@kampus.ac.id"
+            placeholder="nama@kampus.ac.id"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             helperText="Masukkan alamat email institusi Anda yang terdaftar"

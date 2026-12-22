@@ -364,7 +364,8 @@ class AuthService {
       return <String, dynamic>{
         'ok': true,
         'debug_token': 'demo-reset-${DateTime.now().millisecondsSinceEpoch}',
-        'message': 'Mode Demo: tautan pemulihan dibuat secara simulasi.',
+        'message':
+            'Jika alamat email terdaftar dalam sistem, petunjuk pemulihan kata sandi telah disiapkan.',
       };
     }
 

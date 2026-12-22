@@ -5,17 +5,14 @@ import { Badge } from '../../components/ui/Badge.js';
 import { Button } from '../../components/ui/Button.js';
 import { GoogleIcon } from '../../components/ui/Icons.js';
 import { Input } from '../../components/ui/Input.js';
-import { DemoRoleSwitcher } from '../../features/auth/components/DemoRoleSwitcher.js';
 import { authService } from '../../services/auth.service.js';
 import { isMockActive } from '../../services/http/env.js';
 import { useAuthStore } from '../../stores/useAuthStore.js';
-import type { MockUser } from '../../types/index.js';
 
 export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const login = useAuthStore((s) => s.login);
-  const loginAs = useAuthStore((s) => s.loginAs);
 
   const mockMode = isMockActive();
   const from = (location.state as { from?: string } | null)?.from ?? '/';
@@ -64,19 +61,6 @@ export function LoginPage() {
     }
   };
 
-  const handleDemoSwitch = (role: MockUser['role']) => {
-    try {
-      setLoading(true);
-      setErr(null);
-      loginAs(role);
-      navigate(from, { replace: true });
-    } catch (error) {
-      setErr(error instanceof Error ? error.message : 'Gagal masuk akun demo.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
       <div>
@@ -107,7 +91,6 @@ export function LoginPage() {
           placeholder="Masukkan kata sandi"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          helperText="Kata sandi akun demo preset: password123"
           required
         />
 
@@ -192,8 +175,6 @@ export function LoginPage() {
           Daftar Akun Baru
         </Link>
       </div>
-
-      <DemoRoleSwitcher disabled={loading} onSelectRole={handleDemoSwitch} />
 
       <div style={{ textAlign: 'center', marginTop: 'var(--space-2)' }}>
         <Link to="/" style={{ fontSize: '13px', color: 'var(--muted)' }}>
